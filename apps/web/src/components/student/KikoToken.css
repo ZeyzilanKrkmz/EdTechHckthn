@@ -1,0 +1,8 @@
+.kiko-token {
+  display: inline-block;
+  border: var(--border-w) solid var(--color-line);
+  border-radius: 50%;
+  background: #fff;
+  object-fit: cover;
+  vertical-align: middle;
+}

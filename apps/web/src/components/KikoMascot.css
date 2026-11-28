@@ -21,7 +21,8 @@
   height: 100%;
   object-fit: cover;
   border-radius: 50%;
-  border: 3px solid var(--color-primary);
+  border: var(--border-w) solid var(--color-line);
+  box-shadow: var(--shadow-press);
   background: #fff;
 }
 
@@ -37,8 +38,10 @@
   font-weight: 700;
   font-size: var(--text-sm);
   padding: var(--space-1) var(--space-3);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-2);
+  border: var(--border-w) solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
 }
 
 /* transform/opacity only: compositor friendly on mobile */

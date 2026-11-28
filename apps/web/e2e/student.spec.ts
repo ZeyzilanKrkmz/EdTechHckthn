@@ -2,16 +2,20 @@ import { expect, test } from "@playwright/test";
 import { eceTwin } from "../src/mocks/data";
 import { STUDENT, completeChat, studentNav } from "./helpers";
 
-test("recommendation card shows why, signals, duration, format, source and task label", async ({ page }) => {
+test("student recommendation card uses student wording and hides internals", async ({ page }) => {
   await page.goto(STUDENT.recommended);
   const card = page.getByTestId("content-cnt_sivi_04");
-  await expect(card.getByRole("heading", { name: "Neden bu içerik?" })).toBeVisible();
+  await expect(card.getByRole("heading", { name: "Neden sana önerdik?" })).toBeVisible();
   await expect(card.getByText("Kap şekli yanılgısını deneyle görünür kılar.")).toBeVisible();
   await expect(card.getByText("4 dk")).toBeVisible();
-  await expect(card.getByText("Etkileşimli simülasyon")).toBeVisible();
-  await expect(card.getByText("Kaynak: Fenigma")).toBeVisible();
-  await expect(card.getByText("Yanılgınla eşleşiyor")).toBeVisible();
+  await expect(card.getByText("Dene ve gör")).toBeVisible();
+  await expect(card.getByText("Takıldığın konuya uygun")).toBeVisible();
   await expect(card.getByText("Destekli görev")).toBeVisible();
+  // constraints: only short items, at most three, no internal ids or scores
+  await expect(page.getByTestId(/^content-/)).toHaveCount(3);
+  await expect(page.getByTestId("content-cnt_sivi_07")).toHaveCount(0);
+  await expect(card).not.toContainText("cnt_sivi_04");
+  await expect(card).not.toContainText("90/100");
 });
 
 test("Baros initial state is derived from the mock twin", async ({ page }) => {
@@ -34,8 +38,8 @@ test("Ece completes the Deep Sea task: scores, fog and evidence update without r
   await expect(page.locator("[data-role=student]")).toHaveCount(3);
 
   await studentNav(page).getByRole("link", { name: "Ana Sayfa" }).click();
-  await expect(page.getByText("Bağımsız skor: 70")).toBeVisible();
-  await expect(page.getByText("Görevi tamamladın")).toBeVisible();
+  await expect(page.getByTestId("bar-independent")).toContainText("70/100");
+  await expect(page.getByRole("heading", { name: "Görevi tamamladın" })).toBeVisible();
 
   await studentNav(page).getByRole("link", { name: "Gezegenim" }).click();
   await expect(page.getByTestId("zone-derin_deniz_ussu")).toHaveAttribute("data-status", "mastered");

@@ -102,7 +102,6 @@ describe("TeacherView", () => {
     const nav = within(screen.getByRole("navigation", { name: "Öğretmen menüsü" }));
     expect(nav.getByRole("link", { name: /Genel Bakış/ })).toBeTruthy();
     expect(nav.getByRole("link", { name: /Demo Ayarları/ })).toBeTruthy();
-    await screen.findByText(/1 öğrenme kanıtı, 1 tanesi/);
     const evidenceLink = await nav.findByRole("link", { name: /Öğrenme Kanıtları\s*1\s*bekliyor/ });
     expect(evidenceLink.getAttribute("href")).toBe("#/ogretmen/kanitlar");
     expect(nav.getByRole("link", { name: /Genel Bakış/ }).getAttribute("aria-current")).toBe("page");

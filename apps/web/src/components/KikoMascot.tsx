@@ -11,7 +11,7 @@ function MoodBadge({ mood }: { mood: KikoMood }) {
   switch (mood) {
     case "thinking":
       return (
-        <g className="kiko__badge kiko__dots" fill="#f2f5ff">
+        <g className="kiko__badge kiko__dots" fill="#2a1f4d">
           <circle cx="78" cy="30" r="3" />
           <circle cx="88" cy="20" r="4" />
           <circle cx="100" cy="8" r="6" />
@@ -19,13 +19,13 @@ function MoodBadge({ mood }: { mood: KikoMood }) {
       );
     case "curious":
       return (
-        <text className="kiko__badge" x="86" y="30" fontSize="30" fontWeight="700" fill="#ffd166">
+        <text className="kiko__badge" x="86" y="30" fontSize="30" fontWeight="800" fill="#ffc83d" stroke="#2a1f4d" strokeWidth="1.5">
           ?
         </text>
       );
     case "happy":
       return (
-        <g className="kiko__badge kiko__sparkle" fill="#ffd166">
+        <g className="kiko__badge kiko__sparkle" fill="#ffc83d" stroke="#2a1f4d" strokeWidth="1">
           <path d="M88 8 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" />
           <path d="M16 20 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" />
         </g>

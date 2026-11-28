@@ -2,6 +2,8 @@
   min-height: 100vh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  background: var(--color-bg);
+  color: var(--color-text);
 }
 
 .sidebar {
@@ -10,7 +12,7 @@
   gap: var(--space-4);
   padding: var(--space-4);
   background: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
+  border-bottom: var(--border-w) solid var(--color-line);
 }
 
 .sidebar__brand {
@@ -22,12 +24,14 @@
 
 .sidebar__logo {
   font-size: var(--text-lg);
-  font-weight: 700;
+  font-weight: var(--weight-bold);
+  color: var(--color-primary-strong);
 }
 
 .sidebar__portal {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
 }
 
 .sidebar__top {
@@ -37,6 +41,35 @@
 
 .sidebar__top .kiko__stage {
   width: 72px;
+}
+
+@media (max-width: 767px) {
+  .sidebar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .sidebar > nav,
+  .sidebar__switch {
+    grid-column: 1 / -1;
+  }
+
+  .sidebar__top .kiko__stage {
+    width: 56px;
+  }
+
+  /* on phones the mood stays available to screen readers but takes no space */
+  .sidebar__top .kiko__mood {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    padding: 0;
+    border: 0;
+  }
 }
 
 .nav {
@@ -55,37 +88,41 @@
   gap: var(--space-2);
   min-height: 44px;
   padding: 0 var(--space-4);
+  border: var(--border-w) solid transparent;
   border-radius: var(--radius-md);
-  color: var(--color-text);
+  color: var(--color-ink);
+  font-weight: var(--weight-bold);
   text-decoration: none;
-  border: 1px solid transparent;
 }
 
 .nav__link:hover,
 .sidebar__switch:hover {
   background: var(--color-surface-2);
+  border-color: var(--color-line);
 }
 
 .nav__link[aria-current="page"] {
   background: var(--color-primary);
   color: var(--color-primary-contrast);
-  font-weight: 700;
+  border-color: var(--color-line);
+  box-shadow: var(--shadow-press);
 }
 
 .nav__badge {
   margin-inline-start: auto;
   min-width: 22px;
   padding: 0 var(--space-2);
+  border: var(--border-w) solid var(--color-line);
   border-radius: 999px;
-  background: var(--color-warning);
-  color: #3b2b00;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
   font-size: var(--text-sm);
-  font-weight: 700;
   text-align: center;
 }
 
 .sidebar__switch {
-  border-color: var(--color-border);
+  border-color: var(--color-line-soft);
+  border-style: dashed;
   font-size: var(--text-sm);
   color: var(--color-text-muted);
 }
@@ -109,7 +146,7 @@
     height: 100vh;
     overflow-y: auto;
     border-bottom: 0;
-    border-right: 1px solid var(--color-border);
+    border-right: var(--border-w) solid var(--color-line);
   }
 
   .nav {
@@ -122,6 +159,6 @@
   }
 
   .shell__main {
-    padding: var(--space-6);
+    padding: var(--space-6) var(--space-8);
   }
 }

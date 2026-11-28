@@ -3,93 +3,56 @@
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-6);
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
 }
 
-.content-card {
+.content-item {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
   min-width: 0;
-  padding: var(--space-4);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
 }
 
-.content-card__title {
+.content-item > .ui-card {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  width: 100%;
+}
+
+.content-item__title {
   margin: 0;
   font-size: var(--text-lg);
 }
 
-.content-card__meta {
+.content-item__meta {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
 }
 
-.content-card__why {
+.content-item__why {
   padding: var(--space-3);
+  border: var(--border-w) dashed var(--color-line);
   border-radius: var(--radius-md);
-  background: var(--color-surface-2);
+  background: var(--color-primary-tint);
 }
 
-.content-card__why h3 {
+.content-item__why h3 {
   margin: 0 0 var(--space-1);
   font-size: var(--text-sm);
-  color: var(--color-primary);
+  color: var(--color-primary-strong);
 }
 
-.content-card__why p {
+.content-item__why p {
   margin: 0;
 }
 
-.chips {
+.content-item__signals {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   list-style: none;
   margin: 0;
   padding: 0;
-}
-
-.chip,
-.tag {
-  padding: 2px var(--space-3);
-  border-radius: 999px;
-  border: 1px solid var(--color-border);
-  font-size: var(--text-sm);
-}
-
-.tag--assisted {
-  border-color: var(--color-warning);
-  color: var(--color-warning);
-  font-weight: 700;
-}
-
-.tag--independent {
-  border-color: var(--color-primary);
-  color: var(--color-primary);
-  font-weight: 700;
-}
-
-.btn--link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-decoration: none;
-  margin-top: auto;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }

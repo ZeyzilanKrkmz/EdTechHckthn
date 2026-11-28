@@ -52,10 +52,9 @@ describe("KikoChat", () => {
     await screen.findByText(reply.kiko_message);
   });
 
-  it("separates student and Kiko messages and shows the task label", async () => {
+  it("separates student and Kiko messages", async () => {
     vi.spyOn(api, "chat").mockResolvedValue(reply);
     renderChat();
-    expect(screen.getByTestId("task-label").textContent).toBe("Bağımsız görev");
     type("Kap şekli önemli");
     fireEvent.click(screen.getByRole("button", { name: "Gönder" }));
     await screen.findByText(reply.kiko_message);

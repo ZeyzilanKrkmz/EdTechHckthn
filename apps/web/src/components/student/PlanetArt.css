@@ -1,0 +1,7 @@
+.planet-art {
+  display: block;
+  width: 100%;
+  max-width: 480px;
+  height: auto;
+  margin: 0 auto var(--space-4);
+}

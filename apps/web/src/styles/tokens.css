@@ -1,17 +1,51 @@
+/*
+ * Design tokens. Two themes share the same names:
+ *  - default  = student "Baros" theme: warm paper, purple ink, sunny accent, chunky sticker borders
+ *  - [data-theme="teacher"] = calmer classroom theme: cool paper, blue ink, thinner lines
+ * Components only read these variables, never raw colors.
+ */
 :root {
-  /* color */
-  --color-bg: #0f1530;
-  --color-surface: #1a2247;
-  --color-surface-2: #232d5c;
-  --color-text: #f2f5ff;
-  --color-text-muted: #b3bcdf;
-  --color-primary: #6ee7d8;
-  --color-primary-contrast: #07211e;
-  --color-warning: #ffd166;
-  --color-success: #7be495;
-  --color-danger: #ff8a8a;
-  --color-focus: #ffffff;
-  --color-border: #34407a;
+  /* surfaces */
+  --color-bg: #fff3dc;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4ecff;
+  --color-surface-sunk: #ffe9bf;
+
+  /* ink */
+  --color-ink: #2a1f4d;
+  --color-text: #2a1f4d;
+  --color-text-muted: #5a5078;
+  --color-line: #2a1f4d;
+  --color-line-soft: #d8cdee;
+
+  /* brand */
+  --color-primary: #6a49c0;
+  --color-primary-strong: #54379f;
+  --color-primary-contrast: #ffffff;
+  --color-primary-tint: #e9defc;
+  --color-accent: #ffc83d;
+  --color-accent-contrast: #2a1f4d;
+
+  /* meaning (always paired with an icon or text) */
+  --color-success: #17734d;
+  --color-success-tint: #d9f4e6;
+  --color-warning: #8a5a00;
+  --color-warning-tint: #ffe7a3;
+  --color-danger: #a8261f;
+  --color-danger-tint: #fde0dd;
+  --color-info: #1d5fa8;
+  --color-info-tint: #dcecfb;
+
+  --color-focus: #2a1f4d;
+  --color-focus-ring: #ffc83d;
+
+  /* shape */
+  --border-w: 2px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --shadow-card: 4px 4px 0 var(--color-line);
+  --shadow-press: 2px 2px 0 var(--color-line);
 
   /* spacing */
   --space-1: 4px;
@@ -22,16 +56,12 @@
   --space-8: 32px;
 
   /* typography */
-  --font-sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --font-sans: ui-rounded, "Nunito", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
   --text-sm: 0.875rem;
   --text-md: 1rem;
   --text-lg: 1.25rem;
-  --text-xl: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
-
-  /* radius */
-  --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 22px;
+  --text-xl: clamp(1.6rem, 1.2rem + 1.8vw, 2.4rem);
+  --weight-bold: 800;
 
   /* motion */
   --motion-fast: 150ms;
@@ -40,9 +70,36 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* layout */
-  --content-max: 1200px;
-  --bp-tablet: 768px;
-  --bp-desktop: 1024px;
+  --content-max: 1100px;
+}
+
+[data-theme="teacher"] {
+  --color-bg: #eef2f6;
+  --color-surface: #ffffff;
+  --color-surface-2: #e4ecf4;
+  --color-surface-sunk: #dde6ef;
+
+  --color-ink: #1b2a3a;
+  --color-text: #1b2a3a;
+  --color-text-muted: #4a5b6d;
+  --color-line: #1b2a3a;
+  --color-line-soft: #c5d1dd;
+
+  --color-primary: #1f5f8b;
+  --color-primary-strong: #174a6d;
+  --color-primary-contrast: #ffffff;
+  --color-primary-tint: #d6e6f2;
+  --color-accent: #f2b632;
+  --color-accent-contrast: #1b2a3a;
+
+  --color-focus: #1b2a3a;
+  --color-focus-ring: #f2b632;
+
+  --border-w: 1.5px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --shadow-card: 2px 2px 0 var(--color-line-soft);
+  --shadow-press: 1px 1px 0 var(--color-line-soft);
 }
 
 @media (prefers-reduced-motion: reduce) {

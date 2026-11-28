@@ -10,12 +10,15 @@ export const STUDENT = {
   home: "/#/ogrenci/ana-sayfa",
   planet: "/#/ogrenci/gezegenim",
   tasks: "/#/ogrenci/gorevlerim",
+  badges: "/#/ogrenci/rozetlerim",
   recommended: "/#/ogrenci/oneriler",
 };
 
 export const TEACHER = {
   overview: "/#/ogretmen/genel-bakis",
+  profiles: "/#/ogretmen/ogrenciler",
   evidence: "/#/ogretmen/kanitlar",
+  content: "/#/ogretmen/icerikler",
   demo: "/#/ogretmen/demo",
 };
 

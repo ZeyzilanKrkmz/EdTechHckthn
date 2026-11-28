@@ -1,6 +1,51 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { KikoChatApi } from "../../features/chat/useKikoChat";
+import { Button, Card, StatusMessage } from "../../ui";
 import "./KikoChat.css";
+
+function ChatBubble({ role, children }: { role: "kiko" | "student"; children: string }) {
+  return (
+    <li className={`bubble bubble--${role}`} data-role={role}>
+      <span className="bubble__who">{role === "kiko" ? "Kiko" : "Sen"}</span>
+      <p>{children}</p>
+    </li>
+  );
+}
+
+function ChatComposer({
+  chat,
+  draft,
+  setDraft,
+}: {
+  chat: KikoChatApi;
+  draft: string;
+  setDraft: (v: string) => void;
+}) {
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (chat.send(draft)) setDraft("");
+  };
+  return (
+    <form className="composer" onSubmit={submit}>
+      <label htmlFor="chat-input" className="composer__label">
+        Cevabını yaz
+      </label>
+      <textarea
+        id="chat-input"
+        className="ui-input"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        rows={2}
+        maxLength={500}
+        readOnly={chat.isSending}
+        aria-busy={chat.isSending}
+      />
+      <Button type="submit" icon="arrow" disabled={chat.isSending || !draft.trim()}>
+        {chat.isSending ? "Gönderiliyor..." : "Gönder"}
+      </Button>
+    </form>
+  );
+}
 
 /** Chat state lives in the portal so the conversation survives tab changes. */
 export function KikoChat({ chat }: { chat: KikoChatApi }) {
@@ -13,34 +58,25 @@ export function KikoChat({ chat }: { chat: KikoChatApi }) {
     if (log && chat.messages.length > 1) log.scrollTop = log.scrollHeight;
   }, [chat.messages.length]);
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    if (chat.send(draft)) setDraft("");
-  };
-
-  const taskLabel = chat.performance === "independent" ? "Bağımsız görev" : "Destekli görev";
-
   return (
-    <section className="chat card" aria-labelledby="chat-title">
-      <header className="chat__header">
-        <h1 id="chat-title">Derin Deniz Görevi</h1>
-        <span className={`tag tag--${chat.performance}`} data-testid="task-label">
-          {taskLabel}
-        </span>
-      </header>
+    <Card labelledBy="chat-title" className="chat">
+      <h2 id="chat-title" className="chat__title">
+        Kiko ile konuş
+      </h2>
 
       {chat.fallbackUsed && (
-        <p className="status chat__fallback" data-testid="fallback-badge">
-          Yedek mod: Kiko hazır akışla devam ediyor, görevin sürüyor.
-        </p>
+        <div data-testid="fallback-badge">
+          <StatusMessage kind="info">
+            Yedek mod: Kiko hazır akışla devam ediyor, görevin sürüyor.
+          </StatusMessage>
+        </div>
       )}
 
       <ol ref={logRef} className="chat__log" tabIndex={0} aria-label="Sohbet" aria-live="polite">
         {chat.messages.map((m) => (
-          <li key={m.id} className={`bubble bubble--${m.role}`} data-role={m.role}>
-            <span className="bubble__who">{m.role === "kiko" ? "Kiko" : "Sen"}</span>
-            <p>{m.text}</p>
-          </li>
+          <ChatBubble key={m.id} role={m.role}>
+            {m.text}
+          </ChatBubble>
         ))}
         {chat.isSending && (
           <li className="bubble bubble--kiko">
@@ -51,52 +87,27 @@ export function KikoChat({ chat }: { chat: KikoChatApi }) {
       </ol>
 
       {chat.failure && (
-        <div className="status status--error" role="alert">
-          <p>
-            {chat.failure === "timeout"
-              ? "Kiko biraz geç kaldı. Görevin kayıtlı, tekrar deneyebilirsin."
-              : "Mesajın gönderilemedi. Görevin kayıtlı, tekrar deneyebilirsin."}
-          </p>
-          <button className="btn" onClick={chat.retry} disabled={chat.isSending}>
-            Tekrar dene
-          </button>
-        </div>
+        <StatusMessage kind="error" onRetry={chat.retry} retryDisabled={chat.isSending}>
+          {chat.failure === "timeout"
+            ? "Kiko biraz geç kaldı. Görevin kayıtlı, tekrar deneyebilirsin."
+            : "Mesajın gönderilemedi. Görevin kayıtlı, tekrar deneyebilirsin."}
+        </StatusMessage>
       )}
 
       {chat.done ? (
-        <div className="status" role="status">
-          {chat.evaluation.isPending && <p>Kiko kanıtını hazırlıyor...</p>}
-          {chat.evaluation.isSuccess && (
-            <p>Harika! Kanıtın öğretmenine gönderildi, skorun güncellendi. Öğretmenin inceleyecek.</p>
+        <>
+          {chat.evaluation.isPending && (
+            <StatusMessage kind="loading">Kiko kanıtını hazırlıyor...</StatusMessage>
           )}
           {chat.evaluation.isError && (
-            <>
-              <p>Kanıt şu an hazırlanamadı. Görevin kayıtlı, tekrar deneyebilirsin.</p>
-              <button className="btn" onClick={chat.evaluation.retry}>
-                Tekrar dene
-              </button>
-            </>
+            <StatusMessage kind="error" onRetry={chat.evaluation.retry}>
+              Kanıt şu an hazırlanamadı. Görevin kayıtlı, tekrar deneyebilirsin.
+            </StatusMessage>
           )}
-        </div>
+        </>
       ) : (
-        <form className="chat__form" onSubmit={submit}>
-          <label htmlFor="chat-input" className="chat__label">
-            Cevabını yaz
-          </label>
-          <textarea
-            id="chat-input"
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            rows={2}
-            maxLength={500}
-            readOnly={chat.isSending}
-            aria-busy={chat.isSending}
-          />
-          <button className="btn" type="submit" disabled={chat.isSending || !draft.trim()}>
-            {chat.isSending ? "Gönderiliyor..." : "Gönder"}
-          </button>
-        </form>
+        <ChatComposer chat={chat} draft={draft} setDraft={setDraft} />
       )}
-    </section>
+    </Card>
   );
 }

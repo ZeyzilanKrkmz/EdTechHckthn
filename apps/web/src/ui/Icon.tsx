@@ -10,7 +10,18 @@ export type IconName =
   | "chart"
   | "doc"
   | "refresh"
-  | "swap";
+  | "swap"
+  | "trophy"
+  | "flame"
+  | "clock"
+  | "play"
+  | "flask"
+  | "user"
+  | "plus"
+  | "shield"
+  | "book"
+  | "bolt"
+  | "info";
 
 const PATHS: Record<IconName, string> = {
   check: "m3 8.5 3.2 3L13 4.5",
@@ -25,6 +36,17 @@ const PATHS: Record<IconName, string> = {
   doc: "M4 2h6l3 3v9H4V2Zm6 0v3h3",
   refresh: "M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3",
   swap: "M3 6h10l-3-3m3 7H3l3 3",
+  trophy: "M5 2h6v4a3 3 0 0 1-6 0V2ZM2 3h3m6 0h3M8 9v3m-3 2h6",
+  flame: "M8 14c3 0 4-2 4-4 0-3-3-4-3-8-3 2-5 4-5 7 0 3 2 5 4 5Z",
+  clock: "M8 3a5 5 0 1 0 0 10A5 5 0 0 0 8 3Zm0 2.5V8l2 1.5",
+  play: "M5 3l8 5-8 5V3Z",
+  flask: "M6 2h4M7 2v4L3 13h10L9 6V2",
+  user: "M8 8a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm-5 6c0-3 2-4 5-4s5 1 5 4",
+  plus: "M8 3v10M3 8h10",
+  shield: "M8 2l5 2v4c0 3-2 5-5 6-3-1-5-3-5-6V4l5-2Z",
+  book: "M3 3h4a1 1 0 0 1 1 1v9a1 1 0 0 0-1-1H3V3Zm10 0H9a1 1 0 0 0-1 1v9a1 1 0 0 1 1-1h4V3Z",
+  bolt: "M9 2 4 9h4l-1 5 5-7H8l1-5Z",
+  info: "M8 3a5 5 0 1 0 0 10A5 5 0 0 0 8 3Zm0 4v4m0-6v.5",
 };
 
 /** Decorative icon: meaning is always carried by adjacent text. */

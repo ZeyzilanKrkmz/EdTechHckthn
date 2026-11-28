@@ -1,43 +1,51 @@
 import type { LearningEvidence } from "../../api/types";
+import { label } from "../../features/content/labels";
 import {
   MISCONCEPTION_LABEL,
   SCENARIO_LABEL,
   TEACHER_FLAG_LABEL,
   evidenceState,
 } from "../../features/teacher/evidence";
-import { label } from "../../features/content/labels";
+import { Button, Tag } from "../../ui";
+import "./EvidenceCard.css";
 
-function StateIcon({ review }: { review: boolean }) {
+/** Vision: the teacher's own decision. Disabled on purpose until a decision endpoint exists. */
+function ReviewActions() {
   return (
-    <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" focusable="false" className="tag__icon">
-      {review ? (
-        <path d="M8 2 15 14H1L8 2Zm0 4v4m0 2v.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-      ) : (
-        <path d="m3 8.5 3.2 3L13 4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-      )}
-    </svg>
+    <div className="evidence__review" role="group" aria-label="Öğretmen kararı (önizleme)">
+      <Tag tone="warning" icon="clock">
+        Önizleme · yakında
+      </Tag>
+      <Button variant="ghost" icon="check" disabled>
+        Kanıtı onayla
+      </Button>
+      <Button variant="ghost" icon="refresh" disabled>
+        Daha fazla kanıt iste
+      </Button>
+    </div>
   );
 }
 
 export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
   const state = evidenceState(evidence);
   const needsReview = state === "needs_review";
+  const titleId = `evidence-title-${evidence.evidence_id}`;
 
   return (
     <li
       className={`evidence evidence--${state}`}
       data-testid={`evidence-${evidence.evidence_id}`}
       data-state={state}
+      aria-labelledby={titleId}
     >
       <header className="evidence__head">
-        <h3>{label(SCENARIO_LABEL, evidence.scenario_id)}</h3>
-        <span className={`tag ${needsReview ? "tag--assisted" : "tag--independent"}`}>
-          <StateIcon review={needsReview} />
+        <h3 id={titleId}>{label(SCENARIO_LABEL, evidence.scenario_id)}</h3>
+        <Tag tone={needsReview ? "warning" : "success"} icon={needsReview ? "warning" : "check"}>
           {needsReview ? "İnceleme gerekli" : "AI önerisi: yanılgı çözülmüş görünüyor"}
-        </span>
-        <span className="tag">
+        </Tag>
+        <Tag icon="bolt">
           {evidence.performance_type === "independent" ? "Bağımsız görev" : "Destekli görev"}
-        </span>
+        </Tag>
       </header>
 
       <div className="evidence__compare">
@@ -65,6 +73,8 @@ export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
           <dd>{label(TEACHER_FLAG_LABEL, evidence.teacher_flag)}</dd>
         </div>
       </dl>
+
+      <ReviewActions />
     </li>
   );
 }

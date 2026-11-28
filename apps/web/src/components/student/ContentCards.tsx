@@ -1,64 +1,86 @@
-import type { Recommendation } from "../../api/types";
-import { Icon } from "../Icon";
-import { DIFFICULTY_LABEL, FORMAT_LABEL, SIGNAL_LABEL, label } from "../../features/content/labels";
+import type { Recommendation, StudentTwin } from "../../api/types";
+import {
+  STUDENT_DIFFICULTY_LABEL,
+  STUDENT_FORMAT_LABEL,
+  STUDENT_SIGNAL_LABEL,
+  label,
+} from "../../features/content/labels";
+import { STUDENT_MAX_CARDS, studentRecommendations } from "../../features/content/policy";
 import { useRecommendations } from "../../features/content/useRecommendations";
+import { Button, Card, PageHeader, StatusMessage, Tag } from "../../ui";
 import "./ContentCards.css";
 
-export function RecommendationCard({ rec }: { rec: Recommendation }) {
+/** Student wording: friendly, short, no scores or internal ids. */
+export function StudentContentCard({ rec }: { rec: Recommendation }) {
   const { content } = rec;
+  const titleId = `content-title-${content.content_id}`;
   return (
-    <li className="content-card" data-testid={`content-${content.content_id}`}>
-      <h2 className="content-card__title">{content.title}</h2>
-      <p className="content-card__meta">
-        <span className="tag tag--assisted">Destekli görev</span>
-        <span>{content.duration_min} dk</span>
-        <span>{label(FORMAT_LABEL, content.format)}</span>
-        <span>{label(DIFFICULTY_LABEL, content.difficulty)}</span>
-        <span>Kaynak: {content.source_platform}</span>
-      </p>
-      <div className="content-card__why">
-        <h3>Neden bu içerik?</h3>
-        <p>{rec.why}</p>
-      </div>
-      <ul className="chips" aria-label="Eşleşme sinyalleri">
-        {rec.matched_signals.map((s) => (
-          <li key={s} className="chip">
-            <Icon name="check" /> {label(SIGNAL_LABEL, s)}
-          </li>
-        ))}
-      </ul>
-      <a className="btn btn--link" href={content.url} target="_blank" rel="noopener noreferrer">
-        İçeriği aç<span className="sr-only"> (yeni sekmede açılır): {content.title}</span>
-      </a>
+    <li className="content-item" data-testid={`content-${content.content_id}`}>
+      <Card labelledBy={titleId}>
+        <h2 id={titleId} className="content-item__title">
+          {content.title}
+        </h2>
+        <p className="content-item__meta">
+          <Tag tone="warning" icon="star">
+            Destekli görev
+          </Tag>
+          <Tag icon="clock">{content.duration_min} dk</Tag>
+          <Tag icon="play">{label(STUDENT_FORMAT_LABEL, content.format)}</Tag>
+          <Tag>{label(STUDENT_DIFFICULTY_LABEL, content.difficulty)}</Tag>
+        </p>
+        <div className="content-item__why">
+          <h3>Neden sana önerdik?</h3>
+          <p>{rec.why}</p>
+        </div>
+        <ul className="content-item__signals" aria-label="Sana uyan yönleri">
+          {rec.matched_signals.map((s) => (
+            <li key={s}>
+              <Tag tone="success" icon="check">
+                {label(STUDENT_SIGNAL_LABEL, s)}
+              </Tag>
+            </li>
+          ))}
+        </ul>
+        <Button href={content.url} icon="arrow">
+          İçeriği aç: {content.title}
+        </Button>
+      </Card>
     </li>
   );
 }
 
-export function ContentCards({ studentId, topic }: { studentId: string; topic: string }) {
-  const { data, isPending, isError, refetch, isFetching } = useRecommendations(studentId, topic);
+export function RecommendedContent({ twin }: { twin: StudentTwin }) {
+  const { data, isPending, isError, refetch, isFetching } = useRecommendations(
+    twin.student_id,
+    "sivi_basinci",
+  );
+  const span = twin.learning_profile.attention_span_min;
+  const shown = data ? studentRecommendations(data.recommendations, span) : [];
 
   return (
-    <section aria-labelledby="content-title">
-      <h1 id="content-title">Sana Önerilenler</h1>
-      {isPending && <p className="status" role="status">Öneriler hazırlanıyor...</p>}
+    <>
+      <PageHeader
+        id="content-title"
+        eyebrow="Öğrenme çantan"
+        title="Sana Önerilenler"
+        subtitle={`Dikkat süren ${span} dakika, bu yüzden sana en fazla ${STUDENT_MAX_CARDS} kısa içerik seçtik.`}
+      />
+      {isPending && <StatusMessage kind="loading">Öneriler hazırlanıyor...</StatusMessage>}
       {isError && (
-        <div className="status status--error" role="alert">
-          <p>Öneriler şu an alınamadı. Simülasyona yine de devam edebilirsin.</p>
-          <button className="btn" onClick={() => refetch()} disabled={isFetching}>
-            Tekrar dene
-          </button>
-        </div>
+        <StatusMessage kind="error" onRetry={() => refetch()} retryDisabled={isFetching}>
+          Öneriler şu an alınamadı. Simülasyona yine de devam edebilirsin.
+        </StatusMessage>
       )}
-      {data && data.recommendations.length === 0 && (
-        <p className="status">Şu an için önerilen içerik yok.</p>
+      {data && shown.length === 0 && (
+        <StatusMessage kind="empty">Şu an için sana uygun içerik yok.</StatusMessage>
       )}
-      {data && data.recommendations.length > 0 && (
+      {shown.length > 0 && (
         <ul className="content-list">
-          {data.recommendations.map((r) => (
-            <RecommendationCard key={r.content.content_id} rec={r} />
+          {shown.map((r) => (
+            <StudentContentCard key={r.content.content_id} rec={r} />
           ))}
         </ul>
       )}
-    </section>
+    </>
   );
 }

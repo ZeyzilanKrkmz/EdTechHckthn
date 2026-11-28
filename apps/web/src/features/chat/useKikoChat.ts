@@ -7,6 +7,7 @@ import type {
   KikoMood,
   PerformanceType,
   SimState,
+  StudentTwin,
 } from "../../api/types";
 import { SCENARIO_ID } from "./scenario";
 
@@ -35,6 +36,7 @@ export function useKikoChat(studentId: string) {
   const [fallbackUsed, setFallbackUsed] = useState(false);
   const [failedText, setFailedText] = useState<string | null>(null);
   const [failure, setFailure] = useState<SendFailure>(null);
+  const [scoreChange, setScoreChange] = useState<{ before: number; after: number } | null>(null);
 
   const evaluation = useMutation<EvaluateResponse, ApiError, void>({
     mutationFn: () =>
@@ -45,6 +47,11 @@ export function useKikoChat(studentId: string) {
       }),
     onSuccess: (res) => {
       // Server state changed: refresh scores/map and the teacher's evidence list.
+      const previous = queryClient.getQueryData<StudentTwin>(["twin", studentId]);
+      setScoreChange({
+        before: previous?.topic_mastery.sivi_basinci.independent_score ?? 0,
+        after: res.twin.topic_mastery.sivi_basinci.independent_score,
+      });
       queryClient.setQueryData(["twin", studentId], res.twin);
       void queryClient.invalidateQueries({ queryKey: ["teacher-dashboard"] });
       setMood("happy");
@@ -110,6 +117,7 @@ export function useKikoChat(studentId: string) {
     state,
     performance,
     fallbackUsed,
+    scoreChange,
     done: state === "ready_to_evaluate" || state === "completed",
     evaluation: {
       isPending: evaluation.isPending,

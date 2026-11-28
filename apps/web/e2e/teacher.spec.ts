@@ -38,7 +38,7 @@ test("demo reset restores Ece's initial state", async ({ page }) => {
   await expect(page.getByTestId("score-independent")).toContainText("35");
 
   await page.getByRole("link", { name: /Öğrenci portalına geç/ }).click();
-  await expect(page.getByText("Bağımsız skor: 35")).toBeVisible();
+  await expect(page.getByTestId("bar-independent")).toContainText("35/100");
   await page.goto(STUDENT.planet);
   await expect(page.getByTestId("zone-derin_deniz_ussu")).toHaveAttribute("data-status", "needs_simulation");
 });

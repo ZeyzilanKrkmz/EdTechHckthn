@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Icon, type IconName } from "../Icon";
+import { Icon, type IconName } from "../../ui";
 import "./AppShell.css";
 
 export interface NavItem {
@@ -18,6 +18,8 @@ interface Props {
   /** Persistent companion shown at the top of the sidebar (student: Kiko). */
   sidebarTop?: ReactNode;
   switchLink: { href: string; label: string };
+  /** Picks the color theme (tokens.css): student = Baros paper, teacher = calm classroom. */
+  theme: "student" | "teacher";
   children: ReactNode;
 }
 
@@ -28,10 +30,11 @@ export function AppShell({
   currentPath,
   sidebarTop,
   switchLink,
+  theme,
   children,
 }: Props) {
   return (
-    <div className="shell">
+    <div className="shell" data-theme={theme}>
       <aside className="sidebar">
         <div className="sidebar__brand">
           <span className="sidebar__logo">Kiko</span>

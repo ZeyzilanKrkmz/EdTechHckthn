@@ -5,17 +5,18 @@ test.describe("student portal sidebar", () => {
   test("shows student-facing tabs and opens Ana Sayfa by default", async ({ page }) => {
     await page.goto("/");
     const nav = studentNav(page);
-    for (const name of ["Ana Sayfa", "Gezegenim", "Görevlerim", "Sana Önerilenler"]) {
+    for (const name of ["Ana Sayfa", "Gezegenim", "Görevlerim", "Rozetlerim", "Sana Önerilenler"]) {
       await expect(nav.getByRole("link", { name })).toBeVisible();
     }
     await expect(nav.getByRole("link", { name: "Ana Sayfa" })).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("heading", { level: 1, name: "Merhaba Ece!" })).toBeVisible();
-    await expect(page.getByText("Bağımsız skor: 35")).toBeVisible();
+    await expect(page.getByTestId("bar-independent")).toContainText("35/100");
   });
 
   const tabs: [string, string, string][] = [
     ["Gezegenim", "Baros Gezegeni", "#/ogrenci/gezegenim"],
     ["Görevlerim", "Derin Deniz Görevi", "#/ogrenci/gorevlerim"],
+    ["Rozetlerim", "Rozetlerim", "#/ogrenci/rozetlerim"],
     ["Sana Önerilenler", "Sana Önerilenler", "#/ogrenci/oneriler"],
   ];
   for (const [link, heading, hash] of tabs) {
@@ -58,7 +59,7 @@ test.describe("teacher portal sidebar", () => {
   test("shows teacher-facing tabs", async ({ page }) => {
     await page.goto(TEACHER.overview);
     const nav = teacherNav(page);
-    for (const name of ["Genel Bakış", "Öğrenme Kanıtları", "Demo Ayarları"]) {
+    for (const name of ["Genel Bakış", "Öğrenci Profilleri", "Öğrenme Kanıtları", "İçerik Önerileri", "Demo Ayarları"]) {
       await expect(nav.getByRole("link", { name })).toBeVisible();
     }
     await expect(nav.getByRole("link", { name: "Genel Bakış" })).toHaveAttribute("aria-current", "page");
@@ -67,7 +68,9 @@ test.describe("teacher portal sidebar", () => {
 
   const tabs: [string, string][] = [
     ["Genel Bakış", "Genel Bakış"],
+    ["Öğrenci Profilleri", "Öğrenci Profilleri"],
     ["Öğrenme Kanıtları", "Öğrenme Kanıtları"],
+    ["İçerik Önerileri", "İçerik Önerileri"],
     ["Demo Ayarları", "Demo Ayarları"],
   ];
   for (const [link, heading] of tabs) {
