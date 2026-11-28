@@ -4,8 +4,10 @@ Sahibi: Gizem (Database & Data). Durum: **öneri**; ekip onayı bekliyor.
 
 ## Bugünkü durum
 
-- `content_twins.json` içindeki 24 kayıt henüz **sentetik** (`example.org`); gerçek adaylar insan onayından sonra işlenir.
-- 24 bir alt sınırdır (GIZEM-DB-03), seçim ölçütü değildir. Konu başına 8 kayıt dengeli dağılım için seçildi; havuz büyüyebilir.
+- 24 içerik gerçek kaynak adresi taşır; Gizem inceleyip onayladı (2026-11-28).
+- **`duration_min` değerleri ölçülmedi** (eski yer tutucular); `duration_verified=false`. Gerçek süre gibi gösterilmemeli.
+- `cnt_kati_07` ve `cnt_gaz_07` tek bir test değil, Wordwall liste sayfasıdır.
+- 24 bir alt sınırdır (GIZEM-DB-03), seçim ölçütü değildir.
 
 ## Bir kaynak ne zaman kabul edilir?
 
@@ -33,7 +35,7 @@ Denge: her konu ve yanılgı için mümkünse farklı türler (video, simülasyo
 3. Yalnız onaylananlar seed'e işlenir: `url_verified_on` dolu, `duration_verified=true`, `needs_human_review=false`.
 4. Bağlantılar demo öncesi ve düzenli olarak yeniden kontrol edilir. Araç yalnız erişilebilirliği söyler, uygunluğu değil.
 
-Not: `cnt_sivi_04`, `packages/contracts/fixtures/content_twin.example.json` ile aynı olmak zorunda; değişirse fixture da güncellenmeli.
+Not: `cnt_sivi_04`'ün konu ve yanılgı alanları kontrat fixture'ıyla aynıdır; fixture'ın başlık ve adresi örnektir.
 
 ## Süreler
 

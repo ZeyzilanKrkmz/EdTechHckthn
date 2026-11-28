@@ -37,18 +37,24 @@ def test_seed_files_match_contract_fixtures():
     assert load_students()[0] == models.StudentTwin.model_validate(
         _json(FIXTURES / "student_twin.initial.json")
     )
+    # Fixture örnek veridir (adresi example.org); seed gerçek kaynak taşır.
     example = models.ContentTwin.model_validate(_json(FIXTURES / "content_twin.example.json"))
-    assert example in [content for content, _ in load_contents()]
+    seeded = {content.content_id: content for content, _ in load_contents()}[example.content_id]
+    for field in ("topic", "target_misconception"):
+        assert getattr(seeded, field) == getattr(example, field)
 
 
-def test_content_is_balanced_and_not_presented_as_verified():
+def test_content_is_balanced_real_and_verification_is_honest():
     contents = load_contents()
     assert len(contents) >= 24
     for topic in models.Topic:
         assert sum(c.topic == topic for c, _ in contents) >= 8
     for content, meta in contents:
         assert content.target_misconception in models.KNOWN_MISCONCEPTIONS | {None}
-        assert meta == {"url_verified_on": None, "duration_verified": False, "needs_human_review": True}
+        assert "example.org" not in content.url
+        assert meta["url_verified_on"] is not None and meta["needs_human_review"] is False
+        # Süreler ölçülmedi: doğrulanmış gibi işaretlenmez.
+        assert meta["duration_verified"] is False
 
 
 def test_seed_is_idempotent_and_keeps_student_progress(empty_db):

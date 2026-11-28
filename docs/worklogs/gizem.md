@@ -92,6 +92,17 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 
 - Zeynep: öneri motorunda onaylı içerik filtresi, tür çeşitliliği ve görülen içerik takibi için `data/seeds/README.md` tablosunu birlikte değerlendirelim.
 
+## DB-03 gerçek kaynaklar (2026-11-28)
+
+- Seed'deki 24 içerik gerçek kaynaklarla değiştirildi; Gizem'in onayıyla `url_verified_on=2026-11-28`, `needs_human_review=false`. Bağlantı kontrolü 24/24 `ok`.
+- Süreler ölçülmedi, `duration_verified=false`.
+- Test: DB 109 passed, 2 skipped; API 95 passed.
+
+### CROSS_TEAM_REQUEST
+
+- Zeynep: `duration_verified=false` iken `duration_min` kullanıcıya kesin süre gibi gösterilmesin ve öneri puanında nasıl ele alınacağı konuşulsun (alan kontratta zorunlu).
+- Zeynep: `content_twin.example.json` başlık ve adresi artık seed'den farklı (örnek veri).
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
