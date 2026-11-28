@@ -275,3 +275,8 @@ ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olar
 2. **Süre:** kaldırıldı (yukarıda). Kriterin yerine: ilk öneri aktif yanılgıyı hedefler.
 3. **İçerik sonrası kontrol:** yeni endpoint gerekmez; mevcut `/simulation/chat` + `/simulation/evaluate` ayrı bir senaryo türüyle (ör. `icerik_kontrol_<content>`) kullanılabilir (Semra'nın state machine'i). Kanıtta kaynak içerik için **isteğe bağlı** `source_content_id` alanı önerilir; özellik yapılırken kontrata (v2.1) eklenir, şimdi değil. Performans türü **assisted** olmalı: içerik izlendikten hemen sonraki cevap destekli performanstır; yalnız `assisted_score`'u artırır, bağımsız ustalık yine bağımsız Kiko görevinden gelir.
 4. **MVP kapsamı:** "Keşfet" listesi sığar (mevcut `/recommend` ile `limit` artırılarak yapılabilir, yeni endpoint gerektirmez — Zilan). İpucu kartı ve altyazı tercihi MVP sonrası: ipucu kartı assisted/independent anlamını değiştirir (Semra), altyazı tercihi öğrenci tarafı tercih toplamayı gerektirir (az önce kaldırdığımız türden veri).
+
+### Kontrat v2 birleştirme (2026-11-28)
+- PR #8 (kontrat v2) ve PR #7 (Gizem: migration 0002, gerçek içerik, seed) birlikte merge edildi. Birleşik hâl: backend 97, DB 90 passed / 2 skipped (Postgres), kontrat dosyaları güncel.
+- Docker (mevcut volume): `alembic upgrade head` → 0002, eski 6 kolon kalktı, 24 gerçek içerik; HTTP Ece akışı 11/11. Ece'nin ilk önerisi: `cnt_sivi_04` "Sıvı Basıncı ve Derinlik: U Borusu" (YouTube), aktif yanılgıyı hedefliyor.
+- Geçiş kodu kaldırıldı (`_drop_legacy`, `LearningProfile`): `learning_profile` / `duration_min` artık her bilinmeyen alan gibi reddediliyor (yeni test). Backend 98 passed, DB testleri exit 0.

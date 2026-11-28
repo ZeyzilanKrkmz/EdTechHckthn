@@ -179,29 +179,6 @@ ZONE_TOPIC: dict[Zone, Topic] = {
 # --------------------------------------------------------------------------- #
 
 
-class LearningProfile(StrictModel):
-    """DEPRECATED, not part of the contract (removed 2026-11-28: teachers do not enter it).
-
-    Kept only so app/repositories/postgres.py still imports during the transition.
-    TODO(GIZEM-DB, contract v2): delete once repositories/seeds no longer use it.
-    """
-
-    preferred_formats: list[ContentFormat] = Field(max_length=5)
-    attention_span_min: int = Field(ge=1, le=60)
-    strengths: list[Slug] = Field(max_length=10)
-    challenges: list[Slug] = Field(max_length=10)
-
-
-def _drop_legacy(data: object, keys: tuple[str, ...]) -> object:
-    """Transition only: silently drop fields removed in contract v2 (old seeds/DB rows).
-
-    Every other unknown field is still rejected by extra="forbid".
-    """
-    if isinstance(data, dict) and any(k in data for k in keys):
-        return {k: v for k, v in data.items() if k not in keys}
-    return data
-
-
 class TopicMastery(StrictModel):
     assisted_score: Score
     independent_score: Score
@@ -222,10 +199,6 @@ class StudentTwin(StrictModel):
     topic_mastery: dict[Topic, TopicMastery]
     kiko_state: KikoState
 
-    _legacy = model_validator(mode="before")(
-        classmethod(lambda cls, data: _drop_legacy(data, ("learning_profile",)))
-    )
-
 
 # --------------------------------------------------------------------------- #
 # Domain: ContentTwin
@@ -242,10 +215,6 @@ class ContentTwin(StrictModel):
     format: ContentFormat
     difficulty: Difficulty
     why_template: str = Field(min_length=1, max_length=300)
-
-    _legacy = model_validator(mode="before")(
-        classmethod(lambda cls, data: _drop_legacy(data, ("duration_min",)))
-    )
 
 
 # --------------------------------------------------------------------------- #
