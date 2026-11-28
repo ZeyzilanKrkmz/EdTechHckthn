@@ -787,3 +787,77 @@ Yukarıdaki "SEMRA-AI-02..05 — Kapanış" entegrasyon notu: `chat=build_chat_s
 ### Test sonucu
 - `bash .claude/kalite/kontrol.sh tam` → GEÇTİ: `tests/ai` **505 passed, 1 skipped, 1 xfailed**. Kontrat + entegrasyon **97 passed**.
 - Denetçinin deney setinde (≈90 + 60 cümle) doğru düzeltme reddi: 1 (yukarıdaki sınır); yanlış kabul: 0.
+
+## UX-01 — Uçtan uca kullanıcı deneyimi analizi (2026-11-28 gece)
+
+**Durum:** rapor. Kod, içerik ve tasarım değiştirilmedi. Canlı kopya Claude Docs'ta ("Kiko — Uçtan Uca Kullanıcı Deneyimi Analizi"); bu bölüm ekibin çalışması için repoya alınmış özetidir.
+
+**Nasıl denendi:** Frontend `feat/zilan-gamification` @ `006466b` (PR #3 ile `dev`'e giren sürüm) scratch kopyada Vite ile çalıştırıldı, uygulama içi tarayıcıda iki rol baştan sona gezildi.
+- Mock modu (varsayılan, MSW): masaüstü 1280×800 ve mobil 375×812.
+- Gerçek API: `feat/semra-ai` kopyası, sahte AI yerine gerçek Kiko bağlandı (Zeynep'in BE-04 değişikliğinin aynısı), bellek deposu, `VITE_USE_MOCK=false`.
+- Canlı model: yerel `qwen3:8b`. Arayüz gerçek API ile sohbet edemediği için demo dışı senaryoların bir kısmı doğrudan API'ye karşı koşturuldu.
+- Gözlenemeyenler: gerçek telefonda sanal klavye (375×470 ile yaklaşık ölçüldü), ekran okuyucu, Postgres/Docker yığını, ertesi gün dönüş.
+
+### En önemli beş bulgu
+1. **Arayüz gerçek Kiko ile konuşamıyor.** Gerçek API'de ilk mesaj 422 alıyor (frontend `session_id`'yi `crypto.randomUUID()` ile üretiyor, backend `ses_…` bekliyor ve ilk mesajda boş istiyor). Ekranda "Mesajın gönderilemedi. Görevin kayıtlı, tekrar deneyebilirsin." çıkıyor, ama kayıt yok. "Sana Önerilenler" beyaz ekrana düşüyor (`ContentCards.tsx:129` `learning_profile.attention_span_min`; kontrat v2 bu alanı kaldırdı). Öğretmen genel bakışında skorlar boş (dashboard şekli `topic_mastery` içinde).
+2. **Mock'ta görev her cevapla tamamlanıyor.** "Geniş kapta daha çok su var" → "Bilmiyorum." → "asdf" yazan öğrenci +35 ve "kendi başına açıkladın" rozeti alıyor. Öğretmen kartında “asdf” alıntısının yanında "Öğrenci kap genişliği ile derinliği doğru ayırdı…" yazıyor (`mocks/handlers.ts` `STEPS`).
+3. **Öğrenciye söylenenle öğretmenin gördüğü farklı.** Öğrenci: "Kanıtın öğretmenine gönderildi, skorun güncellendi. Öğretmenin inceleyecek." Öğretmen: "İncelemenizi bekleyen 0", "✓ Tamamlandı", "Önerilen güven artışı +35" (zaten uygulanmış), "Kanıtı onayla / Daha fazla kanıt iste" `disabled`.
+4. **Kiko'nun yanlış tahmini bilgi gibi okunabiliyor; hikâye ikiye bölünüyor.** Arayüz "baraj duvarı… kapların şekli mi, yoksa başka bir şey mi?" diye açılıyor (cevabı ima eden ikili soru); backend "iki tank" anlatıyor. Canlı modelde "Doğru cevap ne?" sorusuna Kiko "İkinci tankın dibindeki basınç daha fazladır." dedi.
+5. **Yol bulma.** Öneri gerekçeleri görevden önce cevabı veriyor ("Derinliğin basıncı nasıl değiştirdiğini…"), bağlantılar `example.org`, içerik kartlarında "Destekli görev" etiketi var. Harita kartı tıklanmıyor. Mobilde "Göreve başla" ilk ekranda değil (y=1044, ekran 812). Enter göndermiyor. Yenileme sohbeti sessizce siliyor. Frontend 8 sn'de zaman aşımına düşüyor, canlı ilk model cevabı 11,2 sn.
+
+**Korunmalı:** Kiko'nun tek cümlelik daveti ve "Tek başına puanın…" açıklaması; puanların metin+sayı ile gösterimi; ruh hâlinin metinle yazılması; menüde gezinince sohbetin korunması; çift gönderim koruması; "AI önerisidir, tek kanıt yeterlilik değildir" uyarısı; alıntı ile gerekçenin yan yana durması; öğretmen içerik sayfasındaki şeffaflık; demo sıfırlama.
+
+### İş listesi (öncelik sırasıyla)
+
+**Demo engelleri**
+
+| # | İş | Sahip | Efor | Bitti sayılır, eğer… |
+| --- | --- | --- | --- | --- |
+| P1 | Frontend'i kontrata geçir: ilk mesajda `session_id` gönderme, yanıttakini sakla; `reply.text`, `kiko_mood`; evaluate gövdesi `{student_id, session_id}`; dashboard `students[].topic_mastery.sivi_basinci`; `learning_profile` kullanımını kaldır; hata sınırı (error boundary) ekle | Zilan | 2–3 sa | `VITE_USE_MOCK=false` ile 3 mesajda 35→70; Öneriler açılıyor; öğretmen genel bakışında 35/70 |
+| P2 | Backend'e gerçek Kiko: `chat=build_chat_service()`, `evaluator=build_evidence_evaluator()`; `ai_health` gerçek durum (bugün gerçek model bağlıyken `"ai":"mock"`) | Zeynep | 1 sa | `/api/health` → `ai: ok`; ilk cevap "Merhaba, ben Kiko!" |
+| P3 | Demo gerçek API ile; mock yalnız geliştirmede | Ekip | — | Demo ortamında "asdf" görevi bitirmiyor |
+| P4 | Tek açılış: görev başlayınca backend'e "Başlayalım!" gönder; arayüzdeki sabit Kiko mesajını kaldır; görev özeti iki tank hikâyesini anlatsın | Zilan (+ Semra metin) | 45 dk | Sohbette tek, iki tanklı açılış |
+| P5 | Sohbet zaman aşımı 8 → 25 sn (`VITE_CHAT_TIMEOUT_MS`); bekleme metni "Kiko düşünüyor, bu biraz sürebilir" | Zilan | 10 dk | Soğuk modelde ilk mesaj hatasız |
+
+**Teslimden önce yüksek getirili**
+
+| # | İş | Sahip | Efor | Bitti sayılır, eğer… |
+| --- | --- | --- | --- | --- |
+| H1 | Tamamlanma kartı, öğretmen kanıt kartı ve "bekleyen" sayacı metinleri (aşağıdaki örnekler) | Zilan | 45 dk | Metinler işlem sırasını anlatıyor; sayaç kanıt gelince 1 |
+| H2 | "Cevabı söyle" isteğine sabit replik; açılışta "Benim tahminim" dili | Semra | 45 dk | 5 cevap isteme cümlesinde Kiko kesin bilimsel hüküm kurmuyor |
+| H3 | Enter = gönder, Shift+Enter = yeni satır; yanıttan sonra odak kutuya | Zilan | 20 dk | Klavyeyle 3 mesaj; 375×470'te kutu görünür |
+| H4 | Mobilde görev düğmesi ilk ekranda (menüyü daralt ya da alta al) | Zilan | 30 dk | 375×812'de düğme ilk ekranda |
+| H5 | Öneri gerekçelerini soru biçimine çevir (seed `why_template`); içerik kartlarından "Destekli görev" etiketini kaldır | Gizem (seed) + Zilan | 30 dk | Gerekçelerde basıncın neye bağlı olduğu söylenmiyor |
+| H6 | Aynı repliğin tekrarını önle; 3 takılıştan sonra kolay ipucu | Semra | 1 sa | Aynı yanlış 3 kez → 3 farklı Kiko cümlesi |
+| H7 | Harita kartı göreve bağlansın; ana sayfa "Kaldığın yerden devam et"; oturum `sessionStorage`'da | Zilan | 45 dk | Yenilemeden sonra sohbet duruyor |
+| — | Terim birliği: öğrenci "Destekle keşif puanı", öğretmen "Destekli skor" (bugün "Yardımlı") | Zilan | 5 dk | — |
+
+**Teslim sonrası:** gerçek "Kanıtı onayla / Daha fazla kanıt iste" akışı; kayıtlı ilerleme; sınıf görünümü; sesli yönerge ve ekran okuyucu testi; twin'e dayalı öğretmen asistanı.
+
+### Önce / sonra metinleri
+
+**Öğrenci "Görev tamamlandı" kartı**
+- Bugün: "Görev tamamlandı! Harika! Kanıtın öğretmenine gönderildi, skorun güncellendi. Öğretmenin inceleyecek. Bağımsız keşif puanın: 70/100 (35 puandan 70 puana yükseldi)" + "Derin Deniz Kaşifi — Barajın neden altta kalın olduğunu kendi başına açıkladın. Kazanıldı"
+- Önerilen (ipucusuz): "**Kiko'yu ikna ettin!** Kiko'nun fikrini değiştiren cümlen: "{alıntı}". Bu cümle öğretmenine gönderildi. Tek başına keşif puanın şimdilik **70**; öğretmenin baktıktan sonra Zirve Kampı açılacak." Rozet: "Kiko'ya derinliğin önemini sen öğrettin." Düğmeler: **Haritaya dön** · **Ne öğrendim?**
+- Önerilen (ipucuyla; `performance_type=assisted`): "**Kiko'yu ikna ettin — ipucuyla birlikte!** İpucu almak öğrenmenin bir parçası. Bu kez destekle keşif puanına sayıldı. Bir dahaki sefere ipucusuz dene."
+- Not: `EVIDENCE_HINT_DOWNGRADE` kapalıyken ipucu alan oturum `independent` + `needs_teacher_review` döner; bu durumda "öğretmenin bunu ayrıca değerlendirecek" yazılmalı.
+
+**Görev özeti ve Kiko açılışı**
+- Bugün: "Derin Deniz Üssü'nde alarm var! Baraj duvarı en altta neden daha kalın yapılır?…" + sohbette "…Sence kapların şekli mi, yoksa başka bir şey mi önemli?"
+- Önerilen görev özeti: "Kiko'nun bir tahmini var ama emin değil. Tahmini doğru mu? **Onu ikna etmeye çalış!**" İlk Kiko mesajı backend'den gelir (iki tank + "Benim tahminim").
+
+**Öğretmen kanıt kartı**
+- Bugün: "Karar sizin." · "Önerilen güven artışı +35" · devre dışı "Kanıtı onayla / Daha fazla kanıt iste"
+- Önerilen: "İnceleyin; karar düğmeleri yakında." · rozet "İncelemenizi bekliyor" · "**Sistemin yaptığı (otomatik):** Bağımsız skor 35 → 70 güncellendi; 'kap şekli' yanılgı etiketi kaldırıldı." · "**AI'ın önerisi:** {ai_reasoning}" · devre dışı düğmeler yerine tek satır "Kanıtı onaylama ve ek kanıt isteme yakında." · etiket "Bağımsız görev" / "Destekli (ipucuyla)" `performance_type`'tan.
+
+### Frontend'in AI tarafından bilmesi gerekenler (Zilan)
+- **Durumlar:** `depth_probe` → `density_transfer` → `ready_to_evaluate` → (evaluate sonrası) `completed`. Adım çubuğu durumdan türetilmeli, mesaj sayısından değil. Aynı durumda kalan turlar (takılan öğrenci, "neden?" sorusu) adım ilerletmez.
+- **`ready_to_evaluate`:** evaluate'i otomatik başlat ve girişi kapat. Bu durumdan sonra gelen öğrenci mesajı kanıtı "geri çekme olabilir" diye incelemeye düşürür.
+- **İlk mesaj:** görev başlatılırken "Başlayalım!" gönderilmeli; Kiko'nun açılışı (yanılgıyı "tahmin" olarak savunan mesaj) bu yanıttır.
+- **`fallback_used`:** `true` ise o tur hazır yedek cümleden geldi. Açılış ve kapanış tasarım gereği sabit metindir ve `false` döner. Demoda "canlı model üretti" yalnız `false` turlarda söylenebilir. Evaluate'te `EVALUATOR_LLM` kapalıyken `fallback_used=false` (kural tabanlı, tasarım gereği).
+- **Süre:** backend tek turda model için en fazla `LLM_TIMEOUT_S` (20 sn) bekler, sonra yedeğe düşer. Frontend zaman aşımı bundan uzun olmalı (25 sn). Zaman aşımından sonra tekrar göndermek aynı mesajı ikinci kez işletebilir; tekrar yalnız hata yanıtında yapılmalı.
+- **Öğretmen kartı:** ipucu durumunu `ai_reasoning` metnini ayrıştırarak değil, `performance_type` ve `teacher_flag` ile göster (`needs_teacher_review` = inceleme bekliyor). Gerekçe metni olgusal ama sabit bir sözleşme değildir.
+- **Mesaj:** boş mesaj 422, en fazla 1000 karakter.
+
+### Onay bekleyen kararlar (Semra)
+O1 Kiko'nun fikri "tahmin" diye etiketlensin mi · O2 ipucuyla bitirene ayrı metin · O3 öneriler görevden önce mi sonra mı · O4–O6 tamamlanma, görev özeti ve "Bağımsız görev" etiketi metinleri · O7 skor öğretmen bakmadan mı değişsin (teslim için otomatik + dürüst metin) · O8 devre dışı karar düğmeleri · O9–O12 demo iddiaları (mock ile "Kiko cevabı vermez" söylenemez; "öğretmen son kararı verir" bugün söylenemez).
