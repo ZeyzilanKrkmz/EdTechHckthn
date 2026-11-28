@@ -17,7 +17,7 @@
   gap: var(--space-3);
   max-height: 380px;
   overflow-y: auto;
-  border: var(--border-w) solid var(--color-line);
+  border: var(--border-w) solid var(--color-line-soft);
   border-radius: var(--radius-md);
   background: var(--color-surface-2);
 }

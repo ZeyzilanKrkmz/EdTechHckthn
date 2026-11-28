@@ -1,0 +1,71 @@
+/*
+ * The "hand-drawn" layer. Imported LAST so it wins over component css.
+ *
+ * How it works (junior-friendly):
+ *  1. The element keeps its own fill color, size and border width.
+ *  2. Its real border becomes transparent.
+ *  3. A ::before layer draws the same border again, but pushed through an SVG
+ *     "displacement" filter, so the line wobbles like a pen stroke.
+ * Only the line is distorted, never the text inside the element.
+ */
+
+:is(
+    .ui-card,
+    .ui-btn,
+    .ui-stat,
+    .ui-step,
+    .ui-status,
+    .ui-badge,
+    .station__card,
+    .evidence,
+    .evidence__quote,
+    .evidence__ai,
+    .kiko-speech__bubble,
+    .bubble,
+    .content-item__why,
+    .sidebar__label,
+    .sidebar__switch,
+    .nav__link[aria-current="page"]
+  ):not(:focus-visible) {
+  position: relative;
+  isolation: isolate;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+:is(
+  .ui-card,
+  .ui-btn,
+  .ui-stat,
+  .ui-step,
+  .ui-status,
+  .ui-badge,
+  .station__card,
+  .evidence,
+  .evidence__quote,
+  .evidence__ai,
+  .kiko-speech__bubble,
+  .bubble,
+  .content-item__why,
+  .sidebar__label,
+  .sidebar__switch,
+  .nav__link[aria-current="page"]
+)::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--border-w) * -1);
+  border: inherit;
+  border-color: var(--color-line);
+  border-radius: inherit;
+  filter: var(--sketch-filter);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* small things get a wobbly pill outline instead of a filter (cheaper, still hand-drawn) */
+.ui-tag,
+.ui-chip,
+.ui-progress__track,
+.nav__badge {
+  border-radius: var(--radius-sketch);
+}

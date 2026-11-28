@@ -54,15 +54,26 @@ test.describe("gamification flow", () => {
 });
 
 test.describe("themes", () => {
-  test("student and teacher portals use different themes with the same components", async ({ page }) => {
+  test("student and teacher boards share components but use different pen colors", async ({ page }) => {
+    const pen = () =>
+      page.locator(".shell").evaluate((el) => getComputedStyle(el).getPropertyValue("--color-primary").trim());
+
     await page.goto(STUDENT.home);
-    const studentBg = await page.locator(".shell").evaluate((el) => getComputedStyle(el).backgroundColor);
     await expect(page.locator(".shell")).toHaveAttribute("data-theme", "student");
+    const studentPen = await pen();
 
     await page.goto(TEACHER.overview);
     await expect(page.locator(".shell")).toHaveAttribute("data-theme", "teacher");
-    const teacherBg = await page.locator(".shell").evaluate((el) => getComputedStyle(el).backgroundColor);
-    expect(teacherBg).not.toBe(studentBg);
+    expect(await pen()).not.toBe(studentPen);
+  });
+
+  test("the board is hand-drawn: Virgil font and a dotted canvas", async ({ page }) => {
+    await page.goto(STUDENT.home);
+    const title = page.getByRole("heading", { level: 1 });
+    await expect(title).toBeVisible();
+    expect(await title.evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Virgil");
+    const canvas = await page.locator(".shell__main").evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(canvas).toContain("radial-gradient");
   });
 });
 

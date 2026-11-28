@@ -12,21 +12,6 @@
   background: var(--color-primary-tint);
 }
 
-/* washi tape holding the page to the notebook */
-.ui-card--brand::before,
-.ui-card--note::before {
-  content: "";
-  display: var(--tape-display);
-  position: absolute;
-  top: -12px;
-  left: 50%;
-  width: 84px;
-  height: 22px;
-  background: var(--tape);
-  border: 1px dashed rgb(42 31 77 / 0.25);
-  transform: translateX(-50%) rotate(-3deg);
-}
-
 /* sticky note: handwritten, slightly tilted, only for short extra hints */
 .ui-card--note {
   background: var(--color-accent);

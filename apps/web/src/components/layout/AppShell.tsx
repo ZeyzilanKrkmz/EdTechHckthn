@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Icon, type IconName } from "../../ui";
+import { Icon, SketchDefs, type IconName } from "../../ui";
 import "./AppShell.css";
 
 export interface NavItem {
@@ -42,6 +42,7 @@ export function AppShell({
 }: Props) {
   return (
     <div className="shell" data-theme={theme}>
+      <SketchDefs />
       <aside className="sidebar">
         <div className="sidebar__brand">
           <span className="sidebar__label">

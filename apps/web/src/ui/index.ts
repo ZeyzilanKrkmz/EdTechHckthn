@@ -9,6 +9,7 @@ export { MarginNote } from "./MarginNote";
 export { PageHeader } from "./PageHeader";
 export { PreviewCard } from "./PreviewNotice";
 export { ProgressBar } from "./ProgressBar";
+export { SketchDefs } from "./SketchDefs";
 export { Stat } from "./Stat";
 export { StatusMessage } from "./StatusMessage";
 export { Stepper, type Step } from "./Stepper";

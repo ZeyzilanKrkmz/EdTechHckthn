@@ -1,4 +1,4 @@
-/* ---- the notebook: cover (sidebar) + paper (main) ---- */
+/* ---- the board: tool panel (sidebar) + dotted canvas (main) ---- */
 
 .shell {
   min-height: 100vh;
@@ -14,12 +14,11 @@
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-4);
-  background: var(--color-cover);
-  color: var(--color-cover-ink);
+  background: var(--color-surface);
   border-bottom: var(--border-w) solid var(--color-line);
 }
 
-/* cover label glued on the front */
+/* name tag of the board */
 .sidebar__brand {
   display: grid;
   gap: var(--space-1);
@@ -31,9 +30,9 @@
   gap: var(--space-2);
   justify-self: start;
   padding: var(--space-1) var(--space-3);
-  border: var(--border-w) dashed var(--color-line);
+  border: var(--border-w) solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--color-bg);
+  background: var(--color-accent);
   color: var(--color-ink);
   transform: rotate(var(--note-tilt));
 }
@@ -41,8 +40,6 @@
 .sidebar__logo {
   font-family: var(--font-hand);
   font-size: var(--text-lg);
-  font-weight: var(--weight-bold);
-  color: var(--color-primary-strong);
 }
 
 .sidebar__notebook {
@@ -53,7 +50,7 @@
 .sidebar__portal {
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
-  color: var(--color-cover-ink);
+  color: var(--color-text-muted);
 }
 
 .sidebar__top {
@@ -63,10 +60,6 @@
 
 .sidebar__top .kiko__stage {
   width: 72px;
-}
-
-.sidebar__top .kiko__img {
-  box-shadow: 0 0 0 3px var(--color-bg);
 }
 
 .nav {
@@ -87,20 +80,18 @@
   padding: 0 var(--space-4);
   border: var(--border-w) solid transparent;
   border-radius: var(--radius-md);
-  color: var(--color-cover-ink);
+  color: var(--color-ink);
   font-weight: var(--weight-bold);
   text-decoration: none;
 }
 
 .nav__link:hover {
-  border-color: var(--color-cover-ink);
+  background: var(--color-surface-2);
 }
 
-/* the open section: an index tab in the color of the paper */
+/* the selected tool: highlighted like an active tool in Excalidraw */
 .nav__link[aria-current="page"] {
-  background: var(--color-bg);
-  color: var(--color-ink);
-  border-color: var(--color-line);
+  background: var(--color-primary-tint);
 }
 
 .nav__badge {
@@ -108,7 +99,6 @@
   min-width: 22px;
   padding: 0 var(--space-2);
   border: var(--border-w) solid var(--color-line);
-  border-radius: 999px;
   background: var(--color-accent);
   color: var(--color-accent-contrast);
   font-size: var(--text-sm);
@@ -116,29 +106,25 @@
 }
 
 .sidebar__switch {
-  border-color: var(--color-cover-ink);
   border-style: dashed;
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
 
 .sidebar__switch:hover {
-  background: rgb(255 255 255 / 0.12);
+  background: var(--color-surface-2);
 }
 
-/* ---- the paper page ---- */
+/* ---- the canvas ---- */
 
 .shell__main {
-  position: relative;
   min-width: 0;
   padding: var(--space-4);
   width: 100%;
   background-color: var(--color-bg);
-  /* ruled lines: texture only, never carries meaning */
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0 31px,
-    var(--paper-line) 31px 32px
-  );
+  /* Excalidraw-style dot grid: texture only, never carries meaning */
+  background-image: radial-gradient(var(--grid-dot) 1.2px, transparent 1.4px);
+  background-size: 24px 24px;
 }
 
 .shell__content {
@@ -185,26 +171,8 @@
     top: 0;
     height: 100vh;
     overflow-y: auto;
-    /* binder rings: punched holes down the spine */
-    padding: var(--space-4) 0 var(--space-4) 38px;
     border-bottom: 0;
     border-right: var(--border-w) solid var(--color-line);
-  }
-
-  .sidebar::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 10px;
-    width: 14px;
-    background: radial-gradient(circle, var(--color-bg) 0 5px, transparent 6px) center top / 14px 56px repeat-y;
-  }
-
-  .sidebar__brand,
-  .sidebar__top,
-  .sidebar__switch {
-    margin-right: var(--space-4);
   }
 
   .nav {
@@ -212,33 +180,11 @@
     flex-wrap: nowrap;
   }
 
-  /* index tabs stick out of the cover onto the paper */
-  .nav__link {
-    border-radius: var(--radius-md) 0 0 var(--radius-md);
-    border-right: 0;
-  }
-
-  .nav__link[aria-current="page"] {
-    margin-right: -2px;
-    padding-right: calc(var(--space-4) + 2px);
-  }
-
   .sidebar__switch {
     margin-top: auto;
   }
 
   .shell__main {
-    padding: var(--space-6) var(--space-8) var(--space-8) 64px;
-  }
-
-  /* red margin line of the notebook page */
-  .shell__main::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 36px;
-    width: 2px;
-    background: var(--margin-line);
+    padding: var(--space-6) var(--space-8) var(--space-8);
   }
 }

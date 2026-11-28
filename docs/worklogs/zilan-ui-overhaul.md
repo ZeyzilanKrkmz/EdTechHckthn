@@ -59,3 +59,16 @@ Fields (map to `StudentTwin.learning_profile`): name (2-40), grade (5-8), attent
 - Mascot has a single pose; moods use motion + badge + label
 - Mascot image license must be confirmed before a public demo
 - Axe only, no manual screen-reader pass
+
+## Theme change: "Kiko's world" as an Excalidraw board (product owner request)
+
+The notebook/cover look was replaced by a hand-drawn whiteboard look in the style of Excalidraw. Decision recap: UI in Excalidraw style + a `.excalidraw` design file (hybrid), controlled layout (no free-form canvas), new color palette.
+
+- Palette (Excalidraw pen colors): ink `#1e1e1e`, Kiko violet `#6741d9`, highlighter yellow `#ffd43b`, blue `#1971c2` for the teacher board, pastel fills for status. White canvas with a dot grid. Notebook cover/margin/tape removed
+- Hand-drawn lines: `src/styles/sketch.css` redraws each element's border on a `::before` layer through an SVG displacement filter (`SketchDefs`), so only the line wobbles, never the text. Student board uses a lively filter, teacher board a calmer one
+- Font: Virgil (Excalidraw's hand font) bundled locally in `src/assets/fonts` for headings, Kiko's speech and notes. Excalifont was rejected because it has no g-breve, s-cedilla or dotted capital I. LICENSE NOTE: no font-specific license file ships next to Virgil (it lives in the MIT-licensed Excalidraw repo); confirm before a public release. See `src/assets/fonts/NOTICE.md`
+- Names: student "Keşif Tahtası", teacher "Gözlem Tahtası"
+- Design source: `apps/web/design/kiko-world.excalidraw` (Baros map, Kiko reaction table, student flow, teacher flow, palette, landing wireframe). Generated and structure-checked; not yet opened in the Excalidraw app itself
+- Tests: theme e2e now checks different pen colors and the Virgil/dotted-canvas look
+
+Known: overflow:hidden/auto containers cannot host the wobbly ::before border (it gets clipped); the chat log keeps a plain border and the Baros station cards no longer clip their fog.
