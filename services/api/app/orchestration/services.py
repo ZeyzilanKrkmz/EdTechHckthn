@@ -10,6 +10,8 @@ Rules enforced here (AGENTS.md §11):
 from __future__ import annotations
 
 import secrets
+import threading
+import zlib
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
@@ -62,6 +64,7 @@ ENERGY_REWARD_RESOLVED = 18  # Ece demo: 62 -> 80
 ENERGY_REWARD_ATTEMPT = 5
 MIN_QUOTE_CHARS = 8  # a quote must carry meaning, not just be a substring like "a"
 STALE_TWIN_RETRIES = 3  # optimistic-concurrency retries before returning 409
+SESSION_LOCK_STRIPES = 64  # bounded memory: sessions share a fixed pool of locks
 
 
 def evidence_id_for(session_id: str) -> str:
@@ -99,6 +102,16 @@ class Ports:
 class KikoBackend:
     def __init__(self, ports: Ports) -> None:
         self.p = ports
+        # chat and evaluate of the same session are serialised: otherwise evaluate
+        # could record evidence for transcript T1 while chat appends T2, and the
+        # session would never become `completed` (evidence written, 409 returned).
+        # In-process only (the API runs one uvicorn worker); across processes the
+        # evidence check in `_ensure_open` and the repository's transcript-prefix
+        # check still refuse a chat after evidence exists.
+        self._session_locks = [threading.Lock() for _ in range(SESSION_LOCK_STRIPES)]
+
+    def _lock_for(self, session_id: str) -> threading.Lock:
+        return self._session_locks[zlib.crc32(session_id.encode()) % SESSION_LOCK_STRIPES]
 
     # ------------------------------------------------------------------ health
     def health(self) -> HealthResponse:
@@ -142,6 +155,12 @@ class KikoBackend:
 
     def chat(self, req: SimulationChatRequest) -> SimulationChatResponse:
         self.get_twin(req.student_id)
+        if req.session_id is None:
+            return self._chat(req)
+        with self._lock_for(req.session_id):
+            return self._chat(req)
+
+    def _chat(self, req: SimulationChatRequest) -> SimulationChatResponse:
         claimed = (
             req.performance_type if "performance_type" in req.model_fields_set else None
         )
@@ -167,9 +186,7 @@ class KikoBackend:
         if req.session_id is None:
             self.p.sessions.create(session)
         else:
-            if session.state is SimulationState.completed:
-                # Transcript is frozen once evidence exists (transcript_hash idempotency).
-                raise DomainError(ErrorCode.conflict, "Oturum tamamlandı; yeni görev başlatın.")
+            self._ensure_open(session)
 
         turn = self.p.chat.reply(session, req.message)
         session.transcript.append(ChatMessage(role=ChatRole.student, text=req.message))
@@ -188,10 +205,28 @@ class KikoBackend:
             fallback_used=turn.fallback_used,
         )
 
+    def _ensure_open(self, session: SimulationSession) -> None:
+        """Transcript is frozen once evidence exists (transcript_hash idempotency)."""
+        if session.state is not SimulationState.completed:
+            if self.p.evidence.get_for_session(session.session_id) is None:
+                return
+            self._mark_completed(session)  # heal: evidence written, state save lost
+        raise DomainError(ErrorCode.conflict, "Oturum tamamlandı; yeni görev başlatın.")
+
+    def _mark_completed(self, session: SimulationSession) -> None:
+        session.state = SimulationState.completed
+        self.p.sessions.save(session)
+
     def evaluate(self, req: SimulationEvaluateRequest) -> SimulationEvaluateResponse:
+        with self._lock_for(req.session_id):
+            return self._evaluate(req)
+
+    def _evaluate(self, req: SimulationEvaluateRequest) -> SimulationEvaluateResponse:
         session = self._session_for(req.session_id, req.student_id)
 
         if self.p.evidence.get_for_session(session.session_id) is not None:
+            if session.state is not SimulationState.completed:
+                self._mark_completed(session)
             return self._duplicate(session)
 
         if not any(m.role is ChatRole.student for m in session.transcript):
@@ -216,11 +251,9 @@ class KikoBackend:
             raise DomainError(
                 ErrorCode.conflict, "Öğrenci verisi aynı anda güncellendi; tekrar deneyin."
             )
+        self._mark_completed(session)
         if not written:  # lost a race with a concurrent evaluate of the same session
             return self._duplicate(session)
-
-        session.state = SimulationState.completed
-        self.p.sessions.save(session)
 
         return SimulationEvaluateResponse(
             evidence=evidence,

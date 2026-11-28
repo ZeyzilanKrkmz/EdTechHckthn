@@ -304,6 +304,29 @@ Semra'nın PR #11 notu (P2, sağlık, K-013) ve entegrasyon yorumundaki Zeynep m
 - Testlerin `build_backend()`'i yalnız depolar için çağırıyor; ileride `build_repositories()` kullanırsan AI ayarına bağımlılık kalkar (zorunlu değil, `tests/conftest.py` bunu karşılıyor).
 
 ### Açık kalanlar (benim alanım, bu PR'da yok)
-- Evaluate ile eşzamanlı chat yarışı (evidence yazılıp 409 dönmesi; oturumun `completed` olmaması).
-- Veritabanı kapalıyken Docker healthcheck'in "healthy" görmesi (status `degraded` iken 200).
+- ~~Evaluate ile eşzamanlı chat yarışı~~ → kapatıldı (aşağıda).
+- ~~Veritabanı kapalıyken Docker healthcheck'in "healthy" görmesi~~ → kapatıldı (aşağıda).
 - Compose'a `web` servisi (Zilan'ın `apps/web/Dockerfile`'ı gelince).
+
+## Açıkların kapatılması — oturum yarışı ve container sağlığı (2026-11-29)
+
+### 1. Evaluate ile eşzamanlı chat yarışı
+**Sorun:** Bir chat turu sürerken gelen evaluate, transcript T1 için evidence yazabiliyordu. Bu sırada chat T2'yi ekleyince oturum kaydı (`save`) 409 veriyordu. Sonuçta evidence vardı ama oturum hiç `completed` olmuyordu; öğrenci donmuş görevde konuşmaya devam edebiliyordu.
+**Çözüm (`app/orchestration/services.py`):**
+- Aynı oturumun chat ve evaluate istekleri sıraya giriyor. 64 kilitlik sabit havuz kullanılıyor (`crc32(session_id) % 64`); bellek kullanımı sınırlı, farklı oturumlar birbirini beklemiyor (havuz çakışması hariç).
+- `_ensure_open`: chat, oturum `completed` değilse bile evidence var mı diye bakıyor. Varsa oturumu `completed`'a çekiyor (onarım) ve 409 dönüyor.
+- Evaluate'in duplicate yolu da `completed` olmayan oturumu onarıyor. `record_with_twin` `False` dönse bile (başka istek kazandı) oturum `completed` yapılıyor.
+- Sınır: kilit yalnız süreç içi çalışıyor (API tek uvicorn worker'ıyla çalışıyor). Birden fazla süreçte evidence kontrolü ve repository'nin transcript-önek kontrolü chat'i yine reddediyor; yarışın kapanma noktası onarım.
+
+### 2. Veritabanı kapalıyken container "healthy"
+**Sorun:** HEALTHCHECK yalnız 200'e bakıyordu; `/api/health` DB kapalıyken de 200 dönüyor (UI hangi parçanın düştüğünü gösterebilsin diye).
+**Çözüm:** `app/healthcheck.py` (yeni). Dockerfile `python -m app.healthcheck` kullanıyor. Container `api=ok` ve `database ≠ unavailable` iken sağlıklı. AI kapalıyken sağlıklı kalıyor: restart Ollama'yı geri getirmez, yedek mod demoyu sürdürüyor. Endpoint davranışı ve kontrat değişmedi.
+
+### Doğrulama
+- Yeni `tests/integration/test_session_races.py` (13 test). Yarış testleri eski `services.py` ile **5/5 kırmızı**, yenisiyle yeşil.
+- Backend `pytest` → **123 passed** (110 → 123). DB testleri compose Postgres'e karşı → **90 passed, 2 skipped**. `export_contracts.py --check` → güncel. `tests/ai` → 426 passed, 2 bilinen kırmızı (Semra PR #11; değişmedi).
+- Docker: `docker compose up --build` → healthy. `postgres` durdurulunca api ~80 sn'de `unhealthy` (`/api/health`: `database: unavailable`, HTTP 200). Postgres açılınca tekrar `healthy`. HTTP Ece akışı: 35 → 70, ikinci evaluate `duplicate`, bitmiş oturuma chat 409, reset 35/0.
+
+### Değişen dosyalar
+- `services/api/app/orchestration/services.py`, `services/api/app/healthcheck.py` (yeni), `services/api/Dockerfile`
+- `tests/integration/test_session_races.py` (yeni), `docs/worklogs/zeynep.md`
