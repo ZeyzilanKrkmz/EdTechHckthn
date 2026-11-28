@@ -26,12 +26,45 @@ test("Ece completes the Deep Sea chat with the mock API", async ({ page }) => {
     await page.getByRole("button", { name: "Gönder" }).click();
     await expect(page.getByText(a)).toBeVisible();
   }
-  await expect(page.getByText(/Kiko değerlendirmeye hazır/)).toBeVisible();
+  await expect(page.getByText(/Kanıtın öğretmenine gönderildi/)).toBeVisible();
   await expect(page.getByTestId("kiko-mascot")).toHaveAttribute("data-mood", "happy");
   await expect(page.locator("[data-role=student]")).toHaveCount(3);
+  // student side updates without a reload: 35 -> 70 and the Deep Sea fog lifts
+  await expect(page.getByText("Bağımsız skor: 70")).toBeVisible();
+  await expect(page.getByTestId("zone-derin_deniz_ussu")).toHaveAttribute("data-status", "mastered");
+  await expect(page.getByTestId("fog-derin_deniz_ussu")).toHaveCount(0);
+
+  // teacher sees the new evidence card without a page reload
   await page.getByRole("button", { name: "Öğretmen" }).click();
-  await expect(page.getByText("Öğretmen paneli")).toBeVisible();
+  const card = page.locator("[data-testid^=evidence-ev_]");
+  await expect(card).toHaveCount(1);
+  await expect(card.getByText(/Yoğunluk büyükse basınç artar/)).toBeVisible();
+  await expect(card.getByText("Yapay zekâ çıkarımı (öneri)")).toBeVisible();
+  await expect(page.getByTestId("score-independent")).toContainText("70");
+  await expect(page.getByTestId("score-assisted")).toContainText("70");
   expect(errors).toEqual([]);
+});
+
+test("teacher panel is empty before any demo and AI notice is visible", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Öğretmen" }).click();
+  await expect(page.getByTestId("evidence-empty")).toBeVisible();
+  await expect(page.getByTestId("score-independent")).toContainText("35");
+  await expect(page.getByTestId("ai-notice")).toContainText("kesin karar değildir");
+});
+
+test("axe: teacher panel with an evidence card has no violations", async ({ page }) => {
+  await page.goto("/");
+  for (const a of ["Kap şekli önemli", "Derinlik", "Yoğunluk"]) {
+    await page.getByLabel("Cevabını yaz").fill(a);
+    await page.getByRole("button", { name: "Gönder" }).click();
+    await expect(page.getByText(a, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByText("Bağımsız skor: 70")).toBeVisible();
+  await page.getByRole("button", { name: "Öğretmen" }).click();
+  await expect(page.locator("[data-testid^=evidence-ev_]")).toHaveCount(1);
+  const results = await new AxeBuilder({ page }).analyze();
+  expect(results.violations).toEqual([]);
 });
 
 test.describe("chat resilience", () => {
@@ -105,6 +138,23 @@ test("axe: student view with cards and chat has no violations", async ({ page })
 });
 
 for (const width of [360, 768, 1440]) {
+  test(`teacher view has no horizontal overflow at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    for (const a of ["Kap şekli önemli", "Derinlik", "Yoğunluk"]) {
+      await page.getByLabel("Cevabını yaz").fill(a);
+      await page.getByRole("button", { name: "Gönder" }).click();
+      await expect(page.getByText(a, { exact: true })).toBeVisible();
+    }
+    await expect(page.getByText("Bağımsız skor: 70")).toBeVisible();
+    await page.getByRole("button", { name: "Öğretmen" }).click();
+    await expect(page.locator("[data-testid^=evidence-ev_]")).toHaveCount(1);
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
   test(`student view has no horizontal overflow at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/");
@@ -115,3 +165,10 @@ for (const width of [360, 768, 1440]) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+test("page does not auto-scroll on load (chat log must not steal scroll)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("kiko-mascot")).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});

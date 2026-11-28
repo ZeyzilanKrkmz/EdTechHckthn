@@ -91,3 +91,32 @@ AGENTS.md locks only ContentTwin. The following shapes are assumed in `src/api/t
 - `npm run build`, `npm run lint`: pass
 - `npm run test:e2e`: 23 passed (full Ece chat, card fields, double click = 1 request, failure + retry, axe, no overflow at 360/768/1440)
 - Visual check by screenshot (1000px full page)
+
+## ZILAN-GAM-03 addendum - project-provided mascot
+
+- The user provided the platform mascot (`assests/mascot/Kiko.jpeg`, purple dragon, 360x360 JPEG). Copied (not moved) to `apps/web/src/assets/mascot/kiko.jpeg`; the SVG mascot was replaced by this asset, which AGENTS.md allows ("proje tarafından sağlanan lisanslı asset").
+- The artwork has one pose, so mood is shown by motion + an overlay badge (?, dots, sparkles, sweat drop) + visible text label. Mood still comes from the API contract. White JPEG background is framed as a round avatar.
+- LICENSE NOTE: the file looks like stock art. Please confirm its license before a public demo. The root `assests/` folder (typo kept as provided) is not committed.
+
+## ZILAN-GAM-05 - Teacher panel (human-in-the-loop evidence)
+
+Status: done (pending PR)
+
+### Assumptions (user approved the earlier assumed contracts)
+- `GET /api/teacher/dashboard` -> `{students: [{student_id, name, topic, assisted_score, independent_score, status, active_misconceptions, evidences: LearningEvidence[]}]}` (ASSUMED)
+- `POST /api/simulation/evaluate` body `{session_id, student_id, scenario_id}` -> `{evidence: LearningEvidence, twin: StudentTwin}` (ASSUMED); the frontend calls it automatically when chat reaches `ready_to_evaluate`.
+- Evidence state: "needs_review" when assisted, unresolved, or `teacher_flag === "needs_review"`; otherwise "AI suggests resolved". Wording never states a final verdict.
+
+### Delivered
+- Teacher panel: always-visible notice that AI output is a suggestion and one evidence is not mastery; assisted vs independent score shown separately with explanations
+- Evidence card: `student_quote` and `ai_reasoning` side by side (stacked under 768 px), icon + text state, suggested confidence delta, suggested teacher flag; empty / suggests-resolved / needs-review / loading / error+retry states
+- Live update with no reload: evaluate success sets the twin in the query cache (score 35 -> 70, Deep Sea fog lifts) and invalidates the dashboard query, so the teacher tab shows the new card
+- MSW mock is stateful (evidence quote copied verbatim from the transcript, idempotent per session) and exposes `POST /api/demo/reset`
+
+### Bugs fixed on the way
+- Chat log used `scrollIntoView`, which scrolled the whole page to the chat on load. Now only the log container scrolls; e2e asserts `scrollY === 0`.
+
+### Verification
+- `npm test`: 23 passed; `npm run build`, `npm run lint`: pass
+- `npm run test:e2e`: 29 passed (full flow student -> teacher without reload, empty state, AI notice, axe on teacher panel with evidence, no overflow at 360/768/1440 for both views, no console errors)
+- Visual check by screenshot at 1100 px

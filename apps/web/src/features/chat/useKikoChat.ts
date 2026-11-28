@@ -1,8 +1,14 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useRef, useState } from "react";
 import { api, ApiError } from "../../api/client";
-import type { ChatResponse, KikoMood, PerformanceType, SimState } from "../../api/types";
-import { SCENARIO_ID } from "../../mocks/data";
+import type {
+  ChatResponse,
+  EvaluateResponse,
+  KikoMood,
+  PerformanceType,
+  SimState,
+} from "../../api/types";
+import { SCENARIO_ID } from "./scenario";
 
 export interface ChatMessage {
   id: number;
@@ -16,6 +22,7 @@ export const INTRO =
 export type SendFailure = "timeout" | "error" | null;
 
 export function useKikoChat(studentId: string) {
+  const queryClient = useQueryClient();
   const sessionId = useRef(crypto.randomUUID());
   const nextId = useRef(1);
   const sendingRef = useRef(false);
@@ -28,6 +35,21 @@ export function useKikoChat(studentId: string) {
   const [fallbackUsed, setFallbackUsed] = useState(false);
   const [failedText, setFailedText] = useState<string | null>(null);
   const [failure, setFailure] = useState<SendFailure>(null);
+
+  const evaluation = useMutation<EvaluateResponse, ApiError, void>({
+    mutationFn: () =>
+      api.evaluate({
+        session_id: sessionId.current,
+        student_id: studentId,
+        scenario_id: SCENARIO_ID,
+      }),
+    onSuccess: (res) => {
+      // Server state changed: refresh scores/map and the teacher's evidence list.
+      queryClient.setQueryData(["twin", studentId], res.twin);
+      void queryClient.invalidateQueries({ queryKey: ["teacher-dashboard"] });
+      setMood("happy");
+    },
+  });
 
   const mutation = useMutation<ChatResponse, ApiError, string>({
     mutationFn: (message) =>
@@ -45,6 +67,7 @@ export function useKikoChat(studentId: string) {
       setFallbackUsed((prev) => prev || res.fallback_used);
       setFailedText(null);
       setFailure(null);
+      if (res.state === "ready_to_evaluate") evaluation.mutate();
     },
     onError: (err, message) => {
       // The student never loses the task: keep their text, offer a retry.
@@ -88,5 +111,11 @@ export function useKikoChat(studentId: string) {
     performance,
     fallbackUsed,
     done: state === "ready_to_evaluate" || state === "completed",
+    evaluation: {
+      isPending: evaluation.isPending,
+      isError: evaluation.isError,
+      isSuccess: evaluation.isSuccess,
+      retry: () => evaluation.mutate(),
+    },
   };
 }

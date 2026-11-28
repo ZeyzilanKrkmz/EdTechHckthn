@@ -94,3 +94,45 @@ export interface ChatResponse {
   /** True when the deterministic fallback answered instead of the model. */
   fallback_used: boolean;
 }
+
+// ---- ZILAN-GAM-05: LearningEvidence is locked; dashboard/evaluate shapes are ASSUMED. ----
+
+export interface LearningEvidence {
+  evidence_id: string;
+  student_id: string;
+  topic: string;
+  scenario_id: string;
+  performance_type: PerformanceType;
+  misconception_resolved: boolean;
+  resolved_tag: string;
+  confidence_delta: number;
+  student_quote: string;
+  ai_reasoning: string;
+  teacher_flag: string;
+}
+
+export interface TeacherStudentSummary {
+  student_id: string;
+  name: string;
+  topic: string;
+  assisted_score: number;
+  independent_score: number;
+  status: TopicStatus;
+  active_misconceptions: string[];
+  evidences: LearningEvidence[];
+}
+
+export interface TeacherDashboardResponse {
+  students: TeacherStudentSummary[];
+}
+
+export interface EvaluateRequest {
+  session_id: string;
+  student_id: string;
+  scenario_id: string;
+}
+
+export interface EvaluateResponse {
+  evidence: LearningEvidence;
+  twin: StudentTwin;
+}

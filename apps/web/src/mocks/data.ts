@@ -1,6 +1,6 @@
 import type { ContentTwin, Recommendation, StudentTwin } from "../api/types";
 
-export const SCENARIO_ID = "derin_deniz_baraj_01";
+export { SCENARIO_ID } from "../features/chat/scenario";
 
 export const eceTwin: StudentTwin = {
   student_id: "stu_ece_8a",

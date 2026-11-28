@@ -13,7 +13,7 @@ describe("KikoMascot", () => {
     render(<KikoMascot mood={mood} />);
     expect(screen.getByTestId("kiko-mascot").dataset.mood).toBe(mood);
     expect(screen.getByText(MOOD_LABEL[mood])).toBeTruthy();
-    expect(screen.getByRole("img").getAttribute("aria-label")).toContain("Kiko");
+    expect(screen.getByRole("img").getAttribute("alt")).toContain("Kiko");
   });
 
   it("has a distinct label for every mood", () => {

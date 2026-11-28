@@ -11,14 +11,16 @@ interface Props {
 export function KikoChat({ studentId, onMoodChange }: Props) {
   const chat = useKikoChat(studentId);
   const [draft, setDraft] = useState("");
-  const logEnd = useRef<HTMLLIElement>(null);
+  const logRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
     onMoodChange?.(chat.mood);
   }, [chat.mood, onMoodChange]);
 
   useEffect(() => {
-    logEnd.current?.scrollIntoView?.({ block: "nearest" });
+    // Scroll only the log itself; scrollIntoView would also scroll the whole page on load.
+    const log = logRef.current;
+    if (log && chat.messages.length > 1) log.scrollTop = log.scrollHeight;
   }, [chat.messages.length]);
 
   const submit = (e: FormEvent) => {
@@ -44,7 +46,7 @@ export function KikoChat({ studentId, onMoodChange }: Props) {
         </p>
       )}
 
-      <ol className="chat__log" aria-label="Sohbet" aria-live="polite">
+      <ol ref={logRef} className="chat__log" aria-label="Sohbet" aria-live="polite">
         {chat.messages.map((m) => (
           <li key={m.id} className={`bubble bubble--${m.role}`} data-role={m.role}>
             <span className="bubble__who">{m.role === "kiko" ? "Kiko" : "Sen"}</span>
@@ -57,7 +59,6 @@ export function KikoChat({ studentId, onMoodChange }: Props) {
             <p>Kiko düşünüyor...</p>
           </li>
         )}
-        <li ref={logEnd} aria-hidden="true" />
       </ol>
 
       {chat.failure && (
@@ -74,9 +75,20 @@ export function KikoChat({ studentId, onMoodChange }: Props) {
       )}
 
       {chat.done ? (
-        <p className="status" role="status">
-          Harika! Kiko değerlendirmeye hazır. Öğretmenin kanıtı inceleyecek.
-        </p>
+        <div className="status" role="status">
+          {chat.evaluation.isPending && <p>Kiko kanıtını hazırlıyor...</p>}
+          {chat.evaluation.isSuccess && (
+            <p>Harika! Kanıtın öğretmenine gönderildi, skorun güncellendi. Öğretmenin inceleyecek.</p>
+          )}
+          {chat.evaluation.isError && (
+            <>
+              <p>Kanıt şu an hazırlanamadı. Görevin kayıtlı, tekrar deneyebilirsin.</p>
+              <button className="btn" onClick={chat.evaluation.retry}>
+                Tekrar dene
+              </button>
+            </>
+          )}
+        </div>
       ) : (
         <form className="chat__form" onSubmit={submit}>
           <label htmlFor="chat-input" className="chat__label">

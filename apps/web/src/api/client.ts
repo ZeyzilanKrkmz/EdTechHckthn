@@ -1,5 +1,8 @@
 import type {
   ChatRequest,
+  EvaluateRequest,
+  EvaluateResponse,
+  TeacherDashboardResponse,
   ChatResponse,
   HealthResponse,
   RecommendRequest,
@@ -13,6 +16,8 @@ export interface KikoApi {
   getTwin(studentId: string, signal?: AbortSignal): Promise<StudentTwin>;
   recommend(body: RecommendRequest, signal?: AbortSignal): Promise<RecommendResponse>;
   chat(body: ChatRequest, signal?: AbortSignal): Promise<ChatResponse>;
+  evaluate(body: EvaluateRequest, signal?: AbortSignal): Promise<EvaluateResponse>;
+  getTeacherDashboard(signal?: AbortSignal): Promise<TeacherDashboardResponse>;
 }
 
 export type ApiErrorKind = "http" | "timeout" | "network";
@@ -75,4 +80,13 @@ export const api: KikoApi = {
       signal,
       timeoutMs: CHAT_TIMEOUT_MS,
     }),
+  evaluate: (body, signal) =>
+    request<EvaluateResponse>("/api/simulation/evaluate", {
+      method: "POST",
+      body,
+      signal,
+      timeoutMs: CHAT_TIMEOUT_MS,
+    }),
+  getTeacherDashboard: (signal) =>
+    request<TeacherDashboardResponse>("/api/teacher/dashboard", { signal }),
 };
