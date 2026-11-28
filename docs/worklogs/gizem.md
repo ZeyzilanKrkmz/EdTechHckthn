@@ -1,0 +1,79 @@
+# Gizem — Database & Data worklog
+
+Branch: `feat/gizem-database`
+
+## Aktif task: GIZEM-DB-01 — PostgreSQL ve pgvector şeması
+
+Durum: tamamlandı, PR incelemede (2026-11-28)
+
+### Beklenen çıktı
+
+- `student_twins`, `content_twins`, `learning_evidences`, `simulation_sessions` tabloları
+- Sıfırdan çalışan ve geri alınabilen migration
+- PK, FK ve check constraint'ler; `learning_evidences.student_id` → `student_twins`
+- `performance_type` yalnız `assisted` | `independent`
+- `tests/database/` altında migration, rollback ve constraint testleri
+
+### Varsayımlar (ekip teyidi bekliyor)
+
+- Araçlar (karar 2026-11-28): Alembic, SQLAlchemy 2, psycopg 3. AGENTS.md bunları belirlemiyor; Zeynep'e bildirilecek.
+- Bağımlılıklar `services/api/app/db/requirements.txt` içinde (Python 3.12); sahiplik netleşince taşınabilir.
+- Alan adları AGENTS.md bölüm 6'daki kilitli kontratlardan alınır.
+- Yerel PostgreSQL tanımı `infra/postgres/` altında tutulur; kök `docker-compose.yml` birleştirmesi Zeynep'te.
+
+### CROSS_TEAM_REQUEST (açık sorular)
+
+- Zeynep: bağımlılıklar `services/api/requirements.txt` içinde; DB paketleri oraya eklensin mi, ayrı mı kalsın? `.gitignore` kimde?
+- Zeynep: `feat/zeynep-backend` `dev`'e ne zaman merge edilecek?
+- Semra / Zeynep: pgvector için embedding modeli ve boyutu ne olacak?
+
+## Plan ve PR noktaları
+
+Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
+Merge sırasında Zeynep'in kontratları veritabanı işinden önce gelir.
+PR açıkken sonraki task push edilmez (aynı branch, açık PR'a eklenir).
+Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push yok.
+
+| Task | İçerik | PR | Durum |
+|---|---|---|---|
+| GIZEM-DB-01 | Şema ve migration | PR 1 | incelemede |
+| GIZEM-DB-02 | Repository katmanı | PR 2 | bekliyor |
+| GIZEM-DB-03 | Seed verileri | PR 3 | bekliyor |
+| GIZEM-DB-04 | Evidence transaction ve concurrency | PR 4 | bekliyor |
+| GIZEM-DB-05 | Demo reset ve veri doğrulama | PR 5 | bekliyor |
+
+## Test sonuçları
+
+2026-11-28 — yerel PostgreSQL kontrolü (elle):
+
+- Komut: `docker compose up -d --wait` (`infra/postgres/`)
+- Sonuç: container healthy, PostgreSQL 16.15, `127.0.0.1:5433`
+- `vector` 0.8.6 transaction içinde kuruldu ve rollback edildi (kalıcı extension migration'da kurulacak)
+
+2026-11-28 — migration 0001:
+
+- Komut: `alembic -c services/api/app/db/alembic.ini upgrade head` → `check` → `downgrade base` → `upgrade head`
+- Sonuç: hepsi başarılı; downgrade sonrası yalnız `alembic_version` kaldı; `check` fark bulmadı (CHECK constraint'leri karşılaştırmaz, testle doğrulanacak)
+
+2026-11-28 — otomatik testler:
+
+- Komut: `python -m pytest -c tests/database/pytest.ini tests/database`
+- Sonuç: 32 passed (migration upgrade/downgrade, model–migration farkı, constraint'ler). Geçici test veritabanı koşu sonunda siliniyor.
+- Lint ve type-check çalıştırılmadı: repoda henüz bir yapılandırma yok.
+
+## Şema kararları (2026-11-28)
+
+- Konu skorları ayrı `topic_mastery` tablosunda, PK `(student_id, topic)`; yazma `ON CONFLICT DO UPDATE` ile. Kontrat JSON'una dönüşüm Python repository'de.
+- `learning_evidences.session_id` ve `transcript_hash` zorunlu; birlikte benzersiz. Oturum ile evidence öğrencisi aynı olmak zorunda.
+- İzinli değerler ve nullability, `origin/feat/zeynep-backend` @ 97e8bb8 içindeki `app/models.py` ile hizalandı (henüz `dev`'de değil; merge sonrası tekrar kontrol edilecek).
+- `target_misconception` boş olabilir; `resolved_tag` yalnız ve ancak yanılgı çözüldüyse dolu; `teacher_flag` zorunlu.
+- `simulation_sessions` `ports.py`'deki `performance_type` ve `transcript` (JSONB) alanlarını taşır. Transcript loglanmaz.
+- ID kalıpları ve uzunluk sınırları Pydantic'te doğrulanır; DB'de tekrarlanmadı.
+- 2026-11-28: uyarlanan 0001 için upgrade → check → downgrade → upgrade başarılı.
+
+## Entegrasyon notları
+
+- Migration: `.venv` içinden `alembic -c services/api/app/db/alembic.ini upgrade head`. `DATABASE_URL` yoksa `infra/postgres/.env` kullanılır.
+
+- `infra/postgres/.env.example` → `.env` kopyalanıp şifre doldurulur, sonra `docker compose up -d --wait`.
+- Zeynep: kök compose'a alınırken servis, healthcheck ve volume `infra/postgres/docker-compose.yml`'den taşınabilir.
