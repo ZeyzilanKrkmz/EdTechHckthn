@@ -45,7 +45,8 @@ python -m app.db.fetch_durations ../../data/seeds/dogrulama_listesi.csv
 
 - Videolar: YouTube Data API v3. Google Cloud'da API etkinleştirilip anahtar `YOUTUBE_API_KEY` ortam değişkenine konur. Anahtar commit edilmez.
 - Okuma yazıları: kelime sayısından tahmin (150 kelime/dk).
-- Simülasyon, quiz, deney yazısı: elle.
+- Simülasyon 8, quiz 5, deney 10, okunamayan yazı 6 dk: format varsayılanı (`format_varsayilani`). Ölçüm değil, ekip varsayımıdır; seed'de `duration_verified=false` kalır.
+- Diğer sitelerdeki videolar: elle.
 
 Sonuç `otomatik_sure_dk` ve `sure_kaynagi` sütunlarına yazılır; onaylanan değer `gercek_sure_dk`'dır. Boş bırakılırsa seed'e işlerken otomatik değer kullanılır.
 

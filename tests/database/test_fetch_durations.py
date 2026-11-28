@@ -3,7 +3,8 @@ import json
 import pytest
 
 from app.db.csv_list import read_rows, write_rows
-from app.db.fetch_durations import fill, iso_seconds, reading_minutes, video_id
+from app.db.fetch_durations import FORMAT_DEFAULTS, fill, iso_seconds, reading_minutes, video_id
+from app.models import ContentFormat
 
 VID = "abcdefghijk"
 VIDEO = f"https://www.youtube.com/watch?v={VID}"
@@ -45,9 +46,27 @@ def test_fill_rounds_up_and_keeps_human_value():
     rows = [_row("a", VIDEO), _row("b", "https://site.test/sim", "interactive_sim"), _row("c", "")]
     fill(rows, "anahtar", _api)
     assert [(r["otomatik_sure_dk"], r["sure_kaynagi"]) for r in rows] == [
-        ("30", "youtube_api"), ("", "elle"), ("", ""),
+        ("30", "youtube_api"), ("8", "format_varsayilani"), ("", ""),
     ]
     assert all(r["gercek_sure_dk"] == "7" for r in rows)
+
+
+def test_video_never_gets_a_default_and_formats_match_contract():
+    rows = [_row("a", VIDEO, "experiment"), _row("b", "https://eba.test/v", "short_video")]
+    fill(rows, None)
+    assert [(r["otomatik_sure_dk"], r["sure_kaynagi"]) for r in rows] == [
+        ("", "api_anahtari_yok"), ("", "elle"),
+    ]
+    assert set(FORMAT_DEFAULTS) <= {f.value for f in ContentFormat}
+
+
+def test_unreadable_article_falls_back_to_default():
+    def offline(*_):
+        raise OSError("ağ yok")
+
+    rows = [_row("a", "https://site.test/yazi", "reading")]
+    fill(rows, None, offline)
+    assert (rows[0]["otomatik_sure_dk"], rows[0]["sure_kaynagi"]) == ("6", "format_varsayilani")
 
 
 def test_without_key_no_request_is_made():

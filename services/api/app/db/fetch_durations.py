@@ -4,7 +4,9 @@
 
 - YouTube: resmi Data API v3; anahtar YOUTUBE_API_KEY ortam değişkeninden okunur.
 - Okuma yazısı: kelime sayısından TAHMİN.
-- Diğerleri (simülasyon, quiz, deney yazısı): insan girer.
+- Simülasyon, quiz, deney yazısı (ve okunamayan yazı): format bazlı VARSAYILAN.
+  Bunlar ölçüm değildir; `gercek_sure_dk` ile üzerine yazılabilir.
+- Videoda varsayılan yoktur: videonun gerçek bir uzunluğu vardır.
 
 Yalnız `otomatik_sure_dk` ve `sure_kaynagi` sütunlarını yazar; `gercek_sure_dk`'ya dokunmaz.
 """
@@ -26,6 +28,8 @@ from app.db.csv_list import read_rows, write_rows
 
 MAX_MINUTES = 120  # ContentTwin.duration_min üst sınırı
 WORDS_PER_MINUTE = 150  # 8. sınıf için yaklaşık okuma hızı varsayımı
+# Ekip varsayımı (dakika); anahtarlar ContentFormat değerleridir.
+FORMAT_DEFAULTS = {"interactive_sim": 8, "quiz": 5, "experiment": 10, "reading": 6}
 _ISO = re.compile(r"^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?$")
 
 
@@ -103,19 +107,20 @@ def fill(rows: list[dict], key: str | None, get: Callable = _get) -> None:
     videos = youtube_durations(wanted, key, get) if key and wanted else {}
     for row in rows:
         url = (row.get("gercek_url") or "").strip()
+        fmt = row.get("yeni_format") or row.get("format")
         value, source = None, ""
         if vid := ids[row["content_id"]]:
             value = videos.get(vid)
             source = "youtube_api" if value else ("bulunamadi" if key else "api_anahtari_yok")
-        elif url and (row.get("yeni_format") or row.get("format")) == "reading":
-            if urlsplit(url).scheme in ("http", "https"):
+        elif url:
+            if fmt == "reading" and urlsplit(url).scheme in ("http", "https"):
                 try:
                     value = reading_minutes(get(url, {}).decode("utf-8", errors="replace"))
                 except OSError:
                     value = None
             source = "okuma_tahmini" if value else "elle"
-        elif url:
-            source = "elle"
+            if not value and fmt in FORMAT_DEFAULTS:
+                value, source = FORMAT_DEFAULTS[fmt], "format_varsayilani"
         if value and value > MAX_MINUTES:
             source += "_sinir_asildi"
         row["otomatik_sure_dk"] = str(value or "")
