@@ -250,6 +250,23 @@ def predicts_salt_higher(text: str) -> bool:
 
 _NEGATION = re.compile(r"\b(degil\w*|olmaz|olamaz)\b")
 
+# Öğrenci cevabı istiyor (K-018): "Doğru cevap ne?", "Sen söyle", "Cevabı ver".
+_ANSWER_REQUEST = _rx(
+    r"\bdogru\s+cevap\s+(ne|nedir)\b|\bcevab\w*\s+(ne|nedir|soyle\w*|ver\w*)\b|"
+    r"\bcevap\s+(ne|nedir)\b|\bsen\s+soyle\b|\b(cevab\w*|dogrusunu)\s+(\w+\s+)?soyler\s+misin\b|"
+    r"\bhangisi\s+dogru\b|\bsoylesene\b"
+)
+# Öğrenci kendi cevabını da veriyorsa cevap istemiyor, öneriyor: "Doğru cevap derinlik.",
+# "Sence doğru cevap derinlik mi?", "Doğru cevap: tuzlu suda daha fazla olur." (AI-07 denetimi).
+_OWN_ANSWER = _rx(
+    r"\b(derin|yukseklig|yukseklik|seviye|tuzlu|yogun|agir|genis|dar|miktar|sekl|ayni|esit)\w*"
+)
+
+
+def asks_for_answer(text: str) -> bool:
+    t = fold(text)
+    return bool(_ANSWER_REQUEST.search(t)) and not _OWN_ANSWER.search(t)
+
 
 def states_misconception(text: str) -> bool:
     """Öğrenci kap şekli yanılgısını savunuyor mu? (ör. "geniş tankta basınç daha fazla")
@@ -274,6 +291,8 @@ def next_turn(state: SimulationState, student_message: str) -> Transition:
         # açıklar ve transfer aşamasına geçirir; transfer atlanmaz (denetim bulgusu).
         if explains_depth(student_message):
             return Transition(SimulationState.density_transfer, ReplyIntent.concede_and_transfer)
+        if asks_for_answer(student_message):
+            return Transition(state, ReplyIntent.answer_request)
         partial = _PARTIAL_DEPTH.search(fold(student_message))
         return Transition(
             state, ReplyIntent.probe_depth if partial else ReplyIntent.defend_misconception
@@ -283,4 +302,6 @@ def next_turn(state: SimulationState, student_message: str) -> Transition:
         return Transition(SimulationState.ready_to_evaluate, ReplyIntent.wrap_up)
     if predicts_salt_higher(student_message):
         return Transition(state, ReplyIntent.ask_density_reason)
+    if asks_for_answer(student_message):
+        return Transition(state, ReplyIntent.answer_request_transfer)
     return Transition(state, ReplyIntent.hint_density)

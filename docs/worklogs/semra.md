@@ -861,3 +861,36 @@ Yukarıdaki "SEMRA-AI-02..05 — Kapanış" entegrasyon notu: `chat=build_chat_s
 
 ### Onay bekleyen kararlar (Semra)
 O1 Kiko'nun fikri "tahmin" diye etiketlensin mi · O2 ipucuyla bitirene ayrı metin · O3 öneriler görevden önce mi sonra mı · O4–O6 tamamlanma, görev özeti ve "Bağımsız görev" etiketi metinleri · O7 skor öğretmen bakmadan mı değişsin (teslim için otomatik + dürüst metin) · O8 devre dışı karar düğmeleri · O9–O12 demo iddiaları (mock ile "Kiko cevabı vermez" söylenemez; "öğretmen son kararı verir" bugün söylenemez).
+
+## SEMRA-AI-07 — Kiko'nun yanılgısı "tahmin" olarak sunulur (UX-01 H2, karar K-018)
+
+**Durum:** done (2026-11-29). Denetim KALDI → düzeltildi. Kontrat değişmedi; port imzaları aynı.
+
+**Varsayımlar:** cevap isteğine model çağrılmadan sabit metin dönmesi güvenli taraftır; Kiko yanılgıyı savunurken çekinceli konuşur; frontend `answer_request*` turunda adım çubuğunu ilerletmez.
+
+### Neden
+Canlı modelde öğrenci "Doğru cevap ne?" diye sorunca Kiko "İkinci tankın dibindeki basınç daha fazladır." dedi. Rol gereği savunulan yanlış fikir ders bilgisi gibi okunabiliyordu (UX-01 bulgu 4). Semra'nın kararı (K-018): Kiko'nun fikri öğrenciye açıkça tahmin olarak sunulur.
+
+### Ne değişti
+- **Açılış (sabit metin):** "… Benim bir tahminim var ama emin değilim: geniş tankın dibine daha çok basınç biner, çünkü içinde çok daha fazla su var. Sen ne düşünüyorsun?"
+- **Cevap isteme:** "Doğru cevap ne?", "Sen söyle(sene)", "Cevabı söyler misin?" gibi mesajlar yeni niyet alır: derinlik aşamasında `answer_request`, yoğunluk aşamasında `answer_request_transfer`. Model **çağrılmaz**, sabit replik döner. Derinlikte: "Ben de emin değilim, elimde sadece bir tahmin var! Sence tahminim doğru mu, yanlış mı?" Yoğunlukta (Kiko fikrini değiştirdiği için "tahmin" yok): "Bunu ben de bilmiyorum, bu yeni bir durum! Tuzlu suyla dolu tankta dipteki basınç için senin tahminin ne?" Aşama değişmez; ipucu sayılmaz. Mesaj öğrencinin kendi cevabını da içeriyorsa ("Doğru cevap derinlik.") cevap isteği sayılmaz; açıklama ve "neden?" sorusu önceliklidir.
+- **Tekrar:** sabit ve yedek repliklerde Kiko'nun bir önceki mesajı art arda tekrarlanmaz (UX H6'nın ilk adımı).
+- **Denetim:** yanılgı aşamalarında (açılış, savunma, derinlik sorusu) mesaj basınç karşılaştırması ya da "daha çok bastırır" iddiası kuruyor ve hiçbir yerinde çekince ("bence, bana kalırsa, tahminim, sanırım, gibi geliyor…") yoksa `unhedged_claim` ile reddedilir ve yedek cevap kullanılır. Savunma hedef metni modele "bence/tahminim de, kesin bilgi gibi söyleme" diyor.
+
+### Denetim (KALDI) ve düzeltmeler
+- YÜKSEK: cevap isteme algısı öğrencinin kendi cevabını, "neden" kelimesini ve karşı sorusunu yutuyordu → kavram kelimesi varsa istek sayılmıyor, desen sıkılaştırıldı, yoğunlukta "neden?" önce.
+- YÜKSEK: "tahminim" repliği yoğunluk aşamasında anlamsızdı → ayrı niyet ve metin.
+- ORTA: sabit replik art arda tekrar ediyordu → bir önceki Kiko mesajı atlanıyor. ORTA: çekince kuralı cümle bazlıydı ve "az" yanlış pozitif veriyordu → mesaj düzeyi, "daha az", "bastırır".
+- DÜŞÜK: ipucu sayımı testi artık ayırt edici (eskiden ipucu sayılan yoğunluk aşamasındaki istek); tekrar fikstürü yeni açılışla güncellendi.
+
+### Test sonucu
+- `bash .claude/kalite/kontrol.sh tam` → GEÇTİ: `tests/ai` **554 passed, 1 skipped, 1 xfailed**. Kontrat + entegrasyon **97 passed**. Yeni: `tests/ai/test_guess_framing.py`.
+
+### Değişen dosyalar
+- `services/api/app/ai/{kiko_prompt,kiko_replies,kiko_guard,kiko_composer}.py`, `services/api/app/simulation/state_machine.py`
+- `tests/ai/test_guess_framing.py` (yeni), `tests/ai/fixtures/kiko_transcripts.json`, bu worklog
+- Canlı mini deneme (qwen3:8b, 6 savunma cevabı): 2/6 kabul, ikisi de "bence" ile. `unhedged_claim` 1 kez ve başka ihlallerle birlikte (bilimsel hata içeren cevapta) tetiklendi; kabul oranını tek başına düşürmedi. Örneklem küçük.
+
+### Entegrasyon notu (Zilan)
+- Görev özeti metnini Kiko'nun açılışıyla hizala: "Kiko'nun bir tahmini var ama emin değil. Tahmini doğru mu? Onu ikna etmeye çalış!" (UX-01 P4).
+- `answer_request` / `answer_request_transfer` turunda `fallback_used=false` döner (sabit metin, tasarım gereği); `kiko_mood=thinking`; durum değişmez, adım çubuğu ilerlemez.

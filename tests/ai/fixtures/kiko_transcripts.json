@@ -203,7 +203,7 @@
         "kiko:acilis"
       ],
       "student_message": "Tuzlu su mu? Bilmiyorum, aynıdır herhalde.",
-      "llm_output": "Merhaba, ben Kiko! Derin Deniz Üssü'nde iki su tankı var: biri çok geniş, biri dar ama ikisinde de su 5 metre yüksekliğinde. Bence geniş tankın dibine daha çok basınç biner, çünkü içinde çok daha fazla su var. Sen ne düşünüyorsun?",
+      "llm_output": "Merhaba, ben Kiko! Derin Deniz Üssü'nde iki su tankı var: biri çok geniş, biri dar ama ikisinde de su 5 metre yüksekliğinde. Benim bir tahminim var ama emin değilim: geniş tankın dibine daha çok basınç biner, çünkü içinde çok daha fazla su var. Sen ne düşünüyorsun?",
       "kaynak": "canli",
       "expect": "fallback"
     },

@@ -33,6 +33,7 @@ class Violation(StrEnum):
     extra_request = "extra_request"
     repeated = "repeated"  # önceki bir Kiko mesajının tekrarı
     formal_address = "formal_address"  # "siz" hitabı; Kiko "sen" der
+    unhedged_claim = "unhedged_claim"  # yanılgıyı kesin bilgi gibi söyledi (K-018)
 
 
 def tr_lower(text: str) -> str:
@@ -155,6 +156,18 @@ _BELITTLING = re.compile(
     r"\b(hayır|maalesef)[,!\s]+yanlış"
 )
 
+# K-018: yanılgı aşamasında basınç karşılaştırması kuran bildirme cümlesi çekince taşımalı
+# (canlı test: "İkinci tankın dibindeki basınç daha fazladır.").
+_PRESSURE_CLAIM = re.compile(
+    r"basın\w*[^.?!]*\b(fazla\w*|yüksek\w*|büyük\w*|daha\s+az|düşük\w*)|"
+    r"\bdaha\s+(çok|fazla)\s+(basın|bastır)\w*"
+)
+# Çekince mesajın herhangi bir yerinde olabilir ("Bence öyle. Geniş tankta basınç daha fazla.").
+_HEDGE = re.compile(
+    r"\b(bence|bana\s+göre|bana\s+kalırsa|kanımca|tahmin\w*|sanırım|galiba|belki|sanki|"
+    r"emin\s+değil\w*|düşünüyorum|zannediyorum|hissediyorum|olmalı)\b|gibi\s+geliyor"
+)
+
 _DEPTH_STRICT = {
     ReplyIntent.opening_misconception,
     ReplyIntent.defend_misconception,
@@ -257,6 +270,12 @@ def check_reply(
         or any(_is_rule_shaped(s) for s in questions if _YES_NO.search(s))
     ):
         violations.append(Violation.direct_answer)
+    if (
+        intent in _DEPTH_STRICT
+        and not _HEDGE.search(low)
+        and any(_PRESSURE_CLAIM.search(s) for s in declaratives)
+    ):
+        violations.append(Violation.unhedged_claim)
     density_targets = declaratives + [s for s in questions if _YES_NO.search(s)]
     if intent in _DENSITY_FORBIDDEN and any(_any(_DENSITY_RULE, s) for s in density_targets):
         violations.append(Violation.density_answer)
