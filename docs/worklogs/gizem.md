@@ -17,7 +17,7 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 ### Varsayımlar (ekip teyidi bekliyor)
 
 - Araçlar (karar 2026-11-28): Alembic, SQLAlchemy 2, psycopg 3. AGENTS.md bunları belirlemiyor; Zeynep'e bildirilecek.
-- Bağımlılıklar `services/api/app/db/requirements.txt` içinde (Python 3.12); sahiplik netleşince taşınabilir.
+- Bağımlılıklar `services/api/requirements.txt` içinde (Zeynep taşıdı, 2026-11-28).
 - Alan adları AGENTS.md bölüm 6'daki kilitli kontratlardan alınır.
 - Yerel PostgreSQL tanımı `infra/postgres/` altında tutulur; kök `docker-compose.yml` birleştirmesi Zeynep'te.
 
@@ -78,6 +78,11 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 - Reset ve seed `data/seeds/` dosyalarını okur: Dockerfile bu dizini kopyalamalı.
 - Başlangıçta: `alembic upgrade head`, sonra `python -m app.db.seed`.
 
+## 2026-11-28 — #2 ve #4 sonrası uyarlama
+
+- Eski veriyle yazım artık `StaleTwinError` (port tanımı); backend yeniden dener. DB-04 bölümündeki `conflict` notu bunun yerini aldı.
+- `app/db/requirements.txt` silindi; paketler `services/api/requirements.txt`'de.
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
@@ -87,7 +92,7 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 
 | Task | İçerik | PR | Durum |
 |---|---|---|---|
-| GIZEM-DB-01 | Şema ve migration | PR 1 | incelemede (#2) |
+| GIZEM-DB-01 | Şema ve migration | PR 1 | merge edildi (#2) |
 | GIZEM-DB-02 | Repository katmanı | PR 2 | tamamlandı, PR bekliyor |
 | GIZEM-DB-03 | Seed verileri | PR 3 | tamamlandı, PR bekliyor |
 | GIZEM-DB-04 | Evidence transaction ve concurrency | PR 4 | tamamlandı, PR bekliyor |

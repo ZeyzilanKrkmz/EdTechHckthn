@@ -1,6 +1,7 @@
 """Memory ve PostgreSQL repository'lerinin ortak yazma kuralları (GIZEM-DB-04)."""
 
 from app.models import LearningEvidence, PerformanceType, StudentTwin, TopicMastery
+from app.orchestration.ports import StaleTwinError
 from app.repositories import errors
 
 
@@ -10,7 +11,7 @@ def checked_mastery(
     """Backend'in hesapladığı skorun güncel kayda dayandığını doğrular.
 
     Twin transaction dışında okunduğu için, arada başka bir evidence yazıldıysa
-    hesap eskimiştir ve `conflict` fırlatılır; çağıran yeniden deneyebilir.
+    hesap eskimiştir: `StaleTwinError` fırlatılır, backend yeniden okuyup dener.
     """
     new = updated_twin.topic_mastery.get(evidence.topic)
     if current is None or new is None:
@@ -26,5 +27,5 @@ def checked_mastery(
     added = set(new.active_misconceptions) - set(current.active_misconceptions)
     removable = {evidence.resolved_tag} if independent else set()
     if (new.assisted_score, new.independent_score) != expected or added or removed - removable:
-        raise errors.conflict("Öğrenci kaydı bu sırada değişti; tekrar deneyin.")
+        raise StaleTwinError
     return new
