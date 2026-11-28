@@ -1,3 +1,5 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { api } from "../../api/client";
 import type { TeacherStudentSummary } from "../../api/types";
 import { label } from "../../features/content/labels";
 import { STATUS_LABEL, TOPIC_LABEL, useTeacherDashboard } from "../../features/teacher/evidence";
@@ -44,6 +46,11 @@ function StudentBlock({ student }: { student: TeacherStudentSummary }) {
 
 export function TeacherView() {
   const { data, isPending, isError, refetch, isFetching } = useTeacherDashboard();
+  const queryClient = useQueryClient();
+  const reset = useMutation({
+    mutationFn: () => api.resetDemo(),
+    onSuccess: () => queryClient.invalidateQueries(),
+  });
 
   return (
     <div className="stack">
@@ -53,6 +60,16 @@ export function TeacherView() {
           Bu panelde yapay zekâ çıkarımları yalnızca öneridir, kesin karar değildir. Son karar
           öğretmene aittir. Tek bir kanıt yeterlilik anlamına gelmez.
         </p>
+        <div className="teacher-demo">
+          <button className="btn" onClick={() => reset.mutate()} disabled={reset.isPending}>
+            {reset.isPending ? "Sıfırlanıyor..." : "Demoyu sıfırla"}
+          </button>
+          {reset.isError && (
+            <span className="status status--error" role="alert">
+              Sıfırlanamadı, tekrar dene.
+            </span>
+          )}
+        </div>
       </section>
 
       {isPending && <p className="status" role="status">Panel yükleniyor...</p>}

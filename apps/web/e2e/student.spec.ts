@@ -45,6 +45,24 @@ test("Ece completes the Deep Sea chat with the mock API", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("demo reset restores Ece's initial state", async ({ page }) => {
+  await page.goto("/");
+  for (const a of ["Kap şekli önemli", "Derinlik", "Yoğunluk"]) {
+    await page.getByLabel("Cevabını yaz").fill(a);
+    await page.getByRole("button", { name: "Gönder" }).click();
+    await expect(page.getByText(a, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByText("Bağımsız skor: 70")).toBeVisible();
+  await page.getByRole("button", { name: "Öğretmen" }).click();
+  await expect(page.locator("[data-testid^=evidence-ev_]")).toHaveCount(1);
+  await page.getByRole("button", { name: "Demoyu sıfırla" }).click();
+  await expect(page.getByTestId("evidence-empty")).toBeVisible();
+  await expect(page.getByTestId("score-independent")).toContainText("35");
+  await page.getByRole("button", { name: "Öğrenci" }).click();
+  await expect(page.getByText("Bağımsız skor: 35")).toBeVisible();
+  await expect(page.getByTestId("zone-derin_deniz_ussu")).toHaveAttribute("data-status", "needs_simulation");
+});
+
 test("teacher panel is empty before any demo and AI notice is visible", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Öğretmen" }).click();

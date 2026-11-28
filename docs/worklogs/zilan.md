@@ -112,6 +112,7 @@ Status: done (pending PR)
 - Evidence card: `student_quote` and `ai_reasoning` side by side (stacked under 768 px), icon + text state, suggested confidence delta, suggested teacher flag; empty / suggests-resolved / needs-review / loading / error+retry states
 - Live update with no reload: evaluate success sets the twin in the query cache (score 35 -> 70, Deep Sea fog lifts) and invalidates the dashboard query, so the teacher tab shows the new card
 - MSW mock is stateful (evidence quote copied verbatim from the transcript, idempotent per session) and exposes `POST /api/demo/reset`
+- "Demoyu sıfırla" button in the teacher panel calls `resetDemo` (Ece flow step 14); e2e checks scores return to 35 and evidence list is empty
 
 ### Bugs fixed on the way
 - Chat log used `scrollIntoView`, which scrolled the whole page to the chat on load. Now only the log container scrolls; e2e asserts `scrollY === 0`.
@@ -120,3 +121,36 @@ Status: done (pending PR)
 - `npm test`: 23 passed; `npm run build`, `npm run lint`: pass
 - `npm run test:e2e`: 29 passed (full flow student -> teacher without reload, empty state, AI notice, axe on teacher panel with evidence, no overflow at 360/768/1440 for both views, no console errors)
 - Visual check by screenshot at 1100 px
+
+## ZILAN-GAM-06 - Frontend verification and delivery
+
+Status: done (pending PR; PR/push waits for the user's go-ahead)
+
+### Screens (apps/web, http://127.0.0.1:5173)
+1. Student: Kiko mascot (project asset + mood badge), scores, Baros map, recommendation cards, Kiko chat
+2. Teacher: AI-suggestion notice, separate independent/assisted scores, evidence card (quote next to AI reasoning), empty / needs-review / error states, demo reset
+
+### Fixes made during verification
+- Replaced text glyphs/emoji (check, warning, lock, arrow) in BarosMap and ContentCards with one decorative inline SVG `Icon` (consistent rendering; meaning is still carried by text)
+- Chat textarea is now `readOnly` while a reply is pending instead of `disabled`, so keyboard focus is not lost
+- Chat log is a scrollable region: added `tabIndex=0` (axe: scrollable-region-focusable)
+
+### Verification (all run, all green)
+- `npx tsc -b`, `npm run lint` (oxlint): 0 errors, 0 warnings
+- `npm test` (vitest): 23 passed
+- `npm run build`: pass
+- `npm run test:e2e` (Playwright + axe): 38 passed
+  - full demo (chat -> evaluate -> teacher card -> reset) with no page reload
+  - 360 / 768 / 1024 / 1440 px: no horizontal overflow, axe 0 violations and no console errors on student view, after chat, and teacher view
+  - keyboard-only completion of the whole task, visible focus ring, touch targets >= 44 px
+  - prefers-reduced-motion: animation duration ~0, task still completes
+  - timeout/network failure, retry, double click = one request, recommend failure does not block chat
+- Screenshot review at 360 / 1024 / 1100 / 1440 px
+- Not done: no real backend was available, so only the MSW mock was exercised; no real screen-reader pass (axe only)
+
+### Integration notes for other agents
+- CROSS_TEAM_REQUEST (Zeynep): confirm shapes for `/api/recommend`, `/api/simulation/chat`, `/api/simulation/evaluate` (`{evidence, twin}`), `/api/teacher/dashboard`, `/api/demo/reset` (see `src/api/types.ts`), then provide `src/types/generated.ts`
+- CROSS_TEAM_REQUEST (Zeynep/Gizem): demo twin has only `sivi_basinci`; Baros infers the other zones. Add `kati_basinci` / `gaz_basinci` if real per-zone data is wanted
+- To use the real backend: `VITE_USE_MOCK=false` and `VITE_API_BASE_URL=<url>`; chat/evaluate timeout via `VITE_CHAT_TIMEOUT_MS`
+- Mascot license must be confirmed before a public demo (see GAM-03 addendum)
+- Playwright specs live in `apps/web/e2e` (module resolution), not `tests/frontend`

@@ -18,6 +18,7 @@ export interface KikoApi {
   chat(body: ChatRequest, signal?: AbortSignal): Promise<ChatResponse>;
   evaluate(body: EvaluateRequest, signal?: AbortSignal): Promise<EvaluateResponse>;
   getTeacherDashboard(signal?: AbortSignal): Promise<TeacherDashboardResponse>;
+  resetDemo(signal?: AbortSignal): Promise<{ status: string }>;
 }
 
 export type ApiErrorKind = "http" | "timeout" | "network";
@@ -89,4 +90,6 @@ export const api: KikoApi = {
     }),
   getTeacherDashboard: (signal) =>
     request<TeacherDashboardResponse>("/api/teacher/dashboard", { signal }),
+  resetDemo: (signal) =>
+    request<{ status: string }>("/api/demo/reset", { method: "POST", signal }),
 };

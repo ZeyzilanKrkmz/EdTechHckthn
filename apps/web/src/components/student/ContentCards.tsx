@@ -1,4 +1,5 @@
 import type { Recommendation } from "../../api/types";
+import { Icon } from "../Icon";
 import { DIFFICULTY_LABEL, FORMAT_LABEL, SIGNAL_LABEL, label } from "../../features/content/labels";
 import { useRecommendations } from "../../features/content/useRecommendations";
 import "./ContentCards.css";
@@ -22,7 +23,7 @@ export function RecommendationCard({ rec }: { rec: Recommendation }) {
       <ul className="chips" aria-label="Eşleşme sinyalleri">
         {rec.matched_signals.map((s) => (
           <li key={s} className="chip">
-            ✓ {label(SIGNAL_LABEL, s)}
+            <Icon name="check" /> {label(SIGNAL_LABEL, s)}
           </li>
         ))}
       </ul>

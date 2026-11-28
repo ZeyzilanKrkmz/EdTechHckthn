@@ -132,3 +132,15 @@
   margin: 0;
   font-weight: 700;
 }
+
+.teacher-demo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.tag__icon {
+  margin-inline-end: var(--space-1);
+  vertical-align: -2px;
+}

@@ -1,13 +1,14 @@
 import { AnimatePresence, motion } from "motion/react";
 import type { StudentTwin } from "../../api/types";
+import { Icon, type IconName } from "../Icon";
 import { deriveZones, type ZoneStatus, type ZoneView } from "../../features/baros/zones";
 import "./BarosMap.css";
 
-const BADGE: Record<ZoneStatus, { icon: string; label: string; hint: string }> = {
-  mastered: { icon: "✔", label: "Tamamlandı", hint: "Bu bölge aydınlık." },
-  needs_simulation: { icon: "⚠", label: "Görev aktif", hint: "Simülasyonu tamamla, sis kalksın." },
-  locked_foggy: { icon: "🔒", label: "Kilitli, sisli", hint: "Önceki bölgeyi bitirince açılır." },
-  available: { icon: "➜", label: "Açık", hint: "Sis kalktı, yola çıkabilirsin." },
+const BADGE: Record<ZoneStatus, { icon: IconName; label: string; hint: string }> = {
+  mastered: { icon: "check", label: "Tamamlandı", hint: "Bu bölge aydınlık." },
+  needs_simulation: { icon: "warning", label: "Görev aktif", hint: "Simülasyonu tamamla, sis kalksın." },
+  locked_foggy: { icon: "lock", label: "Kilitli, sisli", hint: "Önceki bölgeyi bitirince açılır." },
+  available: { icon: "arrow", label: "Açık", hint: "Sis kalktı, yola çıkabilirsin." },
 };
 
 function Zone({ zone }: { zone: ZoneView }) {
@@ -21,7 +22,7 @@ function Zone({ zone }: { zone: ZoneView }) {
     >
       <h3 className="zone__name">{zone.name}</h3>
       <p className="zone__badge">
-        <span aria-hidden="true">{badge.icon}</span> {badge.label}
+        <Icon name={badge.icon} /> {badge.label}
       </p>
       <p className="zone__hint">{badge.hint}</p>
       {zone.isCurrent && <p className="zone__here">Kiko burada</p>}

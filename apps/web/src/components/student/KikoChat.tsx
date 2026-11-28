@@ -29,7 +29,6 @@ export function KikoChat({ studentId, onMoodChange }: Props) {
   };
 
   const taskLabel = chat.performance === "independent" ? "Bağımsız görev" : "Destekli görev";
-  const inputDisabled = chat.isSending || chat.done;
 
   return (
     <section className="chat card" aria-labelledby="chat-title">
@@ -46,7 +45,7 @@ export function KikoChat({ studentId, onMoodChange }: Props) {
         </p>
       )}
 
-      <ol ref={logRef} className="chat__log" aria-label="Sohbet" aria-live="polite">
+      <ol ref={logRef} className="chat__log" tabIndex={0} aria-label="Sohbet" aria-live="polite">
         {chat.messages.map((m) => (
           <li key={m.id} className={`bubble bubble--${m.role}`} data-role={m.role}>
             <span className="bubble__who">{m.role === "kiko" ? "Kiko" : "Sen"}</span>
@@ -100,9 +99,10 @@ export function KikoChat({ studentId, onMoodChange }: Props) {
             onChange={(e) => setDraft(e.target.value)}
             rows={2}
             maxLength={500}
-            disabled={inputDisabled}
+            readOnly={chat.isSending}
+            aria-busy={chat.isSending}
           />
-          <button className="btn" type="submit" disabled={inputDisabled || !draft.trim()}>
+          <button className="btn" type="submit" disabled={chat.isSending || !draft.trim()}>
             {chat.isSending ? "Gönderiliyor..." : "Gönder"}
           </button>
         </form>
