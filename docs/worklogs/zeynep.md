@@ -142,3 +142,71 @@ ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olar
 - `services/api/Dockerfile` (python:3.12-slim, root olmayan kullanıcı, healthcheck), `.dockerignore`, `.env.example`.
 - Doğrulama: `docker compose config` ✅ (3 servis). **`docker compose up --build` çalıştırılamadı: Docker Desktop bu makinede kapalıydı.** Build doğrulaması bekliyor.
 - `pytest` → **85 passed**.
+
+## Uçtan uca kontrol ve ikinci inceleme turu (2026-11-28)
+
+### Docker (doğrulandı)
+- `docker compose up --build -d` → `kiko-api-1` **healthy**, root olmayan `kiko` kullanıcısı.
+- HTTP üzerinden Ece akışı (container'a karşı): health → twin 35 → öneri ≤ 6 dk → chat 3 tur (`depth_probe → density_transfer → ready_to_evaluate`) → evaluate (70, yanılgı kalktı, mastered, enerji 80, happy) → tekrar evaluate idempotent → öğretmen paneli (quote + reasoning + disclaimer) → reset (35, 0 evidence) → 404/422 hata formatı: **12/12 PASS**. Container loglarında öğrenci metni yok.
+- `--profile db`: `pgvector/pgvector:pg16` healthy, PostgreSQL 16.16, `vector` 0.8.7.
+- Not: compose'ta `POSTGRES_PASSWORD` zorunlu (`:?`) yapılırsa profil kapalıyken bile `docker compose up` interpolasyon hatası veriyor; bu yüzden `:-` kaldı. `--profile db` için `.env` içinde şifre şart.
+
+### Gizem'in branch'i (salt okunur inceleme, `origin/feat/gizem-database` @ c1d0f9f)
+- Gizem'in 32 DB testi benim compose Postgres'ime karşı: **32 passed**.
+- `tables.py` izinli değerleri `app/models.py` enum'larıyla otomatik karşılaştırıldı: 9/9 eşleşiyor; LearningEvidence ve ContentTwin'in tüm kontrat alanları tabloda mevcut.
+- `transcript_hash` CHECK (`^[0-9a-f]{64}$`) backend'in `transcript_hash()` çıktısıyla uyumlu.
+- Ortam notu: `pip install` PyPI'dan zaman aşımına düştü (ağ); paketler tek tek kurulunca sorun kalmadı. Sürümler (alembic 1.20.1, SQLAlchemy 2.1.9, psycopg 3.3.9) mevcut.
+
+### CROSS_TEAM_REQUEST → Gizem (bloklamıyor)
+1. `tables.py` içindeki izinli değer tuple'ları `app/models.py` merge edildikten sonra oradan türetilsin (ör. `tuple(e.value for e in Topic)`) veya benim yaptığım gibi bir eşleşme testi eklensin; kayma riski kalmaz.
+2. `learning_evidences (session_id, student_id)` FK'sı nedeniyle Postgres evidence repository'si Postgres session repository'siyle birlikte kullanılmalı (BE-04'te öyle bağlayacağım).
+3. `record_with_twin` içinde twin satırı `SELECT ... FOR UPDATE` ile kilitlensin: aynı öğrencinin iki farklı oturumu aynı anda değerlendirilirse son yazan diğerinin skorunu ezmesin. Backend'in hesapladığı twin'i yazmadan önce mevcut `independent_score`'un değişmediğini kontrol etmek de yeterli (optimistic check).
+
+### İkinci tur bulguları (düzeltildi)
+1. **evidence_id artık backend'de atanıyor** (`ev_<session>`); evaluator'ın verdiği ID yok sayılıyor. Model her seferinde `ev_9021` dönse bile PK çakışması olmaz.
+2. **Tamamlanmış oturuma chat → 409 conflict.** Evidence oluştuktan sonra transcript donuk kalır.
+3. **Eşzamanlı evaluate:** `record_with_twin` `False` dönerse cevap `duplicate=true`.
+4. **Anlamsız kısa alıntı reddi:** `student_quote` en az 8 karakter (`evidence_rejected`).
+- Yeni testler: sabit ID'li evaluator (2 oturum → 2 farklı evidence), kısa alıntı, uydurma alıntı, tamamlanmış oturum 409, yarış durumu. `pytest` → **90 passed**.
+
+## CROSS_TEAM_REQUEST → Zilan: frontend tiplerini canonical kontrata geçir (2026-11-28)
+
+`origin/feat/zilan-gamification` @ 006466b `apps/web/src/api/types.ts` gerçek backend'le uyumsuz (MSW mock'ta çalışıyor, gerçek API'de bozulur). Kontrat `dev`'de (PR #1 merge edildi).
+
+**Yapılacak:** `packages/contracts/generated/contracts.ts` → `apps/web/src/types/generated.ts` olarak kopyala (elle düzenleme yok), `src/api/types.ts` yerine onu import et. MSW handler'ları için `packages/contracts/fixtures/*.json` kullan.
+
+| Endpoint | Şu an (types.ts) | Kontrat | Etki |
+|---|---|---|---|
+| `POST /api/simulation/chat` istek | `performance_type` yok | **Sunucu belirler** (senaryodan; `derin_deniz_baraj_01` = independent). Alanı göndermeyin; gönderilirse senaryoyla aynı olmalı, yoksa **409** | Gönderilmezse sorun yok (güncellendi, aşağıya bkz.) |
+| `POST /api/simulation/chat` istek | `session_id: string` zorunlu | İlk mesajda **gönderme**; cevaptaki `session_id` ile devam | Boş string → 422 |
+| `POST /api/simulation/chat` cevap | `kiko_message`, `mood` | `reply: {role: "kiko", text}`, `kiko_mood`, `turn_index` | Kiko mesajı görünmez |
+| `POST /api/simulation/evaluate` istek | `{session_id, student_id, scenario_id}` | `{student_id, session_id}` (fazla alan yasak) | **422** |
+| `POST /api/simulation/evaluate` cevap | `{evidence, twin}` | + `duplicate`, `fallback_used` | `duplicate=true` iken kutlamayı tekrar gösterme |
+| `POST /api/simulation/chat` hata | — | Tamamlanmış oturuma mesaj → **409 conflict** | Yeni görev başlat |
+| `POST /api/recommend` cevap | `matched_signals: string[]` | `[{signal, points, detail}]`; ayrıca `student_id`, `topic` | Sinyal rozetleri bozulur |
+| `GET /api/teacher/dashboard` | düz alanlar (`topic`, `assisted_score`, …) | `{generated_at, ai_disclaimer, students: [{student_id, name, grade, topic_mastery: {<topic>: TopicMastery}, evidences}]}` | Öğretmen paneli |
+| `POST /api/demo/reset` cevap | `{status}` | `{status, student_id, independent_score, evidence_count}` | uyumlu (fazlası) |
+| `TopicStatus` | 3 değer | + `in_progress` | çözülmüş ama skor < 70 |
+| `resolved_tag`, `target_misconception` | `string` | `string \| null` | null kontrolü |
+| Hatalar | — | Her zaman `{error: {code, message, request_id}}` | hata mesajı için `error.message` |
+
+- Önceki isteğin ("Ece twin'ine `kati_basinci` / `gaz_basinci` ekle"): **zaten var** — `fixtures/student_twin.initial.json` üç konuyu da içerir (katı: mastered, sıvı: needs_simulation, gaz: foggy).
+- Gerçek backend testi: `docker compose up --build` (API `http://127.0.0.1:8000`, CORS `http://localhost:5173` izinli) + `VITE_USE_MOCK=false VITE_API_BASE_URL=http://127.0.0.1:8000`.
+- Diğer 4 isteğin (profil kaydetme, ContentTwin doğrulama alanları, XP/rozet, öğretmen kararı) ekip kararı bekliyor; sonuç buraya yazılacak.
+
+
+## Gizem'in mesajına cevap (2026-11-28)
+
+| Konu | Durum |
+|---|---|
+| PR #2 incelemesi | ✅ GitHub'da yorum bırakıldı. Mevcut içerik (DB-01) uyumlu: 32/32 test root compose Postgres'te geçti, enum eşleşmesi 9/9. |
+| `dependencies.py` → `postgres_repositories()` | ⏳ **Kod GitHub'da yok.** PR #2'de yalnız DB-01 var (`c1d0f9f`); `app/repositories/`, `app.db.seed`, `data/seeds/` push'lanmamış. Push + PR #2 merge sonrası bağlanacak. |
+| Dockerfile `data/seeds` → `/data/seeds`, compose `DATABASE_URL` + `depends_on: postgres`, başlangıçta `alembic upgrade head` + `python -m app.db.seed` | ⏳ Aynı sebeple bekliyor (olmayan klasörü `COPY` build'i kırar). Seed'ler gelince entrypoint olarak eklenecek. |
+| Paketler `services/api/requirements.txt`'ye | ✅ Taşındı (alembic 1.20.1, psycopg[binary] 3.3.9, SQLAlchemy 2.1.9). Merge sonrası `app/db/requirements.txt`'yi silebilirsin. |
+| Eski skora dayanan yazım → 409 | ✅ Port'a `StaleTwinError` eklendi (`app/orchestration/ports.py`). **Repository kendi exception'ı yerine bunu fırlatmalı ve hiçbir şey yazmamalı.** Backend twin'i yeniden okuyup 3 kez dener; olmazsa `409 conflict` döner, oturum `completed` olmaz → istemci evaluate'i güvenle tekrar dener. 2 test eklendi. |
+| ce00931 için PR | ✅ PR #4 açık. |
+| `cnt_sivi_04` adresi değişirse fixture | ✅ Fixture'lar bende; yeni URL'yi seed'de netleştirince yaz, `content_twin.example.json` + `recommend.response.json` + fake store aynı anda güncellenir (recommender testi fixture'ı karşılaştırıyor). |
+| **Güvenlik: `performance_type` istemciden geliyor** | ✅ **Düzeltildi.** Artık senaryo kaydı belirliyor (`SCENARIOS`: `derin_deniz_baraj_01` = independent, `derin_deniz_destekli_01` = assisted). İstemci göndermezse senaryonun türü; farklı gönderirse 409. Oturum ortasında değiştirme de 409. Kontrat değişmedi. 3 test eklendi. |
+| **Güvenlik: endpoint'lerde kimlik doğrulama yok** | ⚠️ **Bilinçli kabul edilen risk (ürün kararı: login yok, MVP).** Azaltımlar: tüm portlar yalnız `127.0.0.1`'e bağlı, CORS allow-list, veri sentetik. Production'a çıkmadan önce auth + rol (öğrenci yalnız kendi twin'i, `/demo/reset` ve `/teacher/*` yalnız öğretmen) zorunlu. |
+
+`pytest` → **95 passed**.

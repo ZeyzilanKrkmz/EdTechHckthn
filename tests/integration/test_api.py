@@ -23,7 +23,8 @@ from app.models import (
 
 FIXTURES = Path(__file__).resolve().parents[2] / "packages" / "contracts" / "fixtures"
 ECE = "stu_ece_8a"
-SCENARIO = "derin_deniz_baraj_01"
+SCENARIO = "derin_deniz_baraj_01"  # independent (server-defined)
+ASSISTED_SCENARIO = "derin_deniz_destekli_01"
 
 
 @pytest.fixture
@@ -46,11 +47,11 @@ def chat(client: TestClient, message: str, session_id: str | None = None, **kw):
     return client.post("/api/simulation/chat", json=body)
 
 
-def run_successful_dialogue(client: TestClient, performance_type: str = "independent") -> str:
-    r1 = chat(client, "Geniş kaptaki su daha çok bastırır.", performance_type=performance_type)
+def run_successful_dialogue(client: TestClient, scenario_id: str = SCENARIO) -> str:
+    r1 = chat(client, "Geniş kaptaki su daha çok bastırır.", scenario_id=scenario_id)
     sid = r1.json()["session_id"]
-    chat(client, "Aslında derinlik aynı olduğu için basınç aynı.", sid)
-    r3 = chat(client, "Kap şekli değil, derinlik ve yoğunluk önemlidir.", sid)
+    chat(client, "Aslında derinlik aynı olduğu için basınç aynı.", sid, scenario_id=scenario_id)
+    r3 = chat(client, "Kap şekli değil, derinlik ve yoğunluk önemlidir.", sid, scenario_id=scenario_id)
     assert r3.json()["state"] == "ready_to_evaluate"
     return sid
 
@@ -135,7 +136,7 @@ def test_chat_success_new_session(client: TestClient) -> None:
     assert body.session_id.startswith("ses_")
     assert body.reply.role.value == "kiko"
     assert body.turn_index == 1
-    assert body.performance_type.value == "assisted"
+    assert body.performance_type.value == "independent"  # from the scenario, not the client
 
 
 def test_chat_continues_session(client: TestClient) -> None:
@@ -215,9 +216,7 @@ def test_evaluate_twin_matches_after_demo_fixture(client: TestClient) -> None:
 
 
 def test_unresolved_attempt_gives_small_energy_reward(client: TestClient) -> None:
-    sid = chat(client, "Geniş kap daha çok bastırır.", performance_type="independent").json()[
-        "session_id"
-    ]
+    sid = chat(client, "Geniş kap daha çok bastırır.").json()["session_id"]
     r = client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
     twin = r.json()["twin"]
     assert twin["kiko_state"]["energy_level"] == 67
@@ -236,7 +235,7 @@ def test_evaluate_is_idempotent(client: TestClient) -> None:
 
 
 def test_assisted_does_not_raise_independent_score(client: TestClient) -> None:
-    sid = run_successful_dialogue(client, performance_type="assisted")
+    sid = run_successful_dialogue(client, scenario_id=ASSISTED_SCENARIO)
     r = client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
     sivi = r.json()["twin"]["topic_mastery"]["sivi_basinci"]
     assert sivi["independent_score"] == 35
@@ -393,3 +392,153 @@ def test_transcript_hash_is_stable_and_content_sensitive() -> None:
     assert transcript_hash(a) == transcript_hash(b)
     assert transcript_hash(a) != transcript_hash(c)
     assert len(transcript_hash(a)) == 64
+
+
+# ------------------------------------------------- untrusted evaluator output
+
+
+class _FixedEvaluator:
+    """Misbehaving evaluator: always returns the same id and a chosen quote."""
+
+    def __init__(self, quote: str) -> None:
+        self.quote = quote
+
+    def evaluate(self, session):
+        from app.models import LearningEvidence
+        from app.orchestration.ports import EvaluationResult
+
+        ev = LearningEvidence(
+            evidence_id="ev_9021",
+            student_id=session.student_id,
+            topic=session.topic,
+            scenario_id=session.scenario_id,
+            performance_type=session.performance_type,
+            misconception_resolved=True,
+            resolved_tag="sivi_basinci_kap_sekline_baglidir",
+            confidence_delta=35,
+            student_quote=self.quote,
+            ai_reasoning="test",
+            teacher_flag="ready_for_gaz_basinci",
+        )
+        return EvaluationResult(evidence=ev, fallback_used=False)
+
+
+def _client_with_evaluator(evaluator) -> TestClient:
+    from app.dependencies import build_backend
+
+    backend = build_backend()
+    backend.p.evaluator = evaluator
+    return TestClient(create_app(backend), raise_server_exceptions=False)
+
+
+def test_backend_assigns_evidence_id_not_model() -> None:
+    c = _client_with_evaluator(_FixedEvaluator("Kap şekli değil, derinlik ve yoğunluk önemlidir."))
+    ids = set()
+    for _ in range(2):
+        sid = run_successful_dialogue(c)
+        ev = c.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid}).json()
+        assert ev["evidence"]["evidence_id"] == "ev_" + sid.removeprefix("ses_")
+        ids.add(ev["evidence"]["evidence_id"])
+    assert len(ids) == 2
+    dash = c.get("/api/teacher/dashboard", params={"student_id": ECE}).json()
+    assert len(dash["students"][0]["evidences"]) == 2
+
+
+def test_too_short_quote_rejected() -> None:
+    c = _client_with_evaluator(_FixedEvaluator("aynı"))  # appears in transcript, but meaningless
+    sid = run_successful_dialogue(c)
+    r = c.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    assert_error(r, 422, "evidence_rejected")
+    twin = c.get(f"/api/twin/{ECE}").json()
+    assert twin["topic_mastery"]["sivi_basinci"]["independent_score"] == 35
+
+
+def test_hallucinated_quote_rejected() -> None:
+    c = _client_with_evaluator(_FixedEvaluator("Basınç derinlikle doğru orantılıdır."))
+    sid = run_successful_dialogue(c)
+    r = c.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    assert_error(r, 422, "evidence_rejected")
+
+
+def test_chat_on_completed_session_conflict(client: TestClient) -> None:
+    sid = run_successful_dialogue(client)
+    client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    assert_error(chat(client, "Bir şey daha", sid), 409, "conflict")
+
+
+def test_concurrent_evaluate_loser_reports_duplicate(client: TestClient) -> None:
+    store = client.app.state.backend.p.evidence
+    original = store.record_with_twin
+
+    def racing(session_id, transcript_hash, evidence, twin):
+        original(session_id, transcript_hash, evidence, twin)  # the other request wins
+        return False
+
+    store.record_with_twin = racing
+    sid = run_successful_dialogue(client)
+    r = client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    assert r.status_code == 200
+    assert r.json()["duplicate"] is True
+
+
+# ------------------------------------------------ optimistic concurrency (409)
+
+
+def _stale_n_times(client: TestClient, n: int) -> list[int]:
+    from app.orchestration.ports import StaleTwinError
+
+    store = client.app.state.backend.p.evidence
+    original = store.record_with_twin
+    calls = [0]
+
+    def flaky(*args):
+        calls[0] += 1
+        if calls[0] <= n:
+            raise StaleTwinError()
+        return original(*args)
+
+    store.record_with_twin = flaky
+    return calls
+
+
+def test_stale_twin_is_retried_internally(client: TestClient) -> None:
+    calls = _stale_n_times(client, 1)
+    sid = run_successful_dialogue(client)
+    r = client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    assert r.status_code == 200
+    assert calls[0] == 2
+    assert r.json()["twin"]["topic_mastery"]["sivi_basinci"]["independent_score"] == 70
+
+
+def test_persistently_stale_returns_409_and_client_can_retry(client: TestClient) -> None:
+    calls = _stale_n_times(client, 3)  # all internal retries fail
+    sid = run_successful_dialogue(client)
+    payload = {"student_id": ECE, "session_id": sid}
+    assert_error(client.post("/api/simulation/evaluate", json=payload), 409, "conflict")
+    assert client.get(f"/api/twin/{ECE}").json()["topic_mastery"]["sivi_basinci"][
+        "independent_score"
+    ] == 35
+    retry = client.post("/api/simulation/evaluate", json=payload)  # client retry
+    assert retry.status_code == 200
+    assert retry.json()["duplicate"] is False
+    assert retry.json()["twin"]["topic_mastery"]["sivi_basinci"]["independent_score"] == 70
+    assert calls[0] == 4
+
+
+# ------------------------------------------- server-authoritative performance_type
+
+
+def test_client_cannot_upgrade_assisted_task_to_independent(client: TestClient) -> None:
+    r = chat(client, "merhaba", scenario_id=ASSISTED_SCENARIO, performance_type="independent")
+    assert_error(r, 409, "conflict")
+
+
+def test_client_cannot_downgrade_or_switch_mid_session(client: TestClient) -> None:
+    sid = chat(client, "merhaba").json()["session_id"]
+    assert_error(chat(client, "devam", sid, performance_type="assisted"), 409, "conflict")
+
+
+def test_matching_claim_is_accepted(client: TestClient) -> None:
+    r = chat(client, "merhaba", performance_type="independent")
+    assert r.status_code == 200
+    assert r.json()["performance_type"] == "independent"
