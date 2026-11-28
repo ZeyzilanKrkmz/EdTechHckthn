@@ -83,6 +83,15 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 - Eski veriyle yazım artık `StaleTwinError` (port tanımı); backend yeniden dener. DB-04 bölümündeki `conflict` notu bunun yerini aldı.
 - `app/db/requirements.txt` silindi; paketler `services/api/requirements.txt`'de.
 
+## İçerik seçimi ve öneri (2026-11-28)
+
+- Seçim ölçütü, onay akışı ve algoritma iyileştirme önerisi: `data/seeds/README.md`.
+- `app/db/check_links.py` eklendi; DB testleri 92 passed, 2 skipped.
+
+### CROSS_TEAM_REQUEST
+
+- Zeynep: öneri motorunda onaylı içerik filtresi, tür çeşitliliği ve görülen içerik takibi için `data/seeds/README.md` tablosunu birlikte değerlendirelim.
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
