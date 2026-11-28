@@ -38,3 +38,50 @@
 - **Gizem:** `performance_type ∈ {assisted, independent}`, skor 0..100, delta 0..50 CHECK constraint'leriyle aynı sınırlar. ID pattern'leri: `stu_*`, `cnt_*`, `ev_*`, `ses_*`. Seed doğrulaması için `StudentTwin.model_validate(...)` kullanılabilir; başlangıç durumu `fixtures/student_twin.initial.json`.
 - Yeni misconception etiketi / enum değeri gerekirse worklog'unuza yazın, ben ekleyip yeniden üretirim.
 - Demo sonrası kural önerisi (BE-04'te uygulanacak): `independent_score >= 70` ve aktif yanılgı yoksa `status=mastered`; `gaz_basinci` öğretmen onayına kadar `foggy` kalır.
+
+## ZEYNEP-BE-02 — FastAPI iskeleti ve endpoint stub'ları
+
+**Durum:** done (2026-11-28)
+
+### Varsayımlar
+- Route'lar yalnızca `orchestration/` servislerini çağırır; iş kuralı servislerde. Servisler AI ve veri erişimi için `orchestration/ports.py` içindeki Protocol'leri kullanır.
+- Semra/Gizem implementasyonları gelene kadar `orchestration/fakes.py` içindeki in-memory fake'ler kullanılır (başka ekibin klasörüne geçici kod yazılmaz).
+- `GET /api/teacher/dashboard` ve `POST /api/demo/reset` opsiyonel `student_id` query parametresi alır (reset için varsayılan `stu_ece_8a`).
+- CORS allow-list `CORS_ORIGINS` env değişkeninden (virgülle ayrılmış), varsayılan `http://localhost:5173`.
+- Request ID: geçerli `X-Request-ID` header'ı varsa korunur, yoksa `req_<hex>` üretilir; hem header'da hem hata gövdesinde döner.
+- Loglarda öğrenci mesajı yazılmaz; yalnız method, path, status, request_id, süre.
+
+### Beklenen çıktı
+- `app/main.py` (`create_app`), `app/dependencies.py`, `app/errors.py`, `app/routers/*`, `app/orchestration/{ports,fakes,services}.py`
+- `packages/contracts/openapi.json`
+- `tests/integration/test_api.py`: her endpoint için success + 404 + 422
+
+### Test sonucu
+- `cd services/api && .venv/Scripts/python -m pytest` → **77 passed** (33 kontrat + 44 API)
+  - Her endpoint için success + 404 + 422; ek olarak 405, 409 (oturum/senaryo çakışması), 500 (detay sızdırmaz).
+  - Evaluate idempotent (ikinci çağrı `duplicate=true`, skor tekrar artmaz); `assisted` bağımsız skoru artırmaz.
+  - Reset sonrası skor 35, evidence 0, yanılgı geri gelir.
+  - Request ID header propagation; CORS allow-list (izinsiz origin ve `*` reddedilir).
+  - 422 cevabı ve access log öğrenci metnini içermez.
+  - `/api/openapi.json` 7 kilitli path'i içerir; `/api/docs` (Swagger) açılır.
+- `packages/contracts/openapi.json` üretildi (`export_contracts.py --check` testte doğrulanıyor).
+
+### Değişen dosyalar
+- `services/api/app/{main.py, dependencies.py, errors.py}`
+- `services/api/app/routers/{common,health,twin,recommend,simulation,teacher,demo}.py`
+- `services/api/app/orchestration/{ports,fakes,services}.py`
+- `packages/contracts/openapi.json`
+- `tests/integration/test_api.py`
+
+### Çalıştırma
+```bash
+cd services/api
+.venv/Scripts/python -m uvicorn app.main:app --reload   # http://localhost:8000/api/docs
+```
+Env: `CORS_ORIGINS` (virgüllü liste), `KIKO_FIXTURES_DIR` (fake store seed klasörü).
+
+### Entegrasyon notları
+- **Gizem:** Beklenen interface'ler `app/orchestration/ports.py` içinde: `StudentTwinRepository.get/list_all`, `ContentTwinRepository.list_by_topic`, `LearningEvidenceRepository.list_for_student/get_for_session/record_with_twin` (evidence + twin **tek transaction**, aynı `session_id` ikinci kez gelirse no-op), `SimulationSessionRepository.create/get/save`, `DemoResetService.reset`, `HealthProbe.health`. İmza değişikliği gerekirse worklog'a yazın. Twin skor hesabı (`apply_evidence`) backend'de; repository sadece verilen twin'i yazar.
+- **Semra:** `KikoChatService.reply(session, student_message) -> KikoTurn(text, next_state, mood, fallback_used)` ve `EvidenceEvaluator.evaluate(session) -> EvaluationResult(evidence, fallback_used)`. `SimulationSession` dataclass'ı transcript (`list[ChatMessage]`) ve `state` taşır. Backend evaluator çıktısını tekrar doğrular: student_id/topic/scenario/performance_type eşleşmesi, quote'un transcript'te birebir geçmesi, `resolved_tag ∈ KNOWN_MISCONCEPTIONS`; aksi halde `evidence_rejected`. Hata sınıfları için önerim: timeout → `DomainError(ai_timeout)`, bozuk çıktı → `DomainError(ai_invalid_output)` (ya da kendi exception'larınız, ben çeviririm).
+- **Zilan:** Hata gövdesi her zaman `ErrorResponse` (`error.code`, `error.message`, `error.request_id`). `X-Request-ID` header'ı expose edildi. Chat'te ilk mesajda `session_id` göndermeyin; dönen `session_id` ile devam edin. `state === "ready_to_evaluate"` olunca `/api/simulation/evaluate` çağrılır.
+- Fake chat keyword tabanlıdır ve yalnızca geçici; gerçek state machine SEMRA-AI-03.

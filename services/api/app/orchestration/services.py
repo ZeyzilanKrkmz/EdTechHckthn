@@ -1,0 +1,276 @@
+"""Backend orchestration services. Routers call these; these call ports.
+
+Rules enforced here (AGENTS.md §11):
+- Model output is untrusted: evidence is re-validated and grounded before use.
+- Only validated evidence can change a StudentTwin, and only via the atomic
+  `record_with_twin` port.
+- `assisted` performance never raises `independent_score`.
+"""
+
+from __future__ import annotations
+
+import secrets
+from dataclasses import dataclass
+from datetime import UTC, datetime
+
+from pydantic import ValidationError
+
+from app.errors import DomainError, NotFoundError
+from app.models import (
+    CONTRACT_VERSION,
+    KNOWN_MISCONCEPTIONS,
+    ChatMessage,
+    ChatRole,
+    ComponentHealth,
+    ErrorCode,
+    HealthResponse,
+    KikoMood,
+    LearningEvidence,
+    MasteryStatus,
+    MatchedSignal,
+    Recommendation,
+    RecommendRequest,
+    RecommendResponse,
+    SignalType,
+    SimulationChatRequest,
+    SimulationChatResponse,
+    SimulationEvaluateRequest,
+    SimulationEvaluateResponse,
+    SimulationState,
+    StudentTwin,
+    TeacherDashboardResponse,
+    TeacherStudentCard,
+    Topic,
+    DemoResetResponse,
+    PerformanceType,
+)
+from app.orchestration.ports import (
+    ContentTwinRepository,
+    DemoResetService,
+    EvidenceEvaluator,
+    HealthProbe,
+    KikoChatService,
+    LearningEvidenceRepository,
+    SimulationSession,
+    SimulationSessionRepository,
+    StudentTwinRepository,
+)
+
+MASTERY_THRESHOLD = 70
+
+# Scenario registry: scenario_id -> topic. Extend when new scenarios ship.
+SCENARIOS: dict[str, Topic] = {"derin_deniz_baraj_01": Topic.sivi_basinci}
+
+
+@dataclass
+class Ports:
+    twins: StudentTwinRepository
+    contents: ContentTwinRepository
+    evidence: LearningEvidenceRepository
+    sessions: SimulationSessionRepository
+    demo_reset: DemoResetService
+    db_health: HealthProbe
+    chat: KikoChatService
+    evaluator: EvidenceEvaluator
+    ai_health: ComponentHealth = ComponentHealth.mock
+
+
+class KikoBackend:
+    def __init__(self, ports: Ports) -> None:
+        self.p = ports
+
+    # ------------------------------------------------------------------ health
+    def health(self) -> HealthResponse:
+        try:
+            db = self.p.db_health.health()
+        except Exception:  # health must never raise
+            db = ComponentHealth.unavailable
+        components = {"api": ComponentHealth.ok, "database": db, "ai": self.p.ai_health}
+        degraded = any(c is ComponentHealth.unavailable for c in components.values())
+        return HealthResponse(
+            status="degraded" if degraded else "ok",
+            contract_version=CONTRACT_VERSION,
+            components=components,
+        )
+
+    # -------------------------------------------------------------------- twin
+    def get_twin(self, student_id: str) -> StudentTwin:
+        twin = self.p.twins.get(student_id)
+        if twin is None:
+            raise NotFoundError("Öğrenci bulunamadı.")
+        return twin
+
+    # -------------------------------------------------------------- recommend
+    def recommend(self, req: RecommendRequest) -> RecommendResponse:
+        """Stub until ZEYNEP-BE-03: topic filter + stable order, base signal only."""
+        self.get_twin(req.student_id)
+        contents = sorted(self.p.contents.list_by_topic(req.topic), key=lambda c: c.content_id)
+        recs = [
+            Recommendation(
+                content=c,
+                score=10,
+                why=c.why_template,
+                matched_signals=[
+                    MatchedSignal(signal=SignalType.base, points=10, detail="Konu eşleşmesi")
+                ],
+            )
+            for c in contents[: req.limit]
+        ]
+        return RecommendResponse(student_id=req.student_id, topic=req.topic, recommendations=recs)
+
+    # -------------------------------------------------------------- simulation
+    def _session_for(self, session_id: str, student_id: str) -> SimulationSession:
+        session = self.p.sessions.get(session_id)
+        if session is None or session.student_id != student_id:
+            raise NotFoundError("Simülasyon oturumu bulunamadı.")
+        return session
+
+    def chat(self, req: SimulationChatRequest) -> SimulationChatResponse:
+        self.get_twin(req.student_id)
+        if req.session_id is None:
+            topic = SCENARIOS.get(req.scenario_id)
+            if topic is None:
+                raise NotFoundError("Senaryo bulunamadı.")
+            session = SimulationSession(
+                session_id=f"ses_{secrets.token_hex(6)}",
+                student_id=req.student_id,
+                scenario_id=req.scenario_id,
+                topic=topic,
+                performance_type=req.performance_type,
+            )
+            self.p.sessions.create(session)
+        else:
+            session = self._session_for(req.session_id, req.student_id)
+            if session.scenario_id != req.scenario_id:
+                raise DomainError(ErrorCode.conflict, "Oturum farklı bir senaryoya ait.")
+
+        turn = self.p.chat.reply(session, req.message)
+        session.transcript.append(ChatMessage(role=ChatRole.student, text=req.message))
+        reply = ChatMessage(role=ChatRole.kiko, text=turn.text)
+        session.transcript.append(reply)
+        session.state = turn.next_state
+        self.p.sessions.save(session)
+
+        return SimulationChatResponse(
+            session_id=session.session_id,
+            reply=reply,
+            state=session.state,
+            kiko_mood=turn.mood,
+            performance_type=session.performance_type,
+            turn_index=sum(1 for m in session.transcript if m.role is ChatRole.student),
+            fallback_used=turn.fallback_used,
+        )
+
+    def evaluate(self, req: SimulationEvaluateRequest) -> SimulationEvaluateResponse:
+        session = self._session_for(req.session_id, req.student_id)
+
+        existing = self.p.evidence.get_for_session(session.session_id)
+        if existing is not None:
+            return SimulationEvaluateResponse(
+                evidence=existing,
+                twin=self.get_twin(req.student_id),
+                duplicate=True,
+                fallback_used=False,
+            )
+
+        if not any(m.role is ChatRole.student for m in session.transcript):
+            raise DomainError(ErrorCode.evidence_rejected, "Değerlendirilecek öğrenci mesajı yok.")
+
+        result = self.p.evaluator.evaluate(session)
+        evidence = self._ground_evidence(result.evidence, session)
+
+        twin = self.get_twin(req.student_id)
+        updated = apply_evidence(twin, evidence)
+        self.p.evidence.record_with_twin(session.session_id, evidence, updated)
+
+        session.state = SimulationState.completed
+        self.p.sessions.save(session)
+
+        return SimulationEvaluateResponse(
+            evidence=evidence,
+            twin=self.get_twin(req.student_id),
+            duplicate=False,
+            fallback_used=result.fallback_used,
+        )
+
+    @staticmethod
+    def _ground_evidence(raw: LearningEvidence, session: SimulationSession) -> LearningEvidence:
+        """Treat evaluator output as untrusted: re-validate and check grounding."""
+        try:
+            ev = LearningEvidence.model_validate(raw.model_dump(mode="json"))
+        except ValidationError as exc:
+            raise DomainError(ErrorCode.ai_invalid_output, "Değerlendirme çıktısı geçersiz.") from exc
+
+        student_texts = [m.text for m in session.transcript if m.role is ChatRole.student]
+        problems = []
+        if ev.student_id != session.student_id:
+            problems.append("student_id")
+        if ev.topic != session.topic or ev.scenario_id != session.scenario_id:
+            problems.append("topic/scenario")
+        if ev.performance_type != session.performance_type:
+            problems.append("performance_type")
+        if not any(ev.student_quote in t for t in student_texts):
+            problems.append("student_quote")
+        if ev.resolved_tag is not None and ev.resolved_tag not in KNOWN_MISCONCEPTIONS:
+            problems.append("resolved_tag")
+        if problems:
+            raise DomainError(
+                ErrorCode.evidence_rejected,
+                "Kanıt doğrulanamadı: " + ", ".join(problems),
+            )
+        return ev
+
+    # ---------------------------------------------------------------- teacher
+    def dashboard(self, student_id: str | None) -> TeacherDashboardResponse:
+        twins = [self.get_twin(student_id)] if student_id else self.p.twins.list_all()
+        cards = [
+            TeacherStudentCard(
+                student_id=t.student_id,
+                name=t.name,
+                grade=t.grade,
+                topic_mastery=t.topic_mastery,
+                evidences=self.p.evidence.list_for_student(t.student_id),
+            )
+            for t in twins
+        ]
+        return TeacherDashboardResponse(generated_at=datetime.now(UTC), students=cards)
+
+    # ------------------------------------------------------------------ demo
+    def reset(self, student_id: str) -> DemoResetResponse:
+        self.get_twin(student_id)
+        self.p.demo_reset.reset(student_id)
+        twin = self.get_twin(student_id)
+        mastery = twin.topic_mastery.get(Topic.sivi_basinci)
+        return DemoResetResponse(
+            status="reset",
+            student_id=student_id,
+            independent_score=mastery.independent_score if mastery else 0,
+            evidence_count=len(self.p.evidence.list_for_student(student_id)),
+        )
+
+
+def apply_evidence(twin: StudentTwin, ev: LearningEvidence) -> StudentTwin:
+    """Pure function: compute the new twin from validated evidence."""
+    updated = twin.model_copy(deep=True)
+    mastery = updated.topic_mastery.get(ev.topic)
+    if mastery is None:
+        raise DomainError(ErrorCode.evidence_rejected, "Öğrencide bu konu için kayıt yok.")
+
+    if ev.performance_type is PerformanceType.independent:
+        mastery.independent_score = min(100, mastery.independent_score + ev.confidence_delta)
+        if ev.misconception_resolved and ev.resolved_tag in mastery.active_misconceptions:
+            mastery.active_misconceptions = [
+                t for t in mastery.active_misconceptions if t != ev.resolved_tag
+            ]
+    else:
+        mastery.assisted_score = min(100, mastery.assisted_score + ev.confidence_delta)
+
+    if not mastery.active_misconceptions:
+        mastery.status = (
+            MasteryStatus.mastered
+            if mastery.independent_score >= MASTERY_THRESHOLD
+            else MasteryStatus.in_progress
+        )
+
+    updated.kiko_state.mood = KikoMood.happy if ev.misconception_resolved else KikoMood.concerned
+    return updated

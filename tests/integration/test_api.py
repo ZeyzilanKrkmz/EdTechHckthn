@@ -1,0 +1,361 @@
+"""ZEYNEP-BE-02: every locked endpoint has success, 404 and 422 coverage."""
+
+from __future__ import annotations
+
+import logging
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import create_app
+from app.models import (
+    DemoResetResponse,
+    ErrorResponse,
+    HealthResponse,
+    RecommendResponse,
+    SimulationChatResponse,
+    SimulationEvaluateResponse,
+    StudentTwin,
+    TeacherDashboardResponse,
+)
+
+ECE = "stu_ece_8a"
+SCENARIO = "derin_deniz_baraj_01"
+
+
+@pytest.fixture
+def client() -> TestClient:
+    return TestClient(create_app(), raise_server_exceptions=False)
+
+
+def assert_error(resp, status: int, code: str) -> ErrorResponse:
+    assert resp.status_code == status, resp.text
+    err = ErrorResponse.model_validate(resp.json())
+    assert err.error.code.value == code
+    assert err.error.request_id == resp.headers["X-Request-ID"]
+    return err
+
+
+def chat(client: TestClient, message: str, session_id: str | None = None, **kw):
+    body = {"student_id": ECE, "scenario_id": SCENARIO, "message": message} | kw
+    if session_id:
+        body["session_id"] = session_id
+    return client.post("/api/simulation/chat", json=body)
+
+
+def run_successful_dialogue(client: TestClient, performance_type: str = "independent") -> str:
+    r1 = chat(client, "Geniş kaptaki su daha çok bastırır.", performance_type=performance_type)
+    sid = r1.json()["session_id"]
+    chat(client, "Aslında derinlik aynı olduğu için basınç aynı.", sid)
+    r3 = chat(client, "Kap şekli değil, derinlik ve yoğunluk önemlidir.", sid)
+    assert r3.json()["state"] == "ready_to_evaluate"
+    return sid
+
+
+# --------------------------------------------------------------------- health
+
+
+def test_health_success(client: TestClient) -> None:
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    body = HealthResponse.model_validate(r.json())
+    assert body.status == "ok"
+    assert body.components["database"].value == "mock"
+
+
+def test_unknown_route_404(client: TestClient) -> None:
+    assert_error(client.get("/api/healthz"), 404, "not_found")
+
+
+def test_wrong_method_405(client: TestClient) -> None:
+    r = client.post("/api/health")
+    assert r.status_code == 405
+    ErrorResponse.model_validate(r.json())
+
+
+# ----------------------------------------------------------------------- twin
+
+
+def test_twin_success(client: TestClient) -> None:
+    r = client.get(f"/api/twin/{ECE}")
+    assert r.status_code == 200
+    twin = StudentTwin.model_validate(r.json())
+    assert twin.topic_mastery["sivi_basinci"].independent_score == 35
+
+
+def test_twin_404(client: TestClient) -> None:
+    assert_error(client.get("/api/twin/stu_yok"), 404, "not_found")
+
+
+def test_twin_422(client: TestClient) -> None:
+    err = assert_error(client.get("/api/twin/ECE"), 422, "validation_error")
+    assert err.error.details
+
+
+# ------------------------------------------------------------------ recommend
+
+
+def test_recommend_success(client: TestClient) -> None:
+    r = client.post("/api/recommend", json={"student_id": ECE, "topic": "sivi_basinci"})
+    assert r.status_code == 200
+    body = RecommendResponse.model_validate(r.json())
+    assert body.recommendations
+    assert all(rec.content.topic.value == "sivi_basinci" for rec in body.recommendations)
+    assert all(rec.why and rec.matched_signals for rec in body.recommendations)
+
+
+def test_recommend_404(client: TestClient) -> None:
+    r = client.post("/api/recommend", json={"student_id": "stu_yok", "topic": "sivi_basinci"})
+    assert_error(r, 404, "not_found")
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"student_id": ECE, "topic": "isi"},
+        {"student_id": ECE, "topic": "sivi_basinci", "limit": 0},
+        {"student_id": ECE, "topic": "sivi_basinci", "extra": 1},
+        {"topic": "sivi_basinci"},
+    ],
+)
+def test_recommend_422(client: TestClient, body: dict) -> None:
+    assert_error(client.post("/api/recommend", json=body), 422, "validation_error")
+
+
+# ----------------------------------------------------------- simulation/chat
+
+
+def test_chat_success_new_session(client: TestClient) -> None:
+    r = chat(client, "Geniş kaptaki su daha çok bastırır.")
+    assert r.status_code == 200
+    body = SimulationChatResponse.model_validate(r.json())
+    assert body.session_id.startswith("ses_")
+    assert body.reply.role.value == "kiko"
+    assert body.turn_index == 1
+    assert body.performance_type.value == "assisted"
+
+
+def test_chat_continues_session(client: TestClient) -> None:
+    sid = chat(client, "Geniş kap daha çok bastırır.").json()["session_id"]
+    r = chat(client, "Derinlik aynı olduğu için basınç aynı.", sid)
+    assert r.json()["session_id"] == sid
+    assert r.json()["turn_index"] == 2
+    assert r.json()["state"] == "density_transfer"
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"session_id": "ses_yok"},
+        {"scenario_id": "bilinmeyen_senaryo"},
+        {"student_id": "stu_yok"},
+    ],
+)
+def test_chat_404(client: TestClient, kw: dict) -> None:
+    body = {"student_id": ECE, "scenario_id": SCENARIO, "message": "merhaba"} | kw
+    assert_error(client.post("/api/simulation/chat", json=body), 404, "not_found")
+
+
+def test_chat_session_scenario_conflict_409(client: TestClient) -> None:
+    sid = chat(client, "merhaba").json()["session_id"]
+    body = {"student_id": ECE, "scenario_id": "baska_senaryo", "session_id": sid, "message": "x"}
+    assert_error(client.post("/api/simulation/chat", json=body), 409, "conflict")
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"message": ""},
+        {"message": "x" * 1001},
+        {"performance_type": "guided"},
+        {"session_id": "not-a-session"},
+        {"unexpected": True},
+    ],
+)
+def test_chat_422(client: TestClient, kw: dict) -> None:
+    body = {"student_id": ECE, "scenario_id": SCENARIO, "message": "merhaba"} | kw
+    assert_error(client.post("/api/simulation/chat", json=body), 422, "validation_error")
+
+
+def test_validation_error_does_not_echo_student_text(client: TestClient) -> None:
+    secret_text = "GIZLI_OGRENCI_METNI " * 60
+    r = client.post(
+        "/api/simulation/chat",
+        json={"student_id": ECE, "scenario_id": SCENARIO, "message": secret_text},
+    )
+    assert r.status_code == 422
+    assert "GIZLI_OGRENCI_METNI" not in r.text
+
+
+# ------------------------------------------------------- simulation/evaluate
+
+
+def test_evaluate_success_updates_twin(client: TestClient) -> None:
+    sid = run_successful_dialogue(client)
+    r = client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    assert r.status_code == 200, r.text
+    body = SimulationEvaluateResponse.model_validate(r.json())
+    assert body.duplicate is False
+    assert body.evidence.student_quote == "Kap şekli değil, derinlik ve yoğunluk önemlidir."
+    sivi = body.twin.topic_mastery["sivi_basinci"]
+    assert sivi.independent_score == 70
+    assert sivi.active_misconceptions == []
+    assert sivi.status.value == "mastered"
+
+
+def test_evaluate_is_idempotent(client: TestClient) -> None:
+    sid = run_successful_dialogue(client)
+    payload = {"student_id": ECE, "session_id": sid}
+    first = client.post("/api/simulation/evaluate", json=payload).json()
+    second = client.post("/api/simulation/evaluate", json=payload).json()
+    assert second["duplicate"] is True
+    assert second["evidence"] == first["evidence"]
+    assert second["twin"]["topic_mastery"]["sivi_basinci"]["independent_score"] == 70
+
+
+def test_assisted_does_not_raise_independent_score(client: TestClient) -> None:
+    sid = run_successful_dialogue(client, performance_type="assisted")
+    r = client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    sivi = r.json()["twin"]["topic_mastery"]["sivi_basinci"]
+    assert sivi["independent_score"] == 35
+    assert sivi["active_misconceptions"] == ["sivi_basinci_kap_sekline_baglidir"]
+
+
+def test_evaluate_404(client: TestClient) -> None:
+    r = client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": "ses_yok"})
+    assert_error(r, 404, "not_found")
+
+
+def test_evaluate_404_other_students_session(client: TestClient) -> None:
+    sid = chat(client, "merhaba").json()["session_id"]
+    r = client.post(
+        "/api/simulation/evaluate", json={"student_id": "stu_baska", "session_id": sid}
+    )
+    assert_error(r, 404, "not_found")
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{"student_id": ECE}, {"student_id": ECE, "session_id": "x"}, {"session_id": "ses_a1"}],
+)
+def test_evaluate_422(client: TestClient, body: dict) -> None:
+    assert_error(client.post("/api/simulation/evaluate", json=body), 422, "validation_error")
+
+
+# ------------------------------------------------------------------ teacher
+
+
+def test_dashboard_success_empty_then_evidence(client: TestClient) -> None:
+    r = client.get("/api/teacher/dashboard")
+    assert r.status_code == 200
+    body = TeacherDashboardResponse.model_validate(r.json())
+    assert body.ai_disclaimer
+    assert body.students[0].evidences == []
+
+    sid = run_successful_dialogue(client)
+    client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    body = TeacherDashboardResponse.model_validate(
+        client.get("/api/teacher/dashboard", params={"student_id": ECE}).json()
+    )
+    ev = body.students[0].evidences[0]
+    assert ev.student_quote and ev.ai_reasoning
+
+
+def test_dashboard_404(client: TestClient) -> None:
+    r = client.get("/api/teacher/dashboard", params={"student_id": "stu_yok"})
+    assert_error(r, 404, "not_found")
+
+
+def test_dashboard_422(client: TestClient) -> None:
+    r = client.get("/api/teacher/dashboard", params={"student_id": "ECE"})
+    assert_error(r, 422, "validation_error")
+
+
+# --------------------------------------------------------------------- demo
+
+
+def test_reset_success_restores_initial_state(client: TestClient) -> None:
+    sid = run_successful_dialogue(client)
+    client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    r = client.post("/api/demo/reset")
+    assert r.status_code == 200
+    body = DemoResetResponse.model_validate(r.json())
+    assert body.independent_score == 35
+    assert body.evidence_count == 0
+    twin = client.get(f"/api/twin/{ECE}").json()
+    assert twin["topic_mastery"]["sivi_basinci"]["active_misconceptions"] == [
+        "sivi_basinci_kap_sekline_baglidir"
+    ]
+
+
+def test_reset_404(client: TestClient) -> None:
+    assert_error(client.post("/api/demo/reset", params={"student_id": "stu_yok"}), 404, "not_found")
+
+
+def test_reset_422(client: TestClient) -> None:
+    r = client.post("/api/demo/reset", params={"student_id": "bad id"})
+    assert_error(r, 422, "validation_error")
+
+
+# ------------------------------------------------------------ cross-cutting
+
+
+def test_request_id_is_propagated(client: TestClient) -> None:
+    r = client.get("/api/health", headers={"X-Request-ID": "abc-123"})
+    assert r.headers["X-Request-ID"] == "abc-123"
+    r = client.get("/api/health", headers={"X-Request-ID": "bad id with spaces"})
+    assert r.headers["X-Request-ID"].startswith("req_")
+
+
+def test_cors_allow_list(client: TestClient) -> None:
+    ok = client.options(
+        "/api/health",
+        headers={"Origin": "http://localhost:5173", "Access-Control-Request-Method": "GET"},
+    )
+    assert ok.headers.get("access-control-allow-origin") == "http://localhost:5173"
+    bad = client.options(
+        "/api/health",
+        headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"},
+    )
+    assert "access-control-allow-origin" not in bad.headers
+
+
+def test_cors_wildcard_ignored(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CORS_ORIGINS", "*")
+    c = TestClient(create_app())
+    r = c.options(
+        "/api/health",
+        headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "GET"},
+    )
+    assert "access-control-allow-origin" not in r.headers
+
+
+def test_internal_error_hides_details(client: TestClient) -> None:
+    def boom(*_a, **_k):
+        raise RuntimeError("db password=hunter2")
+
+    client.app.state.backend.get_twin = boom
+    err = assert_error(client.get(f"/api/twin/{ECE}"), 500, "internal_error")
+    assert "hunter2" not in err.error.message
+
+
+def test_access_log_has_no_student_text(client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+    with caplog.at_level(logging.INFO, logger="kiko.api"):
+        chat(client, "OGRENCI_OZEL_CUMLESI derinlik")
+    assert caplog.records
+    assert all("OGRENCI_OZEL_CUMLESI" not in rec.getMessage() for rec in caplog.records)
+
+
+def test_openapi_and_docs_available(client: TestClient) -> None:
+    spec = client.get("/api/openapi.json").json()
+    paths = set(spec["paths"])
+    assert {
+        "/api/health",
+        "/api/twin/{studentId}",
+        "/api/recommend",
+        "/api/simulation/chat",
+        "/api/simulation/evaluate",
+        "/api/teacher/dashboard",
+        "/api/demo/reset",
+    } <= paths
+    assert client.get("/api/docs").status_code == 200
