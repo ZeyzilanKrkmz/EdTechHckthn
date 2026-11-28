@@ -275,3 +275,82 @@ ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olar
 2. **Süre:** kaldırıldı (yukarıda). Kriterin yerine: ilk öneri aktif yanılgıyı hedefler.
 3. **İçerik sonrası kontrol:** yeni endpoint gerekmez; mevcut `/simulation/chat` + `/simulation/evaluate` ayrı bir senaryo türüyle (ör. `icerik_kontrol_<content>`) kullanılabilir (Semra'nın state machine'i). Kanıtta kaynak içerik için **isteğe bağlı** `source_content_id` alanı önerilir; özellik yapılırken kontrata (v2.1) eklenir, şimdi değil. Performans türü **assisted** olmalı: içerik izlendikten hemen sonraki cevap destekli performanstır; yalnız `assisted_score`'u artırır, bağımsız ustalık yine bağımsız Kiko görevinden gelir.
 4. **MVP kapsamı:** "Keşfet" listesi sığar (mevcut `/recommend` ile `limit` artırılarak yapılabilir, yeni endpoint gerektirmez — Zilan). İpucu kartı ve altyazı tercihi MVP sonrası: ipucu kartı assisted/independent anlamını değiştirir (Semra), altyazı tercihi öğrenci tarafı tercih toplamayı gerektirir (az önce kaldırdığımız türden veri).
+
+### Kontrat v2 birleştirme (2026-11-28)
+- PR #8 (kontrat v2) ve PR #7 (Gizem: migration 0002, gerçek içerik, seed) birlikte merge edildi. Birleşik hâl: backend 97, DB 90 passed / 2 skipped (Postgres), kontrat dosyaları güncel.
+- Docker (mevcut volume): `alembic upgrade head` → 0002, eski 6 kolon kalktı, 24 gerçek içerik; HTTP Ece akışı 11/11. Ece'nin ilk önerisi: `cnt_sivi_04` "Sıvı Basıncı ve Derinlik: U Borusu" (YouTube), aktif yanılgıyı hedefliyor.
+- Geçiş kodu kaldırıldı (`_drop_legacy`, `LearningProfile`): `learning_profile` / `duration_min` artık her bilinmeyen alan gibi reddediliyor (yeni test). Backend 98 passed, DB testleri exit 0.
+
+## ZEYNEP-BE-04 (AI yarısı) — gerçek Kiko bağlantısı + K-013 (2026-11-29)
+
+Semra'nın PR #11 notu (P2, sağlık, K-013) ve entegrasyon yorumundaki Zeynep maddeleri 1–4.
+
+### Ne değişti
+- `app/dependencies.py`: `FakeKikoChat`/`FakeEvidenceEvaluator` yerine `build_chat_service(ai)` ve `build_evidence_evaluator(ai)`; ayarlar `AISettings.from_env()`. Eksik AI ayarında uygulama açılmaz (`AIConfigError`, Semra'nın kuralı). `orchestration/fakes.py` silinmedi: `tests/database` (Gizem) kullanıyor.
+- `app/orchestration/ai_health.py` (yeni): `/api/health` → `ai`: MOCK_MODE → `mock`; model `GET /models` cevap veriyor → `ok`; model kapalı + yedek açık → `degraded` (genel durum `ok`); model kapalı + STRICT_AI → `unavailable` (genel durum `degraded`). 1,5 sn zaman aşımı, 5 sn önbellek; öğrenci verisi gönderilmez.
+- `app/errors.py`: `AIError` ailesi → `ai_unavailable` 503, `ai_timeout` 504, `ai_invalid_output` 502 (yalnız STRICT_AI'da istemciye ulaşır). Önce 500 `internal_error` dönüyordu.
+- `app/orchestration/services.py` `_ground_evidence`: **K-013** — değerlendirici türü yalnız **düşürebilir** (independent → assisted); yükseltme hâlâ `evidence_rejected`. `apply_evidence` assisted kanıtta yalnız destekli skoru artırır, bağımsız skoru ve yanılgı etiketini değiştirmez.
+- `docker-compose.yml` `api` + `.env.example`: `LLM_BASE_URL` (varsayılan `http://host.docker.internal:11434/v1`, Ollama sunum makinesinde), `LLM_MODEL=qwen3:8b`, `LLM_EXTRA_BODY`, `LLM_TIMEOUT_S=12`, `MOCK_MODE=false`, `DEMO_FALLBACK=true`, `STRICT_AI=false`, `EVALUATOR_LLM=false`, **`EVIDENCE_HINT_DOWNGRADE=true`**, `extra_hosts: host.docker.internal:host-gateway`. Bulut yedeği (`LLM_FALLBACK_*`) `.env.example`'da kapalı.
+- Testler: `tests/conftest.py` (ortak; AI ayarı yoksa `MOCK_MODE=true` varsayılanı — yalnız `setdefault`), `tests/{integration,contract}/conftest.py` (bellek deposu), `packages/contracts/scripts/export_contracts.py` OpenAPI üretirken `MOCK_MODE` varsayılanı. Yeni `tests/integration/test_ai_wiring.py` (13 test): gerçek Kiko bağlı, ayar eksikse açılmama, sağlık 4 durum, STRICT_AI 503/504/502 (öğrenci metni yankılanmaz), DEMO_FALLBACK görevi sürdürür, K-013 düşürme kabul / yükseltme red, compose varsayılanları geçerli. `test_evaluate_success_updates_twin` artık alıntının öğrencinin kendi cümlesi olduğunu kontrol ediyor (hangi cümle seçildiği değerlendiricinin işi).
+
+### Doğrulama
+- Backend `pytest` → **110 passed**. DB testleri (Postgres) → geçti. Kontratlar güncel.
+- `tests/ai` → 426 passed, **2 beklenen başarısız**: (1) `test_hinted_session_through_backend_keeps_independent_score` **XPASS(strict)** — K-013 artık çalışıyor; Semra'nın notuna göre xfail işaretini o kaldırır. (2) `test_refused_connection_maps_to_ai_unavailable` (Windows; PR #11'de düzeliyor).
+- Docker (`docker compose up --build`, Ollama yok): container healthy, `/api/health` → `ai: degraded`; HTTP Ece akışı **11/11**; ipuçlu oturum → `assisted`, bağımsız 35 kalır, destekli 100; tur süresi ~0,03 sn; loglarda öğrenci metni yok.
+
+### CROSS_TEAM_REQUEST → Semra
+- PR #11'de `test_hinted_session_through_backend_keeps_independent_score` üzerindeki `xfail(strict=True)` kaldırılmalı (K-013 backend izni bu PR'da).
+- `tests/ai`'yi varsayılan `testpaths`'e ekleme isteğin: xfail işareti kalkınca ekleyeceğim (şimdi eklenirse varsayılan komut kırmızı olur).
+- Testlerin `build_backend()`'i yalnız depolar için çağırıyor; ileride `build_repositories()` kullanırsan AI ayarına bağımlılık kalkar (zorunlu değil, `tests/conftest.py` bunu karşılıyor).
+
+### Açık kalanlar (benim alanım, bu PR'da yok)
+- ~~Evaluate ile eşzamanlı chat yarışı~~ → kapatıldı (aşağıda).
+- ~~Veritabanı kapalıyken Docker healthcheck'in "healthy" görmesi~~ → kapatıldı (aşağıda).
+- Compose'a `web` servisi (Zilan'ın `apps/web/Dockerfile`'ı gelince).
+
+## Açıkların kapatılması — oturum yarışı ve container sağlığı (2026-11-29)
+
+### 1. Evaluate ile eşzamanlı chat yarışı
+**Sorun:** Bir chat turu sürerken gelen evaluate, transcript T1 için evidence yazabiliyordu. Bu sırada chat T2'yi ekleyince oturum kaydı (`save`) 409 veriyordu. Sonuçta evidence vardı ama oturum hiç `completed` olmuyordu; öğrenci donmuş görevde konuşmaya devam edebiliyordu.
+**Çözüm (`app/orchestration/services.py`):**
+- Aynı oturumun chat ve evaluate istekleri sıraya giriyor. 64 kilitlik sabit havuz kullanılıyor (`crc32(session_id) % 64`); bellek kullanımı sınırlı, farklı oturumlar birbirini beklemiyor (havuz çakışması hariç).
+- `_ensure_open`: chat, oturum `completed` değilse bile evidence var mı diye bakıyor. Varsa oturumu `completed`'a çekiyor (onarım) ve 409 dönüyor.
+- Evaluate'in duplicate yolu da `completed` olmayan oturumu onarıyor. `record_with_twin` `False` dönse bile (başka istek kazandı) oturum `completed` yapılıyor.
+- Sınır: kilit yalnız süreç içi çalışıyor (API tek uvicorn worker'ıyla çalışıyor). Birden fazla süreçte evidence kontrolü ve repository'nin transcript-önek kontrolü chat'i yine reddediyor; yarışın kapanma noktası onarım.
+
+### 2. Veritabanı kapalıyken container "healthy"
+**Sorun:** HEALTHCHECK yalnız 200'e bakıyordu; `/api/health` DB kapalıyken de 200 dönüyor (UI hangi parçanın düştüğünü gösterebilsin diye).
+**Çözüm:** `app/healthcheck.py` (yeni). Dockerfile `python -m app.healthcheck` kullanıyor. Container `api=ok` ve `database ≠ unavailable` iken sağlıklı. AI kapalıyken sağlıklı kalıyor: restart Ollama'yı geri getirmez, yedek mod demoyu sürdürüyor. Endpoint davranışı ve kontrat değişmedi.
+
+### Doğrulama
+- Yeni `tests/integration/test_session_races.py` (13 test). Yarış testleri eski `services.py` ile **5/5 kırmızı**, yenisiyle yeşil.
+- Backend `pytest` → **123 passed** (110 → 123). DB testleri compose Postgres'e karşı → **90 passed, 2 skipped**. `export_contracts.py --check` → güncel. `tests/ai` → 426 passed, 2 bilinen kırmızı (Semra PR #11; değişmedi).
+- Docker: `docker compose up --build` → healthy. `postgres` durdurulunca api ~80 sn'de `unhealthy` (`/api/health`: `database: unavailable`, HTTP 200). Postgres açılınca tekrar `healthy`. HTTP Ece akışı: 35 → 70, ikinci evaluate `duplicate`, bitmiş oturuma chat 409, reset 35/0.
+
+### Değişen dosyalar
+- `services/api/app/orchestration/services.py`, `services/api/app/healthcheck.py` (yeni), `services/api/Dockerfile`
+- `tests/integration/test_session_races.py` (yeni), `docs/worklogs/zeynep.md`
+
+## Semra'nın PR #11 istekleri ve yeni AI işleriyle uyum (2026-11-29)
+
+PR #11 (`origin/feat/semra-ai` @ 73bc711: SEMRA-AI-07 "tahmin" dili, `answer_request` niyetleri, `test_api_wiring`, `app.ai.warmup`) takip edildi. PR yorumundaki Zeynep maddeleri 1–4 (gerçek Kiko bağlantısı, `AIError` çevirisi, compose LLM env'leri, `.env.example`) ve K-013 zaten PR #9'da (4521c7d). Bu turda kalanlar yapıldı:
+
+### Ne değişti
+- **Kontrat fixture'ı (CROSS_TEAM_REQUEST 2, K-002/K-018):** `packages/contracts/fixtures/simulation_chat.response.json` artık gerçek Kiko açılışı. Yanılgıyı Kiko kendisi, "tahminim var ama emin değilim" diye ortaya atıyor (`depth_probe`, `curious`, `turn_index` 1, `fallback_used` false). Metin, PR #11 kodunun `Başlayalım!` cevabından birebir alındı. Alan adları aynı.
+- **Ortak kalite kapısı (CROSS_TEAM_REQUEST 4):** `services/api/pyproject.toml` içine `[tool.ruff]` (line-length 100, py312, `E,F,W,I,B,UP`; FastAPI `Depends` için `B008` hariç) ve `[tool.mypy]` (strict, pydantic eklentisi; kapsam `app/ai`, `app/simulation`, `app/orchestration`, `app/errors.py`, `app/healthcheck.py`) eklendi. Benim alanım bu ayarla temiz (`ruff format` uygulandı, 2 mypy düzeltmesi). Başka sahiplerin dosyalarına dokunulmadı; Gizem'in alanı (`app/db`, migration'lar) hazır olduğunda kapsama girer.
+- **Model ısınması:** `docker-entrypoint.sh`, `MOCK_MODE` değilken ve `AI_WARMUP=true` iken `python -m app.ai.warmup`'ı **arka planda** çalıştırıyor. Açılışı bloklamıyor; model yoksa yalnız log yazıyor. `app/ai/warmup.py` henüz `dev`'de değil; dosya yoksa adım atlanıyor, PR #11 merge edilince kendiliğinden devreye giriyor. Compose ve `.env.example`'a `AI_WARMUP=true` eklendi.
+
+### Doğrulama
+- Benim branch'im: backend `pytest` → **123 passed**, kontratlar güncel, `mypy` → 0 hata, ruff temiz.
+- **Deneme merge'ü** (geçici worktree: bu branch + `origin/feat/semra-ai`): çakışma yok. Backend 123 passed. `tests/ai` 560 passed, 1 skipped, 1 xfailed, **1 failed** (aşağıdaki beklenen XPASS). Ortak ruff, format ve mypy Semra'nın koduyla birlikte temiz.
+- Docker (birleşik ağaçtan imaj, Ollama erişilemez): log `kiko: ai warmup (background)` → `warmup failed error=AIUnavailableError`, uvicorn hemen açıldı, container `healthy`, `/api/health` → `ai: degraded`.
+
+### CROSS_TEAM_REQUEST → Semra
+1. `tests/ai/test_evidence_honesty.py::test_hinted_session_through_backend_keeps_independent_score`: K-013 backend'de (PR #9). `dev` ile birleşince **XPASS(strict) → kırmızı**; xfail işaretini kaldır.
+2. `tests/ai/test_api_wiring.py::test_strict_ai_surfaces_model_outage_as_domain_error`: `AIError` çevirisi PR #9'da var. Windows'ta kapalı porta bağlanmak 2 sn'lik `LLM_TIMEOUT_S`'e takıldığı için cevap **504 `ai_timeout`** oluyor (testin beklediği 503 değil; `--runxfail` ile doğrulandı). Test `status in {503, 504}` ve `code in {ai_unavailable, ai_timeout}` kabul etmeli ya da timeout bağlantı süresinden uzun olmalı. Sonra xfail kaldırılmalı.
+3. İkisi kalkınca `tests/ai`'yi varsayılan `testpaths`'e eklerim (söz verildiği gibi).
+4. Ortak lint ayarı artık `pyproject.toml`'da. `.claude/kalite/kontrol.sh` aynı ayarları kullanırsa sonuçlar herkeste aynı olur.
+
+### Bilerek yapılmayanlar
+- Öğretmen karar düğmeleri ("onayla / daha fazla kanıt iste"): kilitli API'de olmayan yeni bir endpoint ve kontrat değişikliği gerektiriyor. Ekip kararı bekliyor (Semra O7/O8).
+- Compose `web` servisi: Zilan'ın `apps/web/Dockerfile`'ı bekleniyor.

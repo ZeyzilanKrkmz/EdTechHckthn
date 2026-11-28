@@ -2,10 +2,10 @@
   "session_id": "ses_demo_ece_01",
   "reply": {
     "role": "kiko",
-    "text": "İlginç bir fikir! İki kapta da suyun yüksekliği aynı. Peki dipteki basıncı belirleyen şey suyun miktarı mı, yoksa yüzeyden dibe olan derinlik mi olabilir?"
+    "text": "Merhaba, ben Kiko! Derin Deniz Üssü'nde iki su tankı var: biri çok geniş, biri dar ama ikisinde de su 5 metre yüksekliğinde. Benim bir tahminim var ama emin değilim: geniş tankın dibine daha çok basınç biner, çünkü içinde çok daha fazla su var. Sen ne düşünüyorsun?"
   },
   "state": "depth_probe",
-  "kiko_mood": "thinking",
+  "kiko_mood": "curious",
   "performance_type": "independent",
   "turn_index": 1,
   "fallback_used": false

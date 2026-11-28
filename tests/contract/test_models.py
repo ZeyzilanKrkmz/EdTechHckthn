@@ -135,3 +135,13 @@ def test_generated_files_up_to_date() -> None:
     script = REPO / "packages" / "contracts" / "scripts" / "export_contracts.py"
     res = subprocess.run([sys.executable, str(script), "--check"], capture_output=True, text=True)
     assert res.returncode == 0, res.stdout + res.stderr
+
+
+def test_removed_v2_fields_are_rejected_again() -> None:
+    """Transition is over: the removed fields are unknown fields like any other."""
+    twin = load("student_twin.initial.json") | {"learning_profile": {"attention_span_min": 6}}
+    with pytest.raises(ValidationError, match="extra"):
+        m.StudentTwin.model_validate(twin)
+    content = load("content_twin.example.json") | {"duration_min": 4}
+    with pytest.raises(ValidationError, match="extra"):
+        m.ContentTwin.model_validate(content)

@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.ai.errors import AIError
 from app.models import ErrorBody, ErrorCode, ErrorResponse
 
 log = logging.getLogger("kiko.api")
@@ -65,6 +66,13 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(DomainError)
     async def _domain(request: Request, exc: DomainError) -> JSONResponse:
         return error_response(request, exc.code, exc.message)
+
+    @app.exception_handler(AIError)
+    async def _ai(request: Request, exc: AIError) -> JSONResponse:
+        # Only reached when no fallback applies (STRICT_AI): timeout 504, invalid 502,
+        # unavailable 503. Messages name the provider, never student text.
+        log.warning("ai error code=%s request_id=%s", exc.code.value, _request_id(request))
+        return error_response(request, exc.code, exc.message[:500])
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:

@@ -10,7 +10,9 @@ Rules enforced here (AGENTS.md §11):
 from __future__ import annotations
 
 import secrets
-from dataclasses import dataclass
+import threading
+import zlib
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from pydantic import ValidationError
@@ -23,11 +25,13 @@ from app.models import (
     ChatMessage,
     ChatRole,
     ComponentHealth,
+    DemoResetResponse,
     ErrorCode,
     HealthResponse,
     KikoMood,
     LearningEvidence,
     MasteryStatus,
+    PerformanceType,
     RecommendRequest,
     RecommendResponse,
     SimulationChatRequest,
@@ -39,9 +43,8 @@ from app.models import (
     TeacherDashboardResponse,
     TeacherStudentCard,
     Topic,
-    DemoResetResponse,
-    PerformanceType,
 )
+from app.orchestration.ai_health import StaticHealth
 from app.orchestration.ports import (
     ContentTwinRepository,
     DemoResetService,
@@ -61,11 +64,13 @@ ENERGY_REWARD_RESOLVED = 18  # Ece demo: 62 -> 80
 ENERGY_REWARD_ATTEMPT = 5
 MIN_QUOTE_CHARS = 8  # a quote must carry meaning, not just be a substring like "a"
 STALE_TWIN_RETRIES = 3  # optimistic-concurrency retries before returning 409
+SESSION_LOCK_STRIPES = 64  # bounded memory: sessions share a fixed pool of locks
 
 
 def evidence_id_for(session_id: str) -> str:
     """One evidence per session: stable, backend-assigned id."""
     return "ev_" + session_id.removeprefix("ses_")
+
 
 @dataclass(frozen=True)
 class Scenario:
@@ -92,12 +97,22 @@ class Ports:
     db_health: HealthProbe
     chat: KikoChatService
     evaluator: EvidenceEvaluator
-    ai_health: ComponentHealth = ComponentHealth.mock
+    ai_health: HealthProbe = field(default_factory=lambda: StaticHealth(ComponentHealth.mock))
 
 
 class KikoBackend:
     def __init__(self, ports: Ports) -> None:
         self.p = ports
+        # chat and evaluate of the same session are serialised: otherwise evaluate
+        # could record evidence for transcript T1 while chat appends T2, and the
+        # session would never become `completed` (evidence written, 409 returned).
+        # In-process only (the API runs one uvicorn worker); across processes the
+        # evidence check in `_ensure_open` and the repository's transcript-prefix
+        # check still refuse a chat after evidence exists.
+        self._session_locks = [threading.Lock() for _ in range(SESSION_LOCK_STRIPES)]
+
+    def _lock_for(self, session_id: str) -> threading.Lock:
+        return self._session_locks[zlib.crc32(session_id.encode()) % SESSION_LOCK_STRIPES]
 
     # ------------------------------------------------------------------ health
     def health(self) -> HealthResponse:
@@ -105,7 +120,11 @@ class KikoBackend:
             db = self.p.db_health.health()
         except Exception:  # health must never raise
             db = ComponentHealth.unavailable
-        components = {"api": ComponentHealth.ok, "database": db, "ai": self.p.ai_health}
+        try:
+            ai = self.p.ai_health.health()
+        except Exception:
+            ai = ComponentHealth.unavailable
+        components = {"api": ComponentHealth.ok, "database": db, "ai": ai}
         degraded = any(c is ComponentHealth.unavailable for c in components.values())
         return HealthResponse(
             status="degraded" if degraded else "ok",
@@ -137,9 +156,13 @@ class KikoBackend:
 
     def chat(self, req: SimulationChatRequest) -> SimulationChatResponse:
         self.get_twin(req.student_id)
-        claimed = (
-            req.performance_type if "performance_type" in req.model_fields_set else None
-        )
+        if req.session_id is None:
+            return self._chat(req)
+        with self._lock_for(req.session_id):
+            return self._chat(req)
+
+    def _chat(self, req: SimulationChatRequest) -> SimulationChatResponse:
+        claimed = req.performance_type if "performance_type" in req.model_fields_set else None
         if req.session_id is None:
             scenario = SCENARIOS.get(req.scenario_id)
             if scenario is None:
@@ -156,15 +179,11 @@ class KikoBackend:
             if session.scenario_id != req.scenario_id:
                 raise DomainError(ErrorCode.conflict, "Oturum farklı bir senaryoya ait.")
         if claimed is not None and claimed != session.performance_type:
-            raise DomainError(
-                ErrorCode.conflict, "performance_type bu görevin türüyle uyuşmuyor."
-            )
+            raise DomainError(ErrorCode.conflict, "performance_type bu görevin türüyle uyuşmuyor.")
         if req.session_id is None:
             self.p.sessions.create(session)
         else:
-            if session.state is SimulationState.completed:
-                # Transcript is frozen once evidence exists (transcript_hash idempotency).
-                raise DomainError(ErrorCode.conflict, "Oturum tamamlandı; yeni görev başlatın.")
+            self._ensure_open(session)
 
         turn = self.p.chat.reply(session, req.message)
         session.transcript.append(ChatMessage(role=ChatRole.student, text=req.message))
@@ -183,10 +202,28 @@ class KikoBackend:
             fallback_used=turn.fallback_used,
         )
 
+    def _ensure_open(self, session: SimulationSession) -> None:
+        """Transcript is frozen once evidence exists (transcript_hash idempotency)."""
+        if session.state is not SimulationState.completed:
+            if self.p.evidence.get_for_session(session.session_id) is None:
+                return
+            self._mark_completed(session)  # heal: evidence written, state save lost
+        raise DomainError(ErrorCode.conflict, "Oturum tamamlandı; yeni görev başlatın.")
+
+    def _mark_completed(self, session: SimulationSession) -> None:
+        session.state = SimulationState.completed
+        self.p.sessions.save(session)
+
     def evaluate(self, req: SimulationEvaluateRequest) -> SimulationEvaluateResponse:
+        with self._lock_for(req.session_id):
+            return self._evaluate(req)
+
+    def _evaluate(self, req: SimulationEvaluateRequest) -> SimulationEvaluateResponse:
         session = self._session_for(req.session_id, req.student_id)
 
         if self.p.evidence.get_for_session(session.session_id) is not None:
+            if session.state is not SimulationState.completed:
+                self._mark_completed(session)
             return self._duplicate(session)
 
         if not any(m.role is ChatRole.student for m in session.transcript):
@@ -211,11 +248,9 @@ class KikoBackend:
             raise DomainError(
                 ErrorCode.conflict, "Öğrenci verisi aynı anda güncellendi; tekrar deneyin."
             )
+        self._mark_completed(session)
         if not written:  # lost a race with a concurrent evaluate of the same session
             return self._duplicate(session)
-
-        session.state = SimulationState.completed
-        self.p.sessions.save(session)
 
         return SimulationEvaluateResponse(
             evidence=evidence,
@@ -240,7 +275,9 @@ class KikoBackend:
         try:
             ev = LearningEvidence.model_validate(raw.model_dump(mode="json"))
         except ValidationError as exc:
-            raise DomainError(ErrorCode.ai_invalid_output, "Değerlendirme çıktısı geçersiz.") from exc
+            raise DomainError(
+                ErrorCode.ai_invalid_output, "Değerlendirme çıktısı geçersiz."
+            ) from exc
 
         # Identifiers are assigned by the backend, never by the model.
         ev = ev.model_copy(update={"evidence_id": evidence_id_for(session.session_id)})
@@ -253,7 +290,13 @@ class KikoBackend:
             problems.append("student_id")
         if ev.topic != session.topic or ev.scenario_id != session.scenario_id:
             problems.append("topic/scenario")
-        if ev.performance_type != session.performance_type:
+        # K-013: the evaluator may only DOWNGRADE (hinted independent task -> assisted).
+        # Never upgrade: assisted work must not raise the independent score.
+        downgrade = (
+            session.performance_type is PerformanceType.independent
+            and ev.performance_type is PerformanceType.assisted
+        )
+        if ev.performance_type != session.performance_type and not downgrade:
             problems.append("performance_type")
         if not any(ev.student_quote in t for t in student_texts):
             problems.append("student_quote")

@@ -51,7 +51,9 @@ def run_successful_dialogue(client: TestClient, scenario_id: str = SCENARIO) -> 
     r1 = chat(client, "Geniş kaptaki su daha çok bastırır.", scenario_id=scenario_id)
     sid = r1.json()["session_id"]
     chat(client, "Aslında derinlik aynı olduğu için basınç aynı.", sid, scenario_id=scenario_id)
-    r3 = chat(client, "Kap şekli değil, derinlik ve yoğunluk önemlidir.", sid, scenario_id=scenario_id)
+    r3 = chat(
+        client, "Kap şekli değil, derinlik ve yoğunluk önemlidir.", sid, scenario_id=scenario_id
+    )
     assert r3.json()["state"] == "ready_to_evaluate"
     return sid
 
@@ -200,7 +202,13 @@ def test_evaluate_success_updates_twin(client: TestClient) -> None:
     assert r.status_code == 200, r.text
     body = SimulationEvaluateResponse.model_validate(r.json())
     assert body.duplicate is False
-    assert body.evidence.student_quote == "Kap şekli değil, derinlik ve yoğunluk önemlidir."
+    # Which sentence is quoted is the evaluator's choice; it must be the student's own words.
+    said = [
+        "Aslında derinlik aynı olduğu için basınç aynı.",
+        "Kap şekli değil, derinlik ve yoğunluk önemlidir.",
+    ]
+    assert any(body.evidence.student_quote in s for s in said)
+    assert len(body.evidence.student_quote) >= 8
     sivi = body.twin.topic_mastery["sivi_basinci"]
     assert sivi.independent_score == 70
     assert sivi.active_misconceptions == []
@@ -249,9 +257,7 @@ def test_evaluate_404(client: TestClient) -> None:
 
 def test_evaluate_404_other_students_session(client: TestClient) -> None:
     sid = chat(client, "merhaba").json()["session_id"]
-    r = client.post(
-        "/api/simulation/evaluate", json={"student_id": "stu_baska", "session_id": sid}
-    )
+    r = client.post("/api/simulation/evaluate", json={"student_id": "stu_baska", "session_id": sid})
     assert_error(r, 404, "not_found")
 
 
@@ -360,7 +366,9 @@ def test_internal_error_hides_details(client: TestClient) -> None:
     assert "hunter2" not in err.error.message
 
 
-def test_access_log_has_no_student_text(client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+def test_access_log_has_no_student_text(
+    client: TestClient, caplog: pytest.LogCaptureFixture
+) -> None:
     with caplog.at_level(logging.INFO, logger="kiko.api"):
         chat(client, "OGRENCI_OZEL_CUMLESI derinlik")
     assert caplog.records
@@ -515,9 +523,10 @@ def test_persistently_stale_returns_409_and_client_can_retry(client: TestClient)
     sid = run_successful_dialogue(client)
     payload = {"student_id": ECE, "session_id": sid}
     assert_error(client.post("/api/simulation/evaluate", json=payload), 409, "conflict")
-    assert client.get(f"/api/twin/{ECE}").json()["topic_mastery"]["sivi_basinci"][
-        "independent_score"
-    ] == 35
+    assert (
+        client.get(f"/api/twin/{ECE}").json()["topic_mastery"]["sivi_basinci"]["independent_score"]
+        == 35
+    )
     retry = client.post("/api/simulation/evaluate", json=payload)  # client retry
     assert retry.status_code == 200
     assert retry.json()["duplicate"] is False
