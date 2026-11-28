@@ -1,0 +1,35 @@
+.home__main {
+  align-items: start;
+}
+
+.home__bars {
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-3);
+}
+
+.home__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.home__streak {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.home__streak li {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: var(--border-w) dashed var(--color-line);
+  border-radius: 50%;
+  font-weight: var(--weight-bold);
+  color: var(--color-text-muted);
+}

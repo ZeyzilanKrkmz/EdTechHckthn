@@ -1,0 +1,49 @@
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: var(--border-w) solid var(--color-line);
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--shadow-card);
+  transition: transform var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) var(--ease-out);
+}
+
+.ui-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+}
+
+.ui-btn:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+.ui-btn--primary {
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+}
+
+.ui-btn--secondary {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.ui-btn--ghost {
+  background: var(--color-surface);
+  color: var(--color-ink);
+  box-shadow: none;
+}
+
+.ui-btn:disabled {
+  background: var(--color-surface-sunk);
+  color: var(--color-text-muted);
+  border-style: dashed;
+  box-shadow: none;
+  cursor: not-allowed;
+}

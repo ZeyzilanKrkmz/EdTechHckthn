@@ -1,0 +1,66 @@
+.chat {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.chat__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.chat__log {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: 380px;
+  overflow-y: auto;
+  border: var(--border-w) solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2);
+}
+
+.bubble {
+  max-width: 85%;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-w) solid var(--color-line);
+  overflow-wrap: anywhere;
+}
+
+.bubble p {
+  margin: 0;
+}
+
+.bubble__who {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.bubble--kiko {
+  align-self: flex-start;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 4px;
+}
+
+.bubble--student {
+  align-self: flex-end;
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  border-radius: var(--radius-lg) var(--radius-lg) 4px var(--radius-lg);
+}
+
+.composer {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.composer__label {
+  font-weight: var(--weight-bold);
+}
+
+.composer .ui-input[readonly] {
+  background: var(--color-surface-sunk);
+}
