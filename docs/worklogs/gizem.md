@@ -111,34 +111,6 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 - Gizem (Zeynep'in değişikliğiyle birlikte): `0002` migration ile `duration_min` ve `duration_verified` sütunları, seed ve testler.
 - Kendi alanımda yapılan: süre çekme aracı kaldırıldı.
 
-## Ekip istekleri — demo akışı (2026-11-28)
-
-Durum: öneri; ekip onayı bekliyor. Öncelik: öneri kartları → içerik sonrası test → ipucu kartı → Keşfet.
-
-### CROSS_TEAM_REQUEST — Zeynep
-
-- Açık test: `test_api_matches_contract_fixture` kalıyor. `recommend.response.json` ve `content_twin.example.json` içindeki `cnt_sivi_04`, `data/seeds/content_twins.json`'daki gerçek kayıtla güncellenmeli (format `short_video`; gerekçe ve sinyaller yeniden üretilmeli).
-- Süre kaldırma: yukarıdaki ARCHITECTURE_CHANGE_REQUEST; `why` metnindeki "dk" ifadesi de dahil.
-
-### CROSS_TEAM_REQUEST — Zilan (PR #3)
-
-- `ContentCards.tsx` ve `ContentReviewPage.tsx` süreyi ("dk") gösteriyor; ölçülmediği için gösterilmesin.
-- Önerilen içeriğe "İnceledim, kontrol et" butonu.
-- `api/types.ts` `matched_signals: string[]` diyor; API `{signal, points, detail}` nesneleri döndürüyor. Yalnız koddan görüldü, çalıştırılmadı.
-
-### CROSS_TEAM_REQUEST — Semra
-
-- İçerik sonrası, ilgili yanılgıyı 2-3 soruyla yoklayan konuya özel senaryolar (önce sıvı basıncı). Öğrenme kanıtı izlemeden değil cevaplardan gelir.
-
-### ARCHITECTURE_CHANGE_REQUEST — sonraki özellikler (kontrat sahibi: Zeynep)
-
-| İstek | Gerekçe | Etki |
-|---|---|---|
-| Kanıt/oturumda `content_id` | Hangi içerikten sonra yanılgının kapandığını görmek | Kontrat; Gizem: migration ve repository |
-| `LearningProfile` erişilebilirlik tercihi (ör. altyazı; tanı bilgisi değil) | İçeriği ihtiyaca göre seçmek | Kontrat, öneri puanı; Gizem: migration, seed, içerik etiketi; Zilan: arayüz. MVP sonrası önerilir |
-| Sohbet cevabında isteğe bağlı önerilen içerik (ipucu kartı) | Takılan öğrenciye tek kaynak göstermek | Kontrat; Semra: ne zaman; Zilan: kart |
-| İçerik listesi ucu (Keşfet sekmesi) | Tüm kaynaklara konu/format filtresiyle erişim | AGENTS.md kilitli API listesine ek; Gizem: sorgu; Zilan: sayfa |
-
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
