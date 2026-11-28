@@ -1,0 +1,36 @@
+{
+  "student_id": "stu_ece_8a",
+  "name": "Ece",
+  "grade": 8,
+  "learning_profile": {
+    "preferred_formats": ["short_video", "interactive_sim"],
+    "attention_span_min": 6,
+    "strengths": ["gorsel_yorumlama"],
+    "challenges": ["degisken_kontrolu"]
+  },
+  "topic_mastery": {
+    "kati_basinci": {
+      "assisted_score": 85,
+      "independent_score": 80,
+      "status": "mastered",
+      "active_misconceptions": []
+    },
+    "sivi_basinci": {
+      "assisted_score": 70,
+      "independent_score": 70,
+      "status": "mastered",
+      "active_misconceptions": []
+    },
+    "gaz_basinci": {
+      "assisted_score": 0,
+      "independent_score": 0,
+      "status": "foggy",
+      "active_misconceptions": []
+    }
+  },
+  "kiko_state": {
+    "energy_level": 80,
+    "current_zone": "derin_deniz_ussu",
+    "mood": "happy"
+  }
+}

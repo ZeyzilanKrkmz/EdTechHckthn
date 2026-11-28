@@ -1,0 +1,5 @@
+{
+  "status": "ok",
+  "contract_version": "1.0.0",
+  "components": {"api": "ok", "database": "mock", "ai": "mock"}
+}

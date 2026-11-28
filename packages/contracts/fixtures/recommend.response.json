@@ -1,0 +1,29 @@
+{
+  "student_id": "stu_ece_8a",
+  "topic": "sivi_basinci",
+  "recommendations": [
+    {
+      "content": {
+        "content_id": "cnt_sivi_04",
+        "title": "Aynı Yükseklik, Farklı Kap",
+        "source_platform": "Fenigma",
+        "url": "https://example.org/resource",
+        "topic": "sivi_basinci",
+        "target_misconception": "sivi_basinci_kap_sekline_baglidir",
+        "format": "interactive_sim",
+        "duration_min": 4,
+        "difficulty": "medium",
+        "why_template": "Kap şekli yanılgısını deneyle görünür kılar."
+      },
+      "score": 100,
+      "why": "Kap şekli yanılgısını deneyle görünür kılar. Ece'nin tercih ettiği etkileşimli formatta ve 6 dakikalık dikkat süresine uygun.",
+      "matched_signals": [
+        {"signal": "base", "points": 10, "detail": "Konu eşleşmesi"},
+        {"signal": "misconception_match", "points": 45, "detail": "sivi_basinci_kap_sekline_baglidir"},
+        {"signal": "format_preference", "points": 20, "detail": "interactive_sim"},
+        {"signal": "attention_span_fit", "points": 15, "detail": "4 dk <= 6 dk"},
+        {"signal": "difficulty_fit", "points": 10, "detail": "medium"}
+      ]
+    }
+  ]
+}
