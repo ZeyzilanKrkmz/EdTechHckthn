@@ -10,6 +10,8 @@ Signatures here are the integration surface. Changes go through the worklog.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -41,6 +43,16 @@ class SimulationSession:
     transcript: list[ChatMessage] = field(default_factory=list)
 
 
+def transcript_hash(transcript: list[ChatMessage]) -> str:
+    """Stable sha256 of a transcript; the only hash format used for idempotency."""
+    canonical = json.dumps(
+        [m.model_dump(mode="json") for m in transcript],
+        ensure_ascii=False,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 class StudentTwinRepository(Protocol):
     def get(self, student_id: str) -> StudentTwin | None: ...
     def list_all(self) -> list[StudentTwin]: ...
@@ -55,9 +67,18 @@ class LearningEvidenceRepository(Protocol):
     def get_for_session(self, session_id: str) -> LearningEvidence | None: ...
 
     def record_with_twin(
-        self, session_id: str, evidence: LearningEvidence, updated_twin: StudentTwin
-    ) -> None:
-        """Atomically persist evidence AND the updated twin (GIZEM-DB-04)."""
+        self,
+        session_id: str,
+        transcript_hash: str,
+        evidence: LearningEvidence,
+        updated_twin: StudentTwin,
+    ) -> bool:
+        """Atomically persist evidence AND the updated twin (GIZEM-DB-04).
+
+        `transcript_hash` = `transcript_hash(session.transcript)` (sha256 hex).
+        Same (session_id, transcript_hash) again -> no-op, return False.
+        Returns True when a new evidence row was written.
+        """
         ...
 
 

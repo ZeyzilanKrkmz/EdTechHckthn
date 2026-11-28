@@ -119,13 +119,18 @@ class InMemoryStore:
         return self._evidence.get(session_id)
 
     def record_with_twin(
-        self, session_id: str, evidence: LearningEvidence, updated_twin: StudentTwin
-    ) -> None:
+        self,
+        session_id: str,
+        transcript_hash: str,
+        evidence: LearningEvidence,
+        updated_twin: StudentTwin,
+    ) -> bool:
         with self._lock:
             if session_id in self._evidence:
-                return
+                return False
             self._evidence[session_id] = evidence
             self._twins[updated_twin.student_id] = updated_twin.model_copy(deep=True)
+            return True
 
     # SimulationSessionRepository
     def create(self, session: SimulationSession) -> None:

@@ -381,3 +381,15 @@ def test_openapi_and_docs_available(client: TestClient) -> None:
         "/api/demo/reset",
     } <= paths
     assert client.get("/api/docs").status_code == 200
+
+
+def test_transcript_hash_is_stable_and_content_sensitive() -> None:
+    from app.models import ChatMessage, ChatRole
+    from app.orchestration.ports import transcript_hash
+
+    a = [ChatMessage(role=ChatRole.student, text="Derinlik önemli.")]
+    b = [ChatMessage(role=ChatRole.student, text="Derinlik önemli.")]
+    c = [ChatMessage(role=ChatRole.student, text="Derinlik önemli!")]
+    assert transcript_hash(a) == transcript_hash(b)
+    assert transcript_hash(a) != transcript_hash(c)
+    assert len(transcript_hash(a)) == 64

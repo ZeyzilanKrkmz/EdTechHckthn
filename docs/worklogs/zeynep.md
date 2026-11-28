@@ -124,3 +124,21 @@ ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olar
 - `apply_evidence` (`app/orchestration/services.py`): çözülen yanılgı → `energy_level +18` (Ece 62 → 80), çözülmeyen deneme → `+5` (çaba ödülü), üst sınır 100. Assisted/independent fark etmez; enerji mastery değil motivasyon sinyalidir. Kontrat değişmedi.
 - Test: demo sonrası twin `student_twin.after_demo.json` ile birebir eşit; çözülmeyen denemede enerji 67, mood `concerned`, bağımsız skor 35 kalır. `pytest` → **84 passed**.
 - **Zilan:** `kiko_state.energy_level` artışı "ödül" animasyonu için kullanılabilir (önceki ve sonraki twin farkı).
+
+## Entegrasyon hazırlığı (2026-11-28)
+
+### Gizem'in CROSS_TEAM_REQUEST'lerine cevap
+1. **DB bağımlılıkları:** Tek dosya `services/api/requirements.txt`. BE-04'te `app/db/requirements.txt` içeriğini oraya ben taşırım; sen kendi dosyanda tutmaya devam et, merge sonrası silinir. `.gitignore` kökte, sahibi Zeynep (hazır).
+2. **`feat/zeynep-backend` → `dev`:** PR #1 açık (BE-01..03). Merge edildiğinde haber verilecek; `dev`'i branch'ine merge et.
+3. **Embedding:** MVP'de **embedding yok**. Recommender kural tabanlı; similarity yalnız tie-breaker ve opsiyonel. `CREATE EXTENSION vector` kalsın (teknoloji kararı), embedding kolonu eklenmesin. Gerekirse sonra ayrı migration.
+
+### Port değişikliği (Gizem için önemli)
+`LearningEvidenceRepository.record_with_twin(session_id, transcript_hash, evidence, updated_twin) -> bool`
+- `transcript_hash` backend'de `app.orchestration.ports.transcript_hash(transcript)` ile hesaplanır (sha256 hex, 64 karakter, kanonik JSON). Tablodaki `transcript_hash` kolonu bu değeri alır.
+- Aynı `(session_id, transcript_hash)` → no-op, `False` döner; yeni kayıt → `True`.
+
+### Docker
+- Kök `docker-compose.yml`: `api` (varsayılan), `postgres` (`--profile db`, Gizem'in `infra/postgres` tanımından), `ollama` (`--profile ai`, Semra finalize edecek). `web` Zilan'ın uygulaması gelince eklenecek.
+- `services/api/Dockerfile` (python:3.12-slim, root olmayan kullanıcı, healthcheck), `.dockerignore`, `.env.example`.
+- Doğrulama: `docker compose config` ✅ (3 servis). **`docker compose up --build` çalıştırılamadı: Docker Desktop bu makinede kapalıydı.** Build doğrulaması bekliyor.
+- `pytest` → **85 passed**.

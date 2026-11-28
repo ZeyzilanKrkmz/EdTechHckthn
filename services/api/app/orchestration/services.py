@@ -52,6 +52,7 @@ from app.orchestration.ports import (
     SimulationSession,
     SimulationSessionRepository,
     StudentTwinRepository,
+    transcript_hash,
 )
 
 MASTERY_THRESHOLD = 70
@@ -171,7 +172,9 @@ class KikoBackend:
 
         twin = self.get_twin(req.student_id)
         updated = apply_evidence(twin, evidence)
-        self.p.evidence.record_with_twin(session.session_id, evidence, updated)
+        self.p.evidence.record_with_twin(
+            session.session_id, transcript_hash(session.transcript), evidence, updated
+        )
 
         session.state = SimulationState.completed
         self.p.sessions.save(session)
