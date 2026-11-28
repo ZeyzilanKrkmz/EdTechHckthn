@@ -18,7 +18,7 @@ from app.db import tables
 from app.models import ContentTwin, StudentTwin
 
 SEED_DIR = Path(__file__).resolve().parents[4] / "data" / "seeds"
-_METADATA = ("url_verified_on", "duration_verified", "needs_human_review")
+_METADATA = ("url_verified_on", "needs_human_review")
 
 
 def _read(name: str, seed_dir: Path) -> list[dict]:
@@ -84,7 +84,7 @@ def student_columns(twin: StudentTwin) -> dict:
     data = twin.model_dump(mode="json")
     return {
         "student_id": data["student_id"], "name": data["name"], "grade": data["grade"],
-        **data["learning_profile"], **data["kiko_state"],
+        **data["kiko_state"],
     }
 
 

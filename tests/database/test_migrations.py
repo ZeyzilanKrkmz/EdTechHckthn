@@ -31,6 +31,44 @@ def test_upgrade_downgrade_upgrade(engine, alembic_config):
     assert _state(engine) == (TABLES, 1)
 
 
+def _columns(engine, table):
+    with engine.connect() as conn:
+        return {column["name"] for column in inspect(conn).get_columns(table)}
+
+
+def test_0002_keeps_existing_rows_in_both_directions(engine, alembic_config):
+    command.downgrade(alembic_config, "base")
+    command.upgrade(alembic_config, "0001")
+    with engine.begin() as conn:
+        conn.execute(text(
+            "INSERT INTO student_twins (student_id, name, grade, attention_span_min,"
+            " energy_level, current_zone, mood)"
+            " VALUES ('stu_x', 'X', 8, 6, 50, 'derin_deniz_ussu', 'curious')"
+        ))
+        conn.execute(text(
+            "INSERT INTO content_twins (content_id, title, source_platform, url, topic,"
+            " format, duration_min, difficulty, why_template)"
+            " VALUES ('cnt_x', 'X', 'X', 'https://example.org', 'sivi_basinci',"
+            " 'quiz', 4, 'easy', 'X')"
+        ))
+    names = text("SELECT student_id FROM student_twins UNION ALL SELECT content_id FROM content_twins")
+
+    command.upgrade(alembic_config, "head")
+    assert "attention_span_min" not in _columns(engine, "student_twins")
+    assert "duration_min" not in _columns(engine, "content_twins")
+    with engine.connect() as conn:
+        assert sorted(conn.scalars(names)) == ["cnt_x", "stu_x"]
+
+    command.downgrade(alembic_config, "0001")
+    assert {"attention_span_min", "preferred_formats"} <= _columns(engine, "student_twins")
+    assert {"duration_min", "duration_verified"} <= _columns(engine, "content_twins")
+    with engine.connect() as conn:
+        assert sorted(conn.scalars(names)) == ["cnt_x", "stu_x"]
+
+    command.downgrade(alembic_config, "base")  # diğer testlere veri kalmasın
+    command.upgrade(alembic_config, "head")
+
+
 def test_models_match_migration(engine, alembic_config):
     command.upgrade(alembic_config, "head")
     command.check(alembic_config)  # fark varsa hata fırlatır

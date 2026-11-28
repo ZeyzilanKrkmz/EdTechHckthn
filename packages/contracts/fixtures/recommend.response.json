@@ -11,12 +11,11 @@
         "topic": "sivi_basinci",
         "target_misconception": "sivi_basinci_kap_sekline_baglidir",
         "format": "interactive_sim",
-        "duration_min": 4,
         "difficulty": "medium",
         "why_template": "Kap şekli yanılgısını deneyle görünür kılar."
       },
       "score": 100,
-      "why": "Kap şekli yanılgısını deneyle görünür kılar. İçerik tercih edilen formatta (etkileşimli simülasyon), 4 dk ile dikkat süresine (6 dk) uygun.",
+      "why": "Kap şekli yanılgısını deneyle görünür kılar. İçerik şu an takıldığın yanılgıyı hedefliyor, seviyene uygun (orta), deneyerek görmeni sağlıyor.",
       "matched_signals": [
         {
           "signal": "base",
@@ -25,23 +24,18 @@
         },
         {
           "signal": "misconception_match",
-          "points": 45,
+          "points": 50,
           "detail": "sivi_basinci_kap_sekline_baglidir"
         },
         {
-          "signal": "format_preference",
-          "points": 20,
-          "detail": "interactive_sim"
-        },
-        {
-          "signal": "attention_span_fit",
-          "points": 15,
-          "detail": "4 dk <= 6 dk"
-        },
-        {
           "signal": "difficulty_fit",
-          "points": 10,
+          "points": 25,
           "detail": "medium"
+        },
+        {
+          "signal": "active_format",
+          "points": 15,
+          "detail": "interactive_sim"
         }
       ]
     }

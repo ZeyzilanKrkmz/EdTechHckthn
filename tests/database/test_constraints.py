@@ -11,8 +11,8 @@ from app.db.tables import (
 )
 
 STUDENT = dict(
-    student_id="stu_ece_8a", name="Ece", grade=8, preferred_formats=["short_video"],
-    attention_span_min=6, energy_level=62, current_zone="derin_deniz_ussu", mood="curious",
+    student_id="stu_ece_8a", name="Ece", grade=8,
+    energy_level=62, current_zone="derin_deniz_ussu", mood="curious",
 )
 OTHER_STUDENT = {**STUDENT, "student_id": "stu_diger", "name": "Deniz"}
 MASTERY = dict(
@@ -23,7 +23,7 @@ CONTENT = dict(
     content_id="cnt_sivi_04", title="Aynı Yükseklik, Farklı Kap", source_platform="Fenigma",
     url="https://example.org/resource", topic="sivi_basinci",
     target_misconception="sivi_basinci_kap_sekline_baglidir", format="interactive_sim",
-    duration_min=4, difficulty="medium", why_template="Yanılgıyı deneyle görünür kılar.",
+    difficulty="medium", why_template="Yanılgıyı deneyle görünür kılar.",
 )
 SESSION = dict(
     session_id="ses_1", student_id="stu_ece_8a", topic="sivi_basinci",
@@ -61,8 +61,8 @@ def test_valid_rows_are_accepted_with_defaults(seeded):
         "misconception_present", [],
     )
     assert seeded.execute(
-        select(ContentTwin.duration_verified, ContentTwin.needs_human_review)
-    ).one() == (False, True)
+        select(ContentTwin.needs_human_review)
+    ).one() == (True,)
 
 
 @pytest.mark.parametrize(
@@ -71,17 +71,14 @@ def test_valid_rows_are_accepted_with_defaults(seeded):
         (StudentTwin, STUDENT, {"name": "   "}, "ck_student_twins_name_not_blank"),
         (StudentTwin, STUDENT, {"grade": 13}, "ck_student_twins_grade_range"),
         (StudentTwin, STUDENT, {"energy_level": 101}, "ck_student_twins_energy_level_range"),
-        (StudentTwin, STUDENT, {"attention_span_min": 0}, "ck_student_twins_attention_span_min_positive"),
         (StudentTwin, STUDENT, {"mood": "angry"}, "ck_student_twins_mood_allowed"),
         (StudentTwin, STUDENT, {"current_zone": "x"}, "ck_student_twins_current_zone_allowed"),
-        (StudentTwin, STUDENT, {"preferred_formats": ["podcast"]}, "ck_student_twins_preferred_formats_allowed"),
         (TopicMastery, MASTERY, {"assisted_score": -1}, "ck_topic_mastery_assisted_score_range"),
         (TopicMastery, MASTERY, {"independent_score": 101}, "ck_topic_mastery_independent_score_range"),
         (TopicMastery, MASTERY, {"status": "done"}, "ck_topic_mastery_status_allowed"),
         (TopicMastery, MASTERY, {"topic": "isik"}, "ck_topic_mastery_topic_allowed"),
         (TopicMastery, MASTERY, {"student_id": "stu_yok"}, "fk_topic_mastery_student_id_student_twins"),
         (ContentTwin, CONTENT, {"url": "ftp://x"}, "ck_content_twins_url_http"),
-        (ContentTwin, CONTENT, {"duration_min": 0}, "ck_content_twins_duration_min_positive"),
         (ContentTwin, CONTENT, {"format": "podcast"}, "ck_content_twins_format_allowed"),
         (ContentTwin, CONTENT, {"difficulty": "extreme"}, "ck_content_twins_difficulty_allowed"),
         (SimulationSession, SESSION, {"session_id": "ses_2", "state": "paused"}, "ck_simulation_sessions_state_allowed"),

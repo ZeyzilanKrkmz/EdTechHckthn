@@ -83,6 +83,54 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 - Eski veriyle yazım artık `StaleTwinError` (port tanımı); backend yeniden dener. DB-04 bölümündeki `conflict` notu bunun yerini aldı.
 - `app/db/requirements.txt` silindi; paketler `services/api/requirements.txt`'de.
 
+## İçerik seçimi ve öneri (2026-11-28)
+
+- Seçim ölçütü, onay akışı ve algoritma iyileştirme önerisi: `data/seeds/README.md`.
+- `app/db/check_links.py` eklendi; DB testleri 92 passed, 2 skipped.
+
+### CROSS_TEAM_REQUEST
+
+- Zeynep: öneri motorunda onaylı içerik filtresi, tür çeşitliliği ve görülen içerik takibi için `data/seeds/README.md` tablosunu birlikte değerlendirelim.
+
+## DB-03 gerçek kaynaklar (2026-11-28)
+
+- Seed'deki 24 içerik gerçek kaynaklarla değiştirildi; Gizem'in onayıyla `url_verified_on=2026-11-28`, `needs_human_review=false`. Bağlantı kontrolü 24/24 `ok`.
+- Süreler ölçülmedi, `duration_verified=false`.
+- Test: DB 109 passed, 2 skipped; API 95 passed.
+
+### CROSS_TEAM_REQUEST
+
+- Zeynep: `duration_verified=false` iken `duration_min` kullanıcıya kesin süre gibi gösterilmesin ve öneri puanında nasıl ele alınacağı konuşulsun (alan kontratta zorunlu).
+- Zeynep: `content_twin.example.json` başlık ve adresi artık seed'den farklı (örnek veri).
+
+## ARCHITECTURE_CHANGE_REQUEST — içerik süresinin kaldırılması (2026-11-28)
+
+- Gerekçe: `duration_min` ölçülmüyor; yer tutucu değer öğrenciye ve öneri motoruna gerçek süre gibi görünüyor.
+- İstenen (Zeynep): `ContentTwin.duration_min`; `SignalType.attention_span_fit` ve `duration_penalty`; `recommender.py`'deki süre puanı, süreye göre sıralama ve ilk öneri kuralı; fixture'lar, üretilen TS/OpenAPI ve testler.
+- Etki: "Ece için ilk öneri ≤ 6 dk" kabul kriteri düşer; Zilan'ın arayüzü süre gösteriyorsa güncellenmeli.
+- Gizem (Zeynep'in değişikliğiyle birlikte): `0002` migration ile `duration_min` ve `duration_verified` sütunları, seed ve testler.
+- Kendi alanımda yapılan: süre çekme aracı kaldırıldı.
+
+## #6 sonrası durum (2026-11-28)
+
+- `origin/dev` (#6) alındıktan sonra: DB testleri geçiyor; API testlerinden `test_api_matches_contract_fixture` kalıyor.
+- Neden: `cnt_sivi_04` gerçek kayıtla değişti; `recommend.response.json` eski örnek değerleri bekliyor. Yukarıdaki "API 95 passed" bu birleşmeden önceydi.
+- Zeynep: örnek dosyaların güncellenmesi bekleniyor; PR o zamana kadar taslak.
+
+## Kontrat v2 veritabanı uyarlaması (2026-11-28)
+
+- `feat/zeynep-backend` (#8, e270f28) bu dala yerelde merge edildi; #8 ve bu değişiklik `dev`'e birlikte girmeli.
+- Migration `0002`: `student_twins` profil sütunları ile `content_twins.duration_min` ve `duration_verified` kaldırıldı. Seed, `tables.py`, `seed.py`, `postgres.py`, testler ve `data/seeds/README.md` uyarlandı.
+- Upgrade bu sütunların verisini siler; downgrade sütunları yer tutucu değerlerle geri açar. Satırlar iki yönde de korunuyor (testli).
+- Test: DB 90 passed, 2 skipped; API 97 passed; `alembic check` fark bulmadı. Lint/type-check çalıştırılmadı (yapılandırma yok).
+- Ece akışı, 0001 verisi olan PostgreSQL yükseltilerek denendi: 35 → 70, reset 35. API container'ı bu makinede DNS yüzünden derlenemediği için API doğrudan çalıştırıldı.
+- Yukarıdaki süre kaldırma isteği ve `cnt_sivi_04` testi bu değişiklikle kapanıyor.
+
+### CROSS_TEAM_REQUEST
+
+- Zeynep / Semra: sahte değerlendirici yalnız anahtar kelimeye bakıyor; "Derinlik hiç önemli değil" + "Yoğunluk da önemsiz" cevapları 35 → 70 ve `mastered` veriyor.
+- Zeynep: geçiş kodu (`LearningProfile`, eski anahtarları atan doğrulayıcı) artık kaldırılabilir.
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
@@ -93,10 +141,10 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 | Task | İçerik | PR | Durum |
 |---|---|---|---|
 | GIZEM-DB-01 | Şema ve migration | PR 1 | merge edildi (#2) |
-| GIZEM-DB-02 | Repository katmanı | PR 2 | incelemede |
-| GIZEM-DB-03 | Seed verileri | PR 3 | incelemede |
-| GIZEM-DB-04 | Evidence transaction ve concurrency | PR 4 | incelemede |
-| GIZEM-DB-05 | Demo reset ve veri doğrulama | PR 5 | incelemede |
+| GIZEM-DB-02 | Repository katmanı | PR 2 | merge edildi (#5) |
+| GIZEM-DB-03 | Seed verileri | PR 3 | merge edildi (#5) |
+| GIZEM-DB-04 | Evidence transaction ve concurrency | PR 4 | merge edildi (#5) |
+| GIZEM-DB-05 | Demo reset ve veri doğrulama | PR 5 | merge edildi (#5) |
 
 ## Test sonuçları
 
