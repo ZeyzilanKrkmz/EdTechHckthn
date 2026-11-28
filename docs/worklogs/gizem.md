@@ -27,6 +27,19 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 - Zeynep: `feat/zeynep-backend` `dev`'e ne zaman merge edilecek?
 - Semra / Zeynep: pgvector için embedding modeli ve boyutu ne olacak?
 
+## GIZEM-DB-02 — Repository katmanı (2026-11-28)
+
+- `app/repositories/`: `postgres_repositories()` ve `memory_repositories()`; ikisi de `ports.py` arayüzlerini uygular.
+- DB erişilemezse health `unavailable`, diğer çağrılar `db_unavailable`; bütünlük ihlali `conflict`. Hata ve loglara satır içeriği taşınmaz.
+- `save()` kayıtlı transcript'i ezen eski kopyayı `conflict` ile reddeder.
+- Test: `python -m pytest -c tests/database/pytest.ini tests/database` → 45 passed (repository testleri iki uygulamada, backend demo akışı dahil). API testleri → 85 passed. Lint/type-check çalıştırılmadı.
+- Sınır: `record_with_twin` önceden hesaplanmış twin'i yazar (DB-04). `DemoResetService` DB-05'te. Health yalnız bağlantıyı yoklar, migration sürümünü değil.
+
+### CROSS_TEAM_REQUEST
+
+- Zeynep: `dependencies.py` içinde `InMemoryStore` veri portları yerine bu repository'ler bağlanabilir (reset DB-05'e kadar yok).
+- Zeynep: `record_with_twin` hesaplanmış twin aldığı için aynı öğrencinin iki oturumu aynı anda değerlendirilirse bir skor artışı kaybolabilir. DB-04 için port'un delta uygulayacak şekilde veya sürüm kontrolüyle değişmesini konuşalım.
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
@@ -36,8 +49,8 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 
 | Task | İçerik | PR | Durum |
 |---|---|---|---|
-| GIZEM-DB-01 | Şema ve migration | PR 1 | incelemede |
-| GIZEM-DB-02 | Repository katmanı | PR 2 | bekliyor |
+| GIZEM-DB-01 | Şema ve migration | PR 1 | incelemede (#2) |
+| GIZEM-DB-02 | Repository katmanı | PR 2 | tamamlandı, PR bekliyor |
 | GIZEM-DB-03 | Seed verileri | PR 3 | bekliyor |
 | GIZEM-DB-04 | Evidence transaction ve concurrency | PR 4 | bekliyor |
 | GIZEM-DB-05 | Demo reset ve veri doğrulama | PR 5 | bekliyor |
