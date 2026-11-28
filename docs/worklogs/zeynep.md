@@ -119,3 +119,8 @@ ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olar
 ### Entegrasyon notları
 - **Gizem:** pgvector benzerlik skoru gelirse `similarity: dict[content_id, float]` olarak verilir; yalnız tie-breaker. ContentTwin seed'lerinde `duration_min`, `format`, `difficulty`, `target_misconception` doğru doldurulmalı; skor tamamen bunlara dayanıyor.
 - **Zilan:** "Neden bu içerik?" için `why`; sinyal rozetleri için `matched_signals[].signal/points/detail`.
+
+## Ek — Kiko enerji ödülü (2026-11-28)
+- `apply_evidence` (`app/orchestration/services.py`): çözülen yanılgı → `energy_level +18` (Ece 62 → 80), çözülmeyen deneme → `+5` (çaba ödülü), üst sınır 100. Assisted/independent fark etmez; enerji mastery değil motivasyon sinyalidir. Kontrat değişmedi.
+- Test: demo sonrası twin `student_twin.after_demo.json` ile birebir eşit; çözülmeyen denemede enerji 67, mood `concerned`, bağımsız skor 35 kalır. `pytest` → **84 passed**.
+- **Zilan:** `kiko_state.energy_level` artışı "ödül" animasyonu için kullanılabilir (önceki ve sonraki twin farkı).

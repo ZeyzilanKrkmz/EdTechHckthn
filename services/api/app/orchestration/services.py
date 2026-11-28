@@ -55,6 +55,8 @@ from app.orchestration.ports import (
 )
 
 MASTERY_THRESHOLD = 70
+ENERGY_REWARD_RESOLVED = 18  # Ece demo: 62 -> 80
+ENERGY_REWARD_ATTEMPT = 5
 
 # Scenario registry: scenario_id -> topic. Extend when new scenarios ship.
 SCENARIOS: dict[str, Topic] = {"derin_deniz_baraj_01": Topic.sivi_basinci}
@@ -260,5 +262,8 @@ def apply_evidence(twin: StudentTwin, ev: LearningEvidence) -> StudentTwin:
             else MasteryStatus.in_progress
         )
 
+    # Kiko energy is a motivation/reward signal, not mastery: effort is rewarded too.
+    reward = ENERGY_REWARD_RESOLVED if ev.misconception_resolved else ENERGY_REWARD_ATTEMPT
+    updated.kiko_state.energy_level = min(100, updated.kiko_state.energy_level + reward)
     updated.kiko_state.mood = KikoMood.happy if ev.misconception_resolved else KikoMood.concerned
     return updated

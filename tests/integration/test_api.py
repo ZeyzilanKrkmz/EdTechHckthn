@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import logging
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,6 +21,7 @@ from app.models import (
     TeacherDashboardResponse,
 )
 
+FIXTURES = Path(__file__).resolve().parents[2] / "packages" / "contracts" / "fixtures"
 ECE = "stu_ece_8a"
 SCENARIO = "derin_deniz_baraj_01"
 
@@ -201,6 +204,25 @@ def test_evaluate_success_updates_twin(client: TestClient) -> None:
     assert sivi.independent_score == 70
     assert sivi.active_misconceptions == []
     assert sivi.status.value == "mastered"
+
+
+def test_evaluate_twin_matches_after_demo_fixture(client: TestClient) -> None:
+    sid = run_successful_dialogue(client)
+    r = client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    fixture = json.loads((FIXTURES / "student_twin.after_demo.json").read_text(encoding="utf-8"))
+    assert r.json()["twin"] == fixture
+    assert r.json()["twin"]["kiko_state"]["energy_level"] == 80
+
+
+def test_unresolved_attempt_gives_small_energy_reward(client: TestClient) -> None:
+    sid = chat(client, "Geniş kap daha çok bastırır.", performance_type="independent").json()[
+        "session_id"
+    ]
+    r = client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    twin = r.json()["twin"]
+    assert twin["kiko_state"]["energy_level"] == 67
+    assert twin["kiko_state"]["mood"] == "concerned"
+    assert twin["topic_mastery"]["sivi_basinci"]["independent_score"] == 35
 
 
 def test_evaluate_is_idempotent(client: TestClient) -> None:
