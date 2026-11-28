@@ -85,3 +85,18 @@ test("Baros initial state is derived from the mock twin", async ({ page }) => {
   await expect(page.getByTestId("fog-derin_deniz_ussu")).toHaveCount(1);
   await expect(page.getByTestId("zone-zirve_kampi")).toHaveAttribute("data-status", "locked_foggy");
 });
+
+for (const mood of ["curious", "thinking", "happy", "concerned"]) {
+  test.describe(`Kiko mood ${mood}`, () => {
+    test.use({ serviceWorkers: "block" });
+
+    test(`mood comes from the API contract: ${mood}`, async ({ page }) => {
+      const { eceTwin } = await import("../src/mocks/data");
+      await page.route("**/api/twin/**", (r) =>
+        r.fulfill({ json: { ...eceTwin, kiko_state: { ...eceTwin.kiko_state, mood } } }),
+      );
+      await page.goto("/");
+      await expect(page.getByTestId("kiko-mascot")).toHaveAttribute("data-mood", mood);
+    });
+  });
+}

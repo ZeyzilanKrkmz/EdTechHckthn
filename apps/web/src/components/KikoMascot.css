@@ -1,0 +1,70 @@
+.kiko {
+  margin: 0;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kiko__svg {
+  width: clamp(96px, 28vw, 160px);
+  height: auto;
+  overflow: visible;
+  /* never intercept taps meant for the task UI */
+  pointer-events: none;
+}
+
+.kiko__mood {
+  font-weight: 700;
+  font-size: var(--text-sm);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+
+/* transform/opacity only: compositor friendly on mobile */
+.kiko__body {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.kiko[data-mood="curious"] .kiko__body {
+  animation: kiko-tilt 3s var(--ease-out) infinite;
+}
+
+.kiko[data-mood="thinking"] .kiko__dots {
+  animation: kiko-pulse 1.6s ease-in-out infinite;
+}
+
+.kiko[data-mood="happy"] .kiko__body {
+  animation: kiko-bounce 1.2s var(--ease-out) infinite;
+}
+
+.kiko[data-mood="concerned"] .kiko__body {
+  animation: kiko-shake 2.4s ease-in-out infinite;
+}
+
+.kiko__antenna {
+  animation: kiko-pulse 2s ease-in-out infinite;
+}
+
+@keyframes kiko-tilt {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-5deg); }
+}
+
+@keyframes kiko-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes kiko-shake {
+  0%, 100% { transform: translateX(0); }
+  45%, 55% { transform: translateX(-2px); }
+  50% { transform: translateX(2px); }
+}
+
+@keyframes kiko-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}

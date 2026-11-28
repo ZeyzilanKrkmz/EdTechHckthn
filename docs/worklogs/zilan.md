@@ -45,3 +45,21 @@ Status: done (pending PR)
 - `npm run build`, `npm run lint`: pass
 - `npm run test:e2e`: 11 passed (incl. axe, fog lifted on mastered response)
 - Visual check at 360 and 1440 px via screenshot
+
+## ZILAN-GAM-03 - Kiko mascot and mood states
+
+Status: done (pending PR)
+
+### Assumptions
+- Mascot is original inline SVG + CSS (no external asset, no license risk). Mood values come only from `StudentTwin.kiko_state.mood`.
+- Animations use transform/opacity only (compositor friendly) and `pointer-events: none` on the SVG so it never blocks task taps. Global reduced-motion rule stops them.
+
+### Delivered
+- `components/KikoMascot.tsx` + css, `features/kiko/moods.ts` (labels)
+- Four moods: curious (raised brow, tilt), thinking (looking up, pulsing dots), happy (arc eyes, bounce), concerned (worried brows, sweat drop, small shake)
+- Every mood has a text label and an accessible name (not expressed by face alone)
+
+### Verification
+- `npm test`: 10 passed; `npm run build`, `npm run lint`: pass
+- `npm run test:e2e`: 15 passed (mood read from API response for all four moods, axe, no console errors)
+- Visual contact sheet of four moods reviewed; concerned brows fixed after it looked angry

@@ -1,3 +1,4 @@
+import { KikoMascot } from "../KikoMascot";
 import { BarosMap } from "./BarosMap";
 import { useTwin } from "../../features/twin/useTwin";
 
@@ -21,10 +22,13 @@ export function StudentView() {
 
   return (
     <div className="stack">
-      <section className="card" aria-labelledby="student-title">
-        <h2 id="student-title">Merhaba {data.name}!</h2>
-        <p>Bağımsız skor: {topic.independent_score}</p>
-        <p>Yardımlı skor: {topic.assisted_score}</p>
+      <section className="card student-hero" aria-labelledby="student-title">
+        <KikoMascot mood={data.kiko_state.mood} />
+        <div>
+          <h2 id="student-title">Merhaba {data.name}!</h2>
+          <p>Bağımsız skor: {topic.independent_score}</p>
+          <p>Yardımlı skor: {topic.assisted_score}</p>
+        </div>
       </section>
       <BarosMap twin={data} />
     </div>
