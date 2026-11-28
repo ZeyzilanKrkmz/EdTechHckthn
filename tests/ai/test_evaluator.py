@@ -27,7 +27,12 @@ DEPTH = "Derinlik aynı olduğu için basınç aynı."
 DENSITY = "Tuzlu su daha yoğun, o yüzden basınç daha fazla."
 KIKO = "Aynı derinlikte tuzlu su kullanırsak ne olur?"
 STRICT = AISettings.from_env(
-    {"STRICT_AI": "true", "LLM_MODEL": "test", "LLM_BASE_URL": "http://localhost"}
+    {
+        "STRICT_AI": "true",
+        "LLM_MODEL": "test",
+        "LLM_BASE_URL": "http://localhost",
+        "EVALUATOR_LLM": "true",
+    }
 )
 MOCK = AISettings.from_env({"MOCK_MODE": "true"})
 
@@ -159,7 +164,7 @@ def test_demo_fallback_discards_invalid_payload() -> None:
         session()
     )
     assert result.fallback_used
-    assert result.evidence.student_quote == DENSITY
+    assert result.evidence.student_quote == DEPTH  # AI-06 Ş6: yanılgıyı düzelten cümle
     assert result.evidence.confidence_delta == 35
 
 
@@ -307,5 +312,5 @@ def test_mock_chat_and_evaluator_complete_ece_demo() -> None:
         SimulationEvaluateRequest(student_id="stu_ece_8a", session_id=session_id)
     )
     assert result.twin.topic_mastery[Topic.sivi_basinci].independent_score == 70
-    assert result.evidence.student_quote == DENSITY
+    assert result.evidence.student_quote == DEPTH  # AI-06 Ş6: yanılgıyı düzelten cümle
     assert result.fallback_used

@@ -16,6 +16,12 @@ Env değişkenleri:
     LLM_FALLBACK_MODEL     bulut yedeği model adı
     LLM_FALLBACK_API_KEY   bulut yedeği anahtarı (yalnız .env'de; asla commit edilmez)
     LLM_FALLBACK_EXTRA_BODY  opsiyonel JSON nesnesi
+    EVALUATOR_LLM          true → kanıt önerisi için LLM evaluator çağrılır (varsayılan: false;
+                           K-014: demoda kanıt ve gerekçe kural tabanlı, LLM yalnız Kiko sohbetinde)
+    EVIDENCE_HINT_DOWNGRADE  true → ipucuyla çözülen bağımsız oturum `assisted` kanıt olur (K-013).
+                           Varsayılan false: backend tür düşürmeye izin verene kadar geçiş bayrağı;
+                           kapalıyken tür korunur, öğretmen incelemesi istenir, gerekçede
+                           ipucu yazar.
 """
 
 from __future__ import annotations
@@ -55,6 +61,8 @@ class AISettings:
     timeout_s: float
     primary: LLMEndpoint | None
     cloud_fallback: LLMEndpoint | None
+    evaluator_llm: bool = False
+    evidence_hint_downgrade: bool = False
 
     @property
     def deterministic_fallback_allowed(self) -> bool:
@@ -84,6 +92,8 @@ class AISettings:
             timeout_s=timeout_s,
             primary=primary,
             cloud_fallback=cloud,
+            evaluator_llm=_bool(e, "EVALUATOR_LLM", default=False),
+            evidence_hint_downgrade=_bool(e, "EVIDENCE_HINT_DOWNGRADE", default=False),
         )
 
 

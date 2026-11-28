@@ -61,6 +61,7 @@ def test_unreachable_ollama_recovers_through_teacher_dashboard() -> None:
                 "LLM_BASE_URL": f"http://127.0.0.1:{reserved.getsockname()[1]}/v1",
                 "LLM_MODEL": "test",
                 "DEMO_FALLBACK": "true",
+                "EVALUATOR_LLM": "true",
             }
         )
         backend = backend_with(settings)
@@ -92,6 +93,7 @@ def test_timeout_then_invalid_json_are_distinct_and_private_on_both_services(
         {
             "LLM_BASE_URL": "http://primary.test/v1",
             "LLM_MODEL": "test",
+            "EVALUATOR_LLM": "true",
             "LLM_FALLBACK_ENABLED": "true",
             "LLM_FALLBACK_BASE_URL": "https://backup.test/v1",
             "LLM_FALLBACK_MODEL": "test",
@@ -102,7 +104,7 @@ def test_timeout_then_invalid_json_are_distinct_and_private_on_both_services(
     sid = chat_to_review(backend)
     result = backend.evaluate(SimulationEvaluateRequest(student_id=ECE, session_id=sid))
     assert result.fallback_used
-    assert result.evidence.student_quote == DENSITY
+    assert result.evidence.student_quote == DEPTH  # AI-06 Ş6: yanılgıyı düzelten cümle
     assert (
         faults.calls
         == ["http://primary.test/v1/chat/completions", "https://backup.test/v1/chat/completions"]
@@ -129,7 +131,12 @@ def test_strict_evaluate_failure_allows_retry_and_mock_never_calls_transport() -
     req = SimulationEvaluateRequest(student_id=ECE, session_id=sid)
     assert faults.calls == []
     strict = AISettings.from_env(
-        {"STRICT_AI": "true", "LLM_BASE_URL": "https://backup.test/v1", "LLM_MODEL": "test"}
+        {
+            "STRICT_AI": "true",
+            "LLM_BASE_URL": "https://backup.test/v1",
+            "LLM_MODEL": "test",
+            "EVALUATOR_LLM": "true",
+        }
     )
     strict_backend = KikoBackend(
         replace(

@@ -94,6 +94,12 @@ _CONTRAST_TO_MISCONCEPTION = _rx(
 _SALT = _rx(r"\btuzlu\b")
 _WRONG_LIQUID_HEAVIER = _rx(r"\b(tatli|zeytinyag\w*)\b[^.]*\bdaha\s+(agir|yogun|fazla)")
 _DENSITY_LAW = _rx(r"\byogunluk\w*\s+arttikca\b.*\bartar")
+# Derinliği küçümseyen/reddeden: "derinlik önemsiz", "derinlik farketmez", "derinlik az olsa da"
+# (AI-06 denetimi: kuralın tamamı kabul edilirken derinliğin ne dendiğine bakılmalı).
+_DEPTH_DISMISSED = _rx(
+    r"\b(derin|yukseklig|yukseklik)\w*\s+(\w+\s+)?"
+    r"(onemsiz\w*|farketmez|fark\s+etmez|etkilemez|olsa\s+(da|de|bile))"
+)
 
 
 def _clear_statement(t: str) -> bool:
@@ -130,10 +136,31 @@ def explains_density(text: str) -> bool:
         return False
     if _WRONG_LIQUID_HEAVIER.search(t):
         return False  # "Tatlı su daha ağır…", "Zeytinyağı daha yoğun…"
-    if _DENSITY_MATTERS.search(t) or _DENSITY_LAW.search(t):
-        return True  # genel kural: "yoğunluk önemlidir", "yoğunluk arttıkça basınç artar"
+    if _DENSITY_LAW.search(t):
+        return True  # genel kural yönüyle: "yoğunluk arttıkça basınç artar"
+    if (
+        _DENSITY_MATTERS.search(t)
+        and _DEPTH.search(t)
+        and not _NEGATED_DEPTH.search(t)
+        and not _DEPTH_DISMISSED.search(t)
+    ):
+        # Kuralın tamamı: "Kap şekli değil, derinlik ve yoğunluk önemlidir." (AGENTS örneği).
+        # Tek başına "yoğunluk önemli" tuzlu su sorusunu cevaplamaz (SEMRA-AI-06 Ş4, S3).
+        return True
     # Somut transfer cevabında özne tuzlu su olmalı.
     return bool(_SALT.search(t) and _DENSITY_CONCEPT.search(t) and _PRESSURE_HIGHER.search(t))
+
+
+_NEGATION = re.compile(r"\b(degil\w*|olmaz|olamaz)\b")
+
+
+def states_misconception(text: str) -> bool:
+    """Öğrenci kap şekli yanılgısını savunuyor mu? (ör. "geniş tankta basınç daha fazla")
+
+    Öğretmene giden gerekçede olgu olarak kullanılır (SEMRA-AI-06 Ş6); durum geçişini etkilemez.
+    """
+    t = fold(text)
+    return bool(_MISCONCEPTION.search(t)) and not _NEGATION.search(t)
 
 
 def next_turn(state: SimulationState, student_message: str) -> Transition:

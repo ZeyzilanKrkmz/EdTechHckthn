@@ -56,6 +56,7 @@ def test_live_ece(request: pytest.FixtureRequest) -> None:
             "LLM_MODEL": "qwen3:8b",
             "LLM_EXTRA_BODY": '{"reasoning_effort":"none"}',
             "LLM_TIMEOUT_S": "20",
+            "EVALUATOR_LLM": "true",
         }
     )
     provider = RecordingProvider(build_providers(settings)[0])

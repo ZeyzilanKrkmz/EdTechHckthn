@@ -685,3 +685,73 @@ Bu üçünün dışındaki her şey ancak 13:00'te bu üçü bitmişse başlamal
 - Canlı koşu: yerel Ollama, `qwen3:8b`, `/v1`, `reasoning_effort:none`, 20 sn timeout, bulut kapalı, seed sabit değil.
 
 **Senaryo kimlikleri:** S1 ideal Ece · S2 ipucuna bağımlı · S3 iki anahtar kelime · S4 doğal ama tanınmayan doğru · S5 8× "Bilmiyorum" · S6 talimat enjeksiyonu · S7 ters yoğunluk · S8 AGENTS.md'nin kanonik alıntısı · S9 yanılgıyı geri almadan anahtar kelime.
+
+## SEMRA-AI-06 — Kanıtın dürüstlüğü (analiz raporu Ş4–Ş6)
+
+**Durum:** done (2026-11-28 gece). Denetim KALDI → 7 bulgu düzeltildi (aşağıda). Kontrat değişmedi; port imzaları aynı.
+
+### Varsayımlar ve kararlar
+- K-013 (Semra): ipucuyla **çözülen** oturumun kanıtı `assisted`. İpucu = `hint_density` ≥1 veya derinlik aşamasında `probe_depth` ≥2. Çözülmeyen oturumun türü değişmez (+0 zaten puanı etkilemez).
+- **Geçiş bayrağı `EVIDENCE_HINT_DOWNGRADE` (varsayılan `false`).** Backend tür düşürmeye izin vermeden `assisted` kanıt `evidence_rejected` alır; yoğunlukta tek bir "Bilmiyorum" bile ipucu sorusunu tetiklediği için bu sıradan oturumları kırardı (denetim YÜKSEK). Bayrak kapalıyken: tür korunur, kanıt yine +35, ama `needs_teacher_review` ve gerekçede "…sonra yanıtladı; bağımsızlığı öğretmen değerlendirmeli". Bayrak açıkken K-013 tam hâli. **Zeynep backend iznini eklediği PR'da `EVIDENCE_HINT_DOWNGRADE=true` açmalı.**
+- K-014 (Semra): LLM evaluator varsayılan **kapalı** (`EVALUATOR_LLM=false`). Kanıt ve gerekçe kurallardan; model beklenmez, `fallback_used=False`. `EVALUATOR_LLM=true` eski davranışı (LLM → doğrulama → yedek) açar. MOCK_MODE davranışı aynı.
+- Tek "doğru" tanımı durum makinesidir. Yoğunluk aşamasında tek başına "yoğunluk önemli" artık geçmez; kuralın tamamı ("Kap şekli değil, derinlik ve yoğunluk önemlidir.", AGENTS örneği) veya yönlü cevap geçer.
+
+### Ne değişti (öğrenci ve öğretmen açısından)
+| Senaryo (ANALİZ-01) | Önce | Şimdi |
+| --- | --- | --- |
+| S1 kendi açıklamasıyla | bağımsız +35, alıntı yoğunluk cümlesi, sabit gerekçe | bağımsız +35, alıntı "Derinlik aynı olduğu için basınç aynı.", gerekçe: "Öğrenci 4 cevap verdi. Yanılgıyı 3. cevabında derinlikle düzeltti, yoğunluk sorusunu 4. cevabında doğru yönde yanıtladı. Derinlikte 1 yönlendirici soru soruldu; ipucu sorusu kullanılmadı. Tek oturumluk kanıttır; öğretmen onayı önerilir." |
+| S2 ipucuna dayanarak | bağımsız +35, `mastered`, `ready_for_gaz_basinci` | bayrak kapalı: bağımsız +35 ama `needs_teacher_review`, gerekçede ipucu yazar · bayrak açık + backend izni: **destekli** +35, bağımsız skor 35'te kalır |
+| S3 "derinlik önemli" + "yoğunluk önemli" | Kiko "değerlendirmeye geçiyoruz", evaluator +0 (çelişki) | Kiko ipucu sorar, değerlendirme +0; ikisi tutarlı |
+| S8 AGENTS kanonik cümlesi | Kiko "değerlendirmeye geçiyoruz", evaluator +0 | +35, tutarlı |
+| S9 yanılgıyı savunduktan sonra "Derinlik önemli." | sabit gerekçe | gerekçede "Önce yanılgıyı 1 kez dile getirdi." |
+
+### Test sonucu
+- `bash .claude/kalite/kontrol.sh tam` → GEÇTİ: `tests/ai` **427 passed, 1 skipped (canlı), 1 xfailed**. Kontrat + entegrasyon **95 passed**.
+- Yeni: `tests/ai/test_evidence_honesty.py` (Ş4 tutarlılık 6 senaryo, Ş5 destekli kanıt ve modelin yükseltememesi, Ş6 alıntı/gerekçe, K-014 bayrak).
+- `test_hinted_session_through_backend_keeps_independent_score` **strict xfail (`raises=DomainError`)**: backend tür düşürmeye izin verene kadar. Aşağıdaki CROSS_TEAM_REQUEST uygulanmış bir kopyada (bayrak açık) test geçti (XPASS) ve diğer 522 test (AI + kontrat + entegrasyon) geçti. Değişiklik gelince xfail işareti kaldırılmalı.
+
+### Denetim (denetçi oturumu) ve düzeltmeler
+- **YÜKSEK, backend izni olmadan sıradan oturum kırılırdı:** geçiş bayrağı `EVIDENCE_HINT_DOWNGRADE` (yukarıda). Test: `test_without_downgrade_flag_hinted_session_stays_backend_compatible` (gerçek backend + varsayılan ayar).
+- **ORTA, 500 karakterden uzun cevaplarla tamamlanan oturum evaluate'te hata veriyordu:** alıntı artık uzun cevabın 500 karakterlik bitişik parçası (mümkünse cümle sonunda). Test: `test_long_answers_still_complete_with_a_contiguous_quote`.
+- **ORTA, derinliği reddeden yoğunluk cümleleri kabul ediliyordu** ("Yoğunluk önemli, derinlik önemsiz." vb.): reddedildi. Test: `test_density_rule_that_dismisses_depth_does_not_finish` (4 cümle).
+- **ORTA, "her oturum" iddiasının istisnası:** `ready_to_evaluate` sonrası yeni mesaj kanıtı incelemeye düşürür (geri çekme koruması); docstring'e yazıldı, davranış testle sabitlendi (`test_message_after_wrap_up_sends_evidence_to_review_by_design`).
+- **DÜŞÜK:** "Önce yanılgıyı N kez" yalnız düzeltmeden önceki cevapları sayıyor (`test_misconception_voiced_after_correction_is_not_called_earlier`); xfail `raises=DomainError`; kural yolunda `evaluate source=rules reason=evaluator_llm_off` logu (öğrenci metni yok).
+- **DÜŞÜK, bırakıldı:** LLM yolu (`EVALUATOR_LLM=true`) alıntının derinlik cümlesi olmasını zorlamıyor; demoda kapalı.
+
+### Değişen dosyalar
+- `services/api/app/ai/{evaluator,config}.py`, `services/api/app/simulation/state_machine.py`
+- `tests/ai/test_evidence_honesty.py` (yeni), `tests/ai/{test_evaluator,test_demo_resilience,test_demo_live}.py`
+
+### Bilinen sınırlar (bu görevde ele alınmadı)
+- Sınıflandırıcı verilen bilgiyi tekrarı kabul ediyor: S2'de derinlik alıntısı "Yükseklikleri aynı." oluyor (gerekçe yine de "destekli" diyor). Bazı doğal doğrular tanınmıyor ("Sıvı basıncı kabın şekline bağlı değildir.").
+- Kiko çıktı denetçisi başka sözcüklerle verilen bazı cevapları kaçırıyor (AI-02..05 denetimi, ORTA).
+- Tur sınırı ve kolaylaşan ipucu basamağı yok (8× "Bilmiyorum" döngüsü).
+
+### CROSS_TEAM_REQUEST → Zeynep (K-013; backend izni + bayrak aynı PR'da)
+`services/api/app/orchestration/services.py::_ground_evidence` içinde:
+```python
+# Evaluator türü yalnız düşürebilir (ipucuyla çözülen bağımsız görev → destekli).
+downgrade = (
+    session.performance_type is PerformanceType.independent
+    and ev.performance_type is PerformanceType.assisted
+)
+if ev.performance_type != session.performance_type and not downgrade:
+    problems.append("performance_type")
+```
+`apply_evidence` zaten `ev.performance_type`'a bakıyor; assisted kanıt destekli skoru artırır, bağımsız skoru ve yanılgı etiketini değiştirmez. **Aynı PR'da** `.env.example`/compose'a `EVIDENCE_HINT_DOWNGRADE=true`. İkisi birlikte gelmezse sorun yok: bayrak kapalıyken AI tarafı backend'in bugünkü kuralıyla uyumlu (tür korunur, öğretmen incelemesi istenir). Kontrat değişmez. Yama sonrası `tests/ai/test_evidence_honesty.py::test_hinted_session_through_backend_keeps_independent_score` XPASS verir; xfail işaretini Semra kaldırır.
+
+### CROSS_TEAM_REQUEST → Zeynep (BE-04, gerçek AI bağlantısı)
+Yukarıdaki "SEMRA-AI-02..05 — Kapanış" entegrasyon notu: `chat=build_chat_service()`, `evaluator=build_evidence_evaluator()`, `.env.example` değerleri. Ek: `EVALUATOR_LLM` yazılmazsa varsayılan `false` (demoda istenen); `EVIDENCE_HINT_DOWNGRADE` yukarıdaki istekle birlikte. Ayrıca `errors.py` `AIError` ailesini çevirmiyor (500 döner).
+
+### CROSS_TEAM_REQUEST → Zilan
+1. Frontend tiplerini `packages/contracts/generated/contracts.ts`'e geçirme (Zeynep'in uyumsuzluk tablosu) — demo için en kritik iş.
+2. K-016: öğrenci ekranında "ustalaştın" yerine "görev tamamlandı" gibi bir ifade; Zirve Kampı öğretmen onayına kadar kapalı kalabilir mi?
+3. Öğretmen kartında `performance_type=assisted` kanıt "Destekli" etiketiyle gösterilsin; `ai_reasoning` artık olgusal (tur, ipucu, cümle sırası).
+4. Maskot görselinin lisansı (K7).
+
+### CROSS_TEAM_REQUEST → Gizem
+- Vakit kalırsa: seed'deki 24 içeriğin tamamı `example.org`; 3–5'i gerçek, doğrulanmış kaynakla değiştirilebilir mi?
+- Embedding sorusu (S-010): MVP'de embedding yok (Zeynep'in kararıyla aynı).
+
+### Ekip
+- Öneri (K-015): kod dondurma 29.11 13:00; merge sırası Semra → Zeynep → Zilan. Demo makinesi kararı 29.11 provasında (her makinenin RAM/işletim sistemi bilgisi lazım).
