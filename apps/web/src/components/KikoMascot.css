@@ -1,0 +1,88 @@
+.kiko {
+  margin: 0;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.kiko__stage {
+  position: relative;
+  width: clamp(96px, 28vw, 160px);
+  aspect-ratio: 1;
+  /* never intercept taps meant for the task UI */
+  pointer-events: none;
+}
+
+/* the source JPEG has a white background: frame it as a round avatar */
+.kiko__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  border: var(--border-w) solid var(--color-line);
+  box-shadow: var(--shadow-press);
+  background: #fff;
+}
+
+.kiko__overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.kiko__mood {
+  font-weight: 700;
+  font-size: var(--text-sm);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-w) solid var(--color-line);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+
+/* transform/opacity only: compositor friendly on mobile */
+.kiko__stage {
+  transform-origin: 50% 100%;
+}
+
+.kiko[data-mood="curious"] .kiko__stage {
+  animation: kiko-tilt 3s var(--ease-out) infinite;
+}
+
+.kiko[data-mood="happy"] .kiko__stage {
+  animation: kiko-bounce 1.2s var(--ease-out) infinite;
+}
+
+.kiko[data-mood="concerned"] .kiko__stage {
+  animation: kiko-shake 2.4s ease-in-out infinite;
+}
+
+.kiko[data-mood="thinking"] .kiko__dots,
+.kiko[data-mood="happy"] .kiko__sparkle {
+  animation: kiko-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes kiko-tilt {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-4deg); }
+}
+
+@keyframes kiko-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes kiko-shake {
+  0%, 100% { transform: translateX(0); }
+  45%, 55% { transform: translateX(-2px); }
+  50% { transform: translateX(2px); }
+}
+
+@keyframes kiko-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
