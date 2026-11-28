@@ -168,3 +168,28 @@ ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olar
 3. **Eşzamanlı evaluate:** `record_with_twin` `False` dönerse cevap `duplicate=true`.
 4. **Anlamsız kısa alıntı reddi:** `student_quote` en az 8 karakter (`evidence_rejected`).
 - Yeni testler: sabit ID'li evaluator (2 oturum → 2 farklı evidence), kısa alıntı, uydurma alıntı, tamamlanmış oturum 409, yarış durumu. `pytest` → **90 passed**.
+
+## CROSS_TEAM_REQUEST → Zilan: frontend tiplerini canonical kontrata geçir (2026-11-28)
+
+`origin/feat/zilan-gamification` @ 006466b `apps/web/src/api/types.ts` gerçek backend'le uyumsuz (MSW mock'ta çalışıyor, gerçek API'de bozulur). Kontrat `dev`'de (PR #1 merge edildi).
+
+**Yapılacak:** `packages/contracts/generated/contracts.ts` → `apps/web/src/types/generated.ts` olarak kopyala (elle düzenleme yok), `src/api/types.ts` yerine onu import et. MSW handler'ları için `packages/contracts/fixtures/*.json` kullan.
+
+| Endpoint | Şu an (types.ts) | Kontrat | Etki |
+|---|---|---|---|
+| `POST /api/simulation/chat` istek | `performance_type` yok | `performance_type: "assisted" \| "independent"`, varsayılan **assisted** | **Demo kırılır:** Ece görevi için `"independent"` gönderilmeli, yoksa skor 35'te kalır |
+| `POST /api/simulation/chat` istek | `session_id: string` zorunlu | İlk mesajda **gönderme**; cevaptaki `session_id` ile devam | Boş string → 422 |
+| `POST /api/simulation/chat` cevap | `kiko_message`, `mood` | `reply: {role: "kiko", text}`, `kiko_mood`, `turn_index` | Kiko mesajı görünmez |
+| `POST /api/simulation/evaluate` istek | `{session_id, student_id, scenario_id}` | `{student_id, session_id}` (fazla alan yasak) | **422** |
+| `POST /api/simulation/evaluate` cevap | `{evidence, twin}` | + `duplicate`, `fallback_used` | `duplicate=true` iken kutlamayı tekrar gösterme |
+| `POST /api/simulation/chat` hata | — | Tamamlanmış oturuma mesaj → **409 conflict** | Yeni görev başlat |
+| `POST /api/recommend` cevap | `matched_signals: string[]` | `[{signal, points, detail}]`; ayrıca `student_id`, `topic` | Sinyal rozetleri bozulur |
+| `GET /api/teacher/dashboard` | düz alanlar (`topic`, `assisted_score`, …) | `{generated_at, ai_disclaimer, students: [{student_id, name, grade, topic_mastery: {<topic>: TopicMastery}, evidences}]}` | Öğretmen paneli |
+| `POST /api/demo/reset` cevap | `{status}` | `{status, student_id, independent_score, evidence_count}` | uyumlu (fazlası) |
+| `TopicStatus` | 3 değer | + `in_progress` | çözülmüş ama skor < 70 |
+| `resolved_tag`, `target_misconception` | `string` | `string \| null` | null kontrolü |
+| Hatalar | — | Her zaman `{error: {code, message, request_id}}` | hata mesajı için `error.message` |
+
+- Önceki isteğin ("Ece twin'ine `kati_basinci` / `gaz_basinci` ekle"): **zaten var** — `fixtures/student_twin.initial.json` üç konuyu da içerir (katı: mastered, sıvı: needs_simulation, gaz: foggy).
+- Gerçek backend testi: `docker compose up --build` (API `http://127.0.0.1:8000`, CORS `http://localhost:5173` izinli) + `VITE_USE_MOCK=false VITE_API_BASE_URL=http://127.0.0.1:8000`.
+- Diğer 4 isteğin (profil kaydetme, ContentTwin doğrulama alanları, XP/rozet, öğretmen kararı) ekip kararı bekliyor; sonuç buraya yazılacak.
