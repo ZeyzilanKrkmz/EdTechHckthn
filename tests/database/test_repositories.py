@@ -152,7 +152,7 @@ def test_backend_demo_flow_runs_on_repositories(repos):
     backend = KikoBackend(
         Ports(
             twins=repos.twins, contents=repos.contents, evidence=repos.evidence,
-            sessions=repos.sessions, demo_reset=None, db_health=repos.db_health,
+            sessions=repos.sessions, demo_reset=repos.demo_reset, db_health=repos.db_health,
             chat=FakeKikoChat(), evaluator=FakeEvidenceEvaluator(),
         )
     )

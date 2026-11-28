@@ -6,13 +6,13 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 
-from sqlalchemy import Engine, create_engine, func, select, text, update
+from sqlalchemy import Engine, create_engine, delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.engine import URL
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.orm import Session
 
-from app.db import tables
+from app.db import seed, tables
 from app.db.config import database_url
 from app.models import (
     ChatMessage,
@@ -262,6 +262,31 @@ class PostgresSimulationSessionRepository:
             row.updated_at = func.now()
 
 
+class PostgresDemoResetService:
+    """Öğrenciyi ve içerikleri seed haline döndürür (GIZEM-DB-05). Tek transaction."""
+
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def reset(self, student_id: str) -> None:
+        twin = next((t for t in seed.load_students() if t.student_id == student_id), None)
+        # Seed'i olmayan öğrencinin verisi silinmez.
+        if twin is None:
+            raise errors.twin_missing()
+        contents = seed.load_contents()
+        with _transaction(self._engine) as db:
+            _lock_student(db, student_id)
+            for table in (tables.LearningEvidence, tables.SimulationSession, tables.TopicMastery):
+                db.execute(delete(table).where(table.student_id == student_id))
+            db.execute(
+                update(tables.StudentTwin)
+                .where(tables.StudentTwin.student_id == student_id)
+                .values(**seed.student_columns(twin), updated_at=func.now())
+            )
+            seed.insert_mastery(db, twin)
+            seed.write_contents(db, contents)
+
+
 class PostgresHealthProbe:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
@@ -282,6 +307,7 @@ class PostgresRepositories:
     evidence: PostgresLearningEvidenceRepository
     sessions: PostgresSimulationSessionRepository
     db_health: PostgresHealthProbe
+    demo_reset: PostgresDemoResetService
 
 
 def postgres_repositories(engine: Engine | None = None) -> PostgresRepositories:
@@ -292,4 +318,5 @@ def postgres_repositories(engine: Engine | None = None) -> PostgresRepositories:
         evidence=PostgresLearningEvidenceRepository(engine),
         sessions=PostgresSimulationSessionRepository(engine),
         db_health=PostgresHealthProbe(engine),
+        demo_reset=PostgresDemoResetService(engine),
     )

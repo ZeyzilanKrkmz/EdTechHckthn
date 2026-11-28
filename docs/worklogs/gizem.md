@@ -65,6 +65,19 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 
 - Zeynep: `conflict` gelirse istemci `evaluate`'i tekrar deneyebilir. Önceki CROSS_TEAM_REQUEST'lerin (3. istek ve port değişikliği) için ek değişiklik gerekmiyor.
 
+## GIZEM-DB-05 — Demo reset ve veri doğrulama (2026-11-28)
+
+- `demo_reset.reset(student_id)`: tek transaction'da evidence, oturum ve skorlar silinir; öğrenci ve içerikler seed haline döner. Seed'de olmayan öğrenci `not_found`, hiçbir şey silinmez.
+- DB health: `db_health.health()` → `ok` | `unavailable`.
+- Test: DB 81 passed, 2 skipped (transaction rollback testleri memory'de); API 85 passed. Lint/type-check çalıştırılmadı.
+- Sınır: reset yalnız verilen öğrenciyi sıfırlar; seed dışı eklenmiş içerik silinmez.
+
+### Entegrasyon notu (Zeynep, BE-04)
+
+- `postgres_repositories()` → `twins`, `contents`, `evidence`, `sessions`, `demo_reset`, `db_health`.
+- Reset ve seed `data/seeds/` dosyalarını okur: Dockerfile bu dizini kopyalamalı.
+- Başlangıçta: `alembic upgrade head`, sonra `python -m app.db.seed`.
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
@@ -78,7 +91,7 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 | GIZEM-DB-02 | Repository katmanı | PR 2 | tamamlandı, PR bekliyor |
 | GIZEM-DB-03 | Seed verileri | PR 3 | tamamlandı, PR bekliyor |
 | GIZEM-DB-04 | Evidence transaction ve concurrency | PR 4 | tamamlandı, PR bekliyor |
-| GIZEM-DB-05 | Demo reset ve veri doğrulama | PR 5 | bekliyor |
+| GIZEM-DB-05 | Demo reset ve veri doğrulama | PR 5 | tamamlandı, PR bekliyor |
 
 ## Test sonuçları
 

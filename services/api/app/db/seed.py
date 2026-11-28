@@ -56,36 +56,47 @@ def seed(engine: Engine, seed_dir: Path = SEED_DIR) -> None:
     students = load_students(seed_dir)
     contents = load_contents(seed_dir)
     with Session(engine) as db, db.begin():
-        for content, meta in contents:
-            values = {**content.model_dump(mode="json"), **meta}
-            db.execute(
-                insert(tables.ContentTwin)
-                .values(values)
-                .on_conflict_do_update(index_elements=["content_id"], set_=values)
-            )
+        write_contents(db, contents)
         for twin in students:
             insert_student_if_missing(db, twin)
 
 
-def insert_student_if_missing(db: Session, twin: StudentTwin) -> None:
+def write_contents(db: Session, contents: list[tuple[ContentTwin, dict]]) -> None:
+    for content, meta in contents:
+        values = {**content.model_dump(mode="json"), **meta}
+        db.execute(
+            insert(tables.ContentTwin)
+            .values(values)
+            .on_conflict_do_update(index_elements=["content_id"], set_=values)
+        )
+
+
+def insert_mastery(db: Session, twin: StudentTwin) -> None:
+    for topic, mastery in twin.model_dump(mode="json")["topic_mastery"].items():
+        db.execute(
+            insert(tables.TopicMastery).values(
+                student_id=twin.student_id, topic=topic, **mastery
+            )
+        )
+
+
+def student_columns(twin: StudentTwin) -> dict:
     data = twin.model_dump(mode="json")
+    return {
+        "student_id": data["student_id"], "name": data["name"], "grade": data["grade"],
+        **data["learning_profile"], **data["kiko_state"],
+    }
+
+
+def insert_student_if_missing(db: Session, twin: StudentTwin) -> None:
     created = db.execute(
         insert(tables.StudentTwin)
-        .values(
-            student_id=data["student_id"], name=data["name"], grade=data["grade"],
-            **data["learning_profile"], **data["kiko_state"],
-        )
+        .values(student_columns(twin))
         .on_conflict_do_nothing(index_elements=["student_id"])
         .returning(tables.StudentTwin.student_id)
     ).first()
-    if created is None:
-        return
-    for topic, mastery in data["topic_mastery"].items():
-        db.execute(
-            insert(tables.TopicMastery).values(
-                student_id=data["student_id"], topic=topic, **mastery
-            )
-        )
+    if created is not None:
+        insert_mastery(db, twin)
 
 
 if __name__ == "__main__":

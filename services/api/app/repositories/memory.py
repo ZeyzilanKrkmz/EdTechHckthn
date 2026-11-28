@@ -16,8 +16,10 @@ from app.repositories.rules import checked_mastery
 class _Store:
     def __init__(self, twins: Iterable[StudentTwin], contents: Iterable[ContentTwin]) -> None:
         self.lock = threading.Lock()
-        self.twins = {t.student_id: t.model_copy(deep=True) for t in twins}
-        self.contents = {c.content_id: c.model_copy(deep=True) for c in contents}
+        self.initial_twins = {t.student_id: t.model_copy(deep=True) for t in twins}
+        self.initial_contents = {c.content_id: c.model_copy(deep=True) for c in contents}
+        self.twins = copy.deepcopy(self.initial_twins)
+        self.contents = copy.deepcopy(self.initial_contents)
         self.sessions: dict[str, SimulationSession] = {}
         # Ekleme sırası korunur: (session_id, transcript_hash) -> evidence
         self.evidence: dict[tuple[str, str], LearningEvidence] = {}
@@ -118,6 +120,25 @@ class MemorySimulationSessionRepository:
             stored.transcript = copy.deepcopy(session.transcript)
 
 
+class MemoryDemoResetService:
+    def __init__(self, store: _Store) -> None:
+        self._s = store
+
+    def reset(self, student_id: str) -> None:
+        with self._s.lock:
+            initial = self._s.initial_twins.get(student_id)
+            if initial is None:
+                raise errors.twin_missing()
+            self._s.twins[student_id] = initial.model_copy(deep=True)
+            self._s.contents.update(copy.deepcopy(self._s.initial_contents))
+            self._s.evidence = {
+                k: e for k, e in self._s.evidence.items() if e.student_id != student_id
+            }
+            self._s.sessions = {
+                k: v for k, v in self._s.sessions.items() if v.student_id != student_id
+            }
+
+
 class MemoryHealthProbe:
     def health(self) -> ComponentHealth:
         return ComponentHealth.mock
@@ -130,6 +151,7 @@ class MemoryRepositories:
     evidence: MemoryLearningEvidenceRepository
     sessions: MemorySimulationSessionRepository
     db_health: MemoryHealthProbe
+    demo_reset: MemoryDemoResetService
 
 
 def memory_repositories(
@@ -142,4 +164,5 @@ def memory_repositories(
         evidence=MemoryLearningEvidenceRepository(store),
         sessions=MemorySimulationSessionRepository(store),
         db_health=MemoryHealthProbe(),
+        demo_reset=MemoryDemoResetService(store),
     )
