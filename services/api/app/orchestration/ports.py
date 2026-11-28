@@ -53,6 +53,14 @@ def transcript_hash(transcript: list[ChatMessage]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+class StaleTwinError(Exception):
+    """Raised by `record_with_twin` when the stored twin changed since it was read.
+
+    Optimistic concurrency: the repository must write nothing (no evidence, no twin)
+    before raising. The backend re-reads the twin and retries.
+    """
+
+
 class StudentTwinRepository(Protocol):
     def get(self, student_id: str) -> StudentTwin | None: ...
     def list_all(self) -> list[StudentTwin]: ...
@@ -78,6 +86,8 @@ class LearningEvidenceRepository(Protocol):
         `transcript_hash` = `transcript_hash(session.transcript)` (sha256 hex).
         Same (session_id, transcript_hash) again -> no-op, return False.
         Returns True when a new evidence row was written.
+        Raises StaleTwinError (writing nothing) if the stored twin no longer
+        matches the one `updated_twin` was computed from.
         """
         ...
 
