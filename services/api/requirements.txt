@@ -1,3 +1,8 @@
 fastapi>=0.115,<1.0
 pydantic>=2.7,<3.0
 uvicorn[standard]>=0.30
+
+# Database layer (owner: Gizem; versions pinned by her in app/db/requirements.txt)
+alembic==1.20.1
+psycopg[binary]==3.3.9
+SQLAlchemy==2.1.9
