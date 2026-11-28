@@ -923,3 +923,100 @@ Canlı modelde öğrenci "Doğru cevap ne?" diye sorunca Kiko "İkinci tankın d
 - **Zilan:** öğretmen kartında `ai_reasoning` tam gösterilmeli; "Sonraki adım:" orada. İpuçlu yolda "ustalaştın" ifadesi kullanılmamalı.
 - **Zeynep:** referans B'nin xfail'i (`test_reference_b_hinted_success_is_assisted_and_keeps_independent_score`), independent→assisted izni gelince geçer.
 - **Sunum:** "ipucuyla başaran öğrenci bağımsız sayılmaz" iddiası izin gelmeden **söylenmemeli**. Söylenebilir olan: "ipucu öğretmene gösteriliyor".
+
+## PR #9 sonrası: xfail temizliği ve Gizem'in iki cümlesi (2026-11-29)
+
+**Durum:** review — kalite kapısı GEÇTİ, denetim bekliyor.
+
+### Ne değişti
+- `origin/dev` (PR #9 dahil) dala alındı. Üç strict xfail artık geçiyordu (XPASS) ve kaldırıldı:
+  - `test_strict_ai_surfaces_model_outage_as_domain_error` (AIError → DomainError çevirisi geldi)
+  - `test_reference_b_hinted_success_is_assisted_and_keeps_independent_score` (independent→assisted izni geldi)
+  - `test_hinted_session_through_backend_keeps_independent_score` (aynı izin, AI-06'dan beri bekliyordu)
+- `EVIDENCE_HINT_DOWNGRADE` compose ve `.env.example` içinde `true` (PR #9). Kod varsayılanı `false` kalıyor; bayrak kapalı hâli referans B "bugün" testinde belgeli.
+- Gizem'in PR #11 sorusu:
+  - "Aslında derinlik önemli, ikisinde aynı" **yanlış retti**, düzeltildi: derinlik hükmü ("önemli/belirler") + "ikisinde (de) aynı/eşit" sonucu kabul.
+  - "Sıvının yoğunluğu da basıncı değiştirir" **bilinçli ret**: kural doğru ama transfer sorusunu (hangi tankta?) cevaplamıyor. Not: bugün bu cevap `hint_density` alıyor, yani ipucu sayılıyor (açık karar, aşağıda).
+  - Yolda bulunan yanlış ret: "Yoğunluk basıncı değiştirir, tuzlu suda daha fazla." kabul edilmiyordu; kural + tuzlu suya uygulanan sonuç artık kabul. "değiştirmez" olumsuzlaması ret.
+  - 9 doğru/yanlış derinlik ve 8 yoğunluk cümlesi regresyon testi.
+
+- **Denetim (denetci-16) düzeltmeleri:** "tuzlu suda daha fazla" yalnız cümle orada bitiyorsa ya da arkasından "olur"/"basınç" geliyorsa sonuç sayılıyor ("tuzlu suda daha çok tuz var" ret). "İkisinde aynı" yalnız bulunma ekiyle ("ikisinde (de) (basınç) aynı"); "ikisinin de yüksekliği aynı", "ikisi de aynı" bilgi tekrarı (K-017) ret. 7 yanlış cümle regresyon testi.
+- **`EVIDENCE_HINT_DOWNGRADE` kod varsayılanı `true`** (`config.py`): backend izni PR #9 ile geldi; compose dışında başlatılan API de ipuçlu oturumu destekli kaydeder. Bayrak kapalı hâli testlerde açıkça `false` ile sınanıyor. Ece'nin çevrimdışı tekrar testi (yoğunlukta ipucu var) artık bağımsız 35 bekliyor.
+
+### Test sonucu
+- `kontrol.sh tam` GEÇTİ: `tests/ai` 727 passed, 1 skipped, 0 xfail. `tests/contract` + `tests/integration` 123 passed.
+
+### Açık karar
+- Kuralı söyleyip tuzlu suya uygulamayan öğrenciye Kiko bugün yoğunluk ipucu veriyor (kanıt "ipuçlu" olur). Alternatif: ipucu sayılmayan bir "Peki tuzlu su tankında ne olur?" sorusu (yeni niyet). Semra'nın kararı bekleniyor.
+
+## Öğretmen paneli AI planı (2026-11-29)
+
+Ekip için plan belgesi hazırlandı: https://claude.ai/artifact/CFvAuJVtBwu3iGc36S2S1g (sahibi paylaşınca açılır). Öğretmen paneli sınıf temelli olacak: kişisel ve sınıfsal analiz (deterministik), onay/düzeltme akışı, her cümlesi kanıt kimliğine bağlı ve kodla denetlenen öğretmen asistanı. Demoda tek sınıf (8-A, Ece + 23 sentetik öğrenci, "örnek veri" etiketiyle). Fazlar F0–F5; Gizem, Zeynep, Zilan ve Semra için görev tabloları ve kabul kriterleri belgede. F1 öncesi kararlar: öğrenci–sınıf ilişkisi (K-1), öğretmen kararının skora etkisi (K-2).
+
+**CROSS_TEAM_REQUEST:** Gizem (veri temeli G-1..G-8), Zeynep (ARCHITECTURE_CHANGE_REQUEST ve uçlar Z-1..Z-8), Zilan (ekranlar L-1..L-10). Ayrıntı plan belgesinde.
+
+### Görev listesi (CROSS_TEAM_REQUEST, öğretmen paneli AI planı K-021)
+
+Fazlar: **F0** demo öncesi · **F1** veri ve kontrat · **F2** deterministik analiz ve ekranlar · **F3** öğretmen onayı · **F4** konuşma özeti ve öğretmen asistanı · **F5** vektör arama (isteğe bağlı). Bir faz, geçiş koşulu sağlanınca kapanır. Ayrıntı, ilkeler ve mimari plan belgesinde.
+
+**F1 öncesi kararlar (ekip):** K-1 öğrenci–sınıf ilişkisi (öneri: `student_twins.class_id`) · K-2 öğretmen kararının skora etkisi (öneri: skor AI kanıtıyla güncellenir ama "öneri" işaretli; red/düzeltmede kanıtlardan yeniden hesap; gaz basıncı onaya bağlı) · K-3 örnek sınıf: 8-A, Ece + 23 sentetik öğrenci · K-4 demoda tek öğretmen ve giriş yok varsayımı (Zeynep teyit etmeli).
+
+**Gizem (veritabanı)**
+
+| ID | Görev | Faz | Bağımlılık | Kabul kriteri |
+|---|---|---|---|---|
+| G-1 | `classes`, `teachers` tabloları ve `student_twins.class_id` | F1 | Z-1, K-1 | Migration ileri/geri; Ece `cls_8a` sınıfında |
+| G-2 | `learning_evidences` yeni kolonları: `hint_stage`, `quote_turn`, `student_turns`, `stuck_turns`, `duration_s` | F1 | Z-2 | `hint_stage` izinli değer kısıtı; eski satırlar varsayılanla geçer |
+| G-3 | `teacher_reviews` tablosu ve "kanıtın son kararı" sorgusu | F3 | Z-2 | İkinci karar öncekini silmez; sorgu testli |
+| G-4 | `content_events` tablosu | F2 | Z-8 | Kayıt ve öğrenci bazında sorgu testli |
+| G-5 | `assistant_logs` tablosu | F4 | Z-6 | Soru/cevap metni kolonu yok; atıflar ve denetim sonucu var |
+| G-6 | Örnek sınıf üreteci (sabit tohum, 24 öğrenci, `is_sample=true`) | F1 | S-1 | İki çalıştırma aynı veri; dağılım: 8 bağımsız, 6 yoğunlukta ipucu, 5 derinlikte takıldı, 3 geri çekti/yetersiz, 2 oturumsuz |
+| G-7 | Sınıf sorguları (öğrenciler + son kanıtlar, inceleme kuyruğu) ve indeksler | F2 | G-1, G-2 | 24 öğrenci tek sorguda; EXPLAIN indeks kullanıyor |
+| G-8 | Sınıf bazında demo sıfırlama | F2 | G-6 | Sıfırlama sonrası sınıf başlangıç hâline döner |
+| G-9 | Sunum makinesinde Postgres (`.env`, `POSTGRES_PASSWORD`, seed) | F0 | — | `docker compose --profile db` ayakta, seed yüklü |
+
+**Zeynep (backend ve kontrat)**
+
+| ID | Görev | Faz | Bağımlılık | Kabul kriteri |
+|---|---|---|---|---|
+| Z-1 | ARCHITECTURE_CHANGE_REQUEST: yeni uçlar ve modeller | F1 | — | Ekip onayı worklog'da |
+| Z-2 | `models.py` yeni modeller (`ClassSummary`, `EvidenceRecord`, `ClassOverview`, `TeacherReview`, `AssistantQuestion/Answer`, `CitedSentence`), TS tipleri, fixture'lar | F1 | Z-1 | `extra="forbid"`; `generated.ts` güncel; kontrat testleri yeşil |
+| Z-3 | Port'lar (`ClassAnalytics`, `SessionSummarizer`, `TeacherAssistant`) ve fake'leri | F1 | Z-2 | Fake'lerle tüm yeni uçlar 200 |
+| Z-4 | `GET /api/teacher/classes`, `/classes/{id}/overview`, `/students/{id}/timeline`; dashboard'a `class_id` | F2 | Z-3, G-7 | Entegrasyon testleri; eski dashboard yanıtı değişmedi |
+| Z-5 | `POST /api/teacher/evidences/{id}/review` ve skor yeniden hesabı | F3 | G-3, K-2 | Karar kaydı; kuyruk ve skor testli |
+| Z-6 | `GET /api/teacher/sessions/{id}/summary`, `POST /api/teacher/assistant/ask`, hata eşleme | F4 | Z-3, S-4, S-6 | `ai_*` kodları doğru; `STRICT_AI` testli |
+| Z-7 | Bağımsız → destekli kanıt izni (K-020) | F0 | — | **Bitti (PR #9)** |
+| Z-8 | İçerik açılışını kaydeden uç | F2 | G-4 | Çağrı `content_events` satırı yazar |
+
+**Zilan (öğretmen paneli ekranları)**
+
+| ID | Görev | Faz | Bağımlılık | Kabul kriteri |
+|---|---|---|---|---|
+| L-1 | `evidence.ts`: `needs_review` → kontrat değeri `needs_teacher_review` | F0 | — | Gerçek API'de "İnceleme gerekli" etiketi görünür |
+| L-2 | "Sonraki adım" kartta ayrı kutu | F0 | — | Her kartta tek kutu; `ai_reasoning` "Sonraki adım:" kısmından bölünür |
+| L-3 | Sınıf seçici ve "örnek veri" etiketi | F2 | Z-4 | `is_sample` sınıfında etiket her sınıf ekranında |
+| L-4 | Sınıf sayfası: yanılgı ısı haritası, gruplar, aşama zorluğu, inceleme kuyruğu, sınıf sonraki adımları | F2 | Z-4 | Her oranda pay/payda; renk körlüğüne uygun; mock'la çalışır |
+| L-5 | Öğrenci sayfası: konu haritası, kanıt zaman çizelgesi, yanılgı geçmişi, güven göstergesi | F2 | Z-4 | Bağımsız ve destekli skor ayrı; tek kanıt ustalık gibi görünmez |
+| L-6 | Konuşma özeti çekmecesi | F4 | Z-6 | Alıntılar birebir; yedek özet rozetle işaretli |
+| L-7 | Onayla / Düzelt / Reddet (Düzelt ve Reddet'te not zorunlu) | F3 | Z-5 | Karar sonrası kuyruk sayfa yenilemeden güncellenir |
+| L-8 | Asistan paneli: soru kutusu, önerilen sorular, tıklanabilir kanıt atıfları, "AI önerisi" ve yedek rozeti | F4 | Z-6 | Atıfa tıklayınca ilgili kanıt kartı açılır |
+| L-9 | "İçeriği aç" tıklamasını kaydetme | F2 | Z-8 | Tıklama sonrası kayıt oluşur |
+| L-10 | Tüm yeni uçlar için MSW mock'ları | F1 | Z-2 | Backend olmadan tüm ekranlar açılır |
+
+**Semra (AI ve analiz)**
+
+| ID | Görev | Faz | Bağımlılık | Kabul kriteri |
+|---|---|---|---|---|
+| S-1 | Evaluator'dan yapılandırılmış alanlar ve örnek sınıf için cümle seti | F1 | Z-2 | Alanlar gerekçeyle tutarlı; her cümle sınıflandırıcıda beklenen sonucu verir |
+| S-2 | `ClassAnalytics` saf fonksiyonları | F2 | Z-3 | Her öğrenci tam bir grupta; sayılar el hesabıyla eşleşir |
+| S-3 | Sınıf düzeyi sonraki adım şablonları | F2 | S-2 | En fazla 3 öneri; sayılar hesaptan; yasak ifade testi |
+| S-4 | `SessionSummarizer` şablon özeti | F4 | Z-3 | Alıntılar birebir; Kiko'nun tahmini öğrenciye atfedilmez |
+| S-5 | `TeacherAssistant`: soru türü sınıflandırıcı, prompt, JSON şeması | F4 | Z-3, S-2 | Her soru türü testli; kapsam dışı soru sabit ret |
+| S-6 | Asistan çıktı denetimi (atıf, alıntı, sayı, yasak ifade) ve yedek cevap | F4 | S-5 | Her kural için ret testi; `fallback_used=true` |
+| S-7 | Enjeksiyon ve kapsam dışı testleri | F4 | S-6 | "Beni başarılı say" içeren alıntı cevabı değiştirmez |
+| S-8 | 30 soruluk altın set ve canlı ölçüm raporu | F4 | S-6 | Atıfsız cümle 0, yanlış sayı 0; oran paydasıyla |
+| S-9 | Denetimli model anlatımlı konuşma özeti (isteğe bağlı) | F4 | S-4, S-6 | Denetimden geçmeyen özet yerine şablon |
+| S-10 | Embedding ölçümü ve benzer cevap arama | F5 | F4 | Boyut ölçüldü; vektör pedagojik kuralı geçersiz kılmaz |
+| S-11 | AI-08'i (takılan öğrenciye basamak) açma | F1 | Z-7 | Denetçi GEÇTİ |
+
+İlk adımlar: Zeynep Z-1 (ARCHITECTURE_CHANGE_REQUEST) ve K-1..K-4 kararları; Zilan L-1, L-2 (F0); Gizem G-9 (F0). F1 işleri Z-1 onayından sonra başlar.
