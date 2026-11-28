@@ -15,7 +15,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-CONTRACT_VERSION = "1.0.0"
+CONTRACT_VERSION = "2.0.0"
 
 # --------------------------------------------------------------------------- #
 # Base
@@ -129,14 +129,12 @@ class ChatRole(str, Enum):
 
 
 class SignalType(str, Enum):
-    """Recommendation skor bileşenleri (AGENTS.md ZEYNEP-BE-03)."""
+    """Recommendation skor bileşenleri. Only measured data: no teacher-entered profile."""
 
-    base = "base"  # +10
-    misconception_match = "misconception_match"  # +45
-    format_preference = "format_preference"  # +20
-    attention_span_fit = "attention_span_fit"  # +15
-    difficulty_fit = "difficulty_fit"  # +10
-    duration_penalty = "duration_penalty"  # en fazla -10
+    base = "base"  # +10 (topic hard filter passed)
+    misconception_match = "misconception_match"  # +50 (targets an active misconception)
+    difficulty_fit = "difficulty_fit"  # +25 (fits the independent-score level)
+    active_format = "active_format"  # +15 (interactive_sim / experiment: see it, test it)
 
 
 class ComponentHealth(str, Enum):
@@ -182,10 +180,26 @@ ZONE_TOPIC: dict[Zone, Topic] = {
 
 
 class LearningProfile(StrictModel):
+    """DEPRECATED, not part of the contract (removed 2026-11-28: teachers do not enter it).
+
+    Kept only so app/repositories/postgres.py still imports during the transition.
+    TODO(GIZEM-DB, contract v2): delete once repositories/seeds no longer use it.
+    """
+
     preferred_formats: list[ContentFormat] = Field(max_length=5)
     attention_span_min: int = Field(ge=1, le=60)
     strengths: list[Slug] = Field(max_length=10)
     challenges: list[Slug] = Field(max_length=10)
+
+
+def _drop_legacy(data: object, keys: tuple[str, ...]) -> object:
+    """Transition only: silently drop fields removed in contract v2 (old seeds/DB rows).
+
+    Every other unknown field is still rejected by extra="forbid".
+    """
+    if isinstance(data, dict) and any(k in data for k in keys):
+        return {k: v for k, v in data.items() if k not in keys}
+    return data
 
 
 class TopicMastery(StrictModel):
@@ -205,9 +219,12 @@ class StudentTwin(StrictModel):
     student_id: StudentId
     name: str = Field(min_length=1, max_length=80)
     grade: int = Field(ge=1, le=12)
-    learning_profile: LearningProfile
     topic_mastery: dict[Topic, TopicMastery]
     kiko_state: KikoState
+
+    _legacy = model_validator(mode="before")(
+        classmethod(lambda cls, data: _drop_legacy(data, ("learning_profile",)))
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -223,9 +240,12 @@ class ContentTwin(StrictModel):
     topic: Topic
     target_misconception: MisconceptionTag | None
     format: ContentFormat
-    duration_min: int = Field(ge=1, le=120)
     difficulty: Difficulty
     why_template: str = Field(min_length=1, max_length=300)
+
+    _legacy = model_validator(mode="before")(
+        classmethod(lambda cls, data: _drop_legacy(data, ("duration_min",)))
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -290,13 +310,13 @@ class RecommendRequest(StrictModel):
 
 class MatchedSignal(StrictModel):
     signal: SignalType
-    points: int = Field(ge=-10, le=45)
+    points: int = Field(ge=0, le=50)
     detail: str = Field(max_length=200)
 
 
 class Recommendation(StrictModel):
     content: ContentTwin
-    score: int = Field(ge=-10, le=100)
+    score: int = Field(ge=0, le=100)
     why: str = Field(min_length=1, max_length=400)
     matched_signals: list[MatchedSignal]
 
