@@ -1,4 +1,6 @@
-import type { StudentTwin } from "../api/types";
+import type { ContentTwin, Recommendation, StudentTwin } from "../api/types";
+
+export const SCENARIO_ID = "derin_deniz_baraj_01";
 
 export const eceTwin: StudentTwin = {
   student_id: "stu_ece_8a",
@@ -24,3 +26,42 @@ export const eceTwin: StudentTwin = {
     mood: "curious",
   },
 };
+
+const base = {
+  url: "https://example.org/resource",
+  topic: "sivi_basinci",
+  target_misconception: "sivi_basinci_kap_sekline_baglidir",
+} satisfies Partial<ContentTwin>;
+
+export const mockRecommendations: Recommendation[] = [
+  {
+    content: {
+      ...base,
+      content_id: "cnt_sivi_04",
+      title: "Aynı Yükseklik, Farklı Kap",
+      source_platform: "Fenigma",
+      format: "interactive_sim",
+      duration_min: 4,
+      difficulty: "medium",
+      why_template: "Kap şekli yanılgısını deneyle görünür kılar.",
+    },
+    score: 90,
+    why: "Kap şekli yanılgısını deneyle görünür kılar.",
+    matched_signals: ["aktif_yanilgi_eslesmesi", "format_tercihi", "dikkat_suresi_uyumu"],
+  },
+  {
+    content: {
+      ...base,
+      content_id: "cnt_sivi_02",
+      title: "Derinlik ve Basınç: 3 Dakikada",
+      source_platform: "Khan Akademi",
+      format: "short_video",
+      duration_min: 3,
+      difficulty: "easy",
+      why_template: "Derinliğin basıncı nasıl değiştirdiğini kısa videoda gösterir.",
+    },
+    score: 70,
+    why: "Derinliğin basıncı nasıl değiştirdiğini kısa videoda gösterir.",
+    matched_signals: ["format_tercihi", "dikkat_suresi_uyumu"],
+  },
+];

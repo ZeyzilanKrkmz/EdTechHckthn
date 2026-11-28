@@ -1,0 +1,100 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { KikoMood } from "../../api/types";
+import { useKikoChat } from "../../features/chat/useKikoChat";
+import "./KikoChat.css";
+
+interface Props {
+  studentId: string;
+  onMoodChange?: (mood: KikoMood | null) => void;
+}
+
+export function KikoChat({ studentId, onMoodChange }: Props) {
+  const chat = useKikoChat(studentId);
+  const [draft, setDraft] = useState("");
+  const logEnd = useRef<HTMLLIElement>(null);
+
+  useEffect(() => {
+    onMoodChange?.(chat.mood);
+  }, [chat.mood, onMoodChange]);
+
+  useEffect(() => {
+    logEnd.current?.scrollIntoView?.({ block: "nearest" });
+  }, [chat.messages.length]);
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (chat.send(draft)) setDraft("");
+  };
+
+  const taskLabel = chat.performance === "independent" ? "Bağımsız görev" : "Destekli görev";
+  const inputDisabled = chat.isSending || chat.done;
+
+  return (
+    <section className="chat card" aria-labelledby="chat-title">
+      <header className="chat__header">
+        <h2 id="chat-title">Kiko ile Derin Deniz görevi</h2>
+        <span className={`tag tag--${chat.performance}`} data-testid="task-label">
+          {taskLabel}
+        </span>
+      </header>
+
+      {chat.fallbackUsed && (
+        <p className="status chat__fallback" data-testid="fallback-badge">
+          Yedek mod: Kiko hazır akışla devam ediyor, görevin sürüyor.
+        </p>
+      )}
+
+      <ol className="chat__log" aria-label="Sohbet" aria-live="polite">
+        {chat.messages.map((m) => (
+          <li key={m.id} className={`bubble bubble--${m.role}`} data-role={m.role}>
+            <span className="bubble__who">{m.role === "kiko" ? "Kiko" : "Sen"}</span>
+            <p>{m.text}</p>
+          </li>
+        ))}
+        {chat.isSending && (
+          <li className="bubble bubble--kiko">
+            <span className="bubble__who">Kiko</span>
+            <p>Kiko düşünüyor...</p>
+          </li>
+        )}
+        <li ref={logEnd} aria-hidden="true" />
+      </ol>
+
+      {chat.failure && (
+        <div className="status status--error" role="alert">
+          <p>
+            {chat.failure === "timeout"
+              ? "Kiko biraz geç kaldı. Görevin kayıtlı, tekrar deneyebilirsin."
+              : "Mesajın gönderilemedi. Görevin kayıtlı, tekrar deneyebilirsin."}
+          </p>
+          <button className="btn" onClick={chat.retry} disabled={chat.isSending}>
+            Tekrar dene
+          </button>
+        </div>
+      )}
+
+      {chat.done ? (
+        <p className="status" role="status">
+          Harika! Kiko değerlendirmeye hazır. Öğretmenin kanıtı inceleyecek.
+        </p>
+      ) : (
+        <form className="chat__form" onSubmit={submit}>
+          <label htmlFor="chat-input" className="chat__label">
+            Cevabını yaz
+          </label>
+          <textarea
+            id="chat-input"
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            rows={2}
+            maxLength={500}
+            disabled={inputDisabled}
+          />
+          <button className="btn" type="submit" disabled={inputDisabled || !draft.trim()}>
+            {chat.isSending ? "Gönderiliyor..." : "Gönder"}
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}

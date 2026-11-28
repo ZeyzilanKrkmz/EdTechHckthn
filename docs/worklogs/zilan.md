@@ -63,3 +63,31 @@ Status: done (pending PR)
 - `npm test`: 10 passed; `npm run build`, `npm run lint`: pass
 - `npm run test:e2e`: 15 passed (mood read from API response for all four moods, axe, no console errors)
 - Visual contact sheet of four moods reviewed; concerned brows fixed after it looked angry
+
+## ZILAN-GAM-04 - Content-Twin cards and simulation chat
+
+Status: done (pending PR)
+
+### Assumptions (ASSUMED contracts, CROSS_TEAM_REQUEST to Zeynep)
+AGENTS.md locks only ContentTwin. The following shapes are assumed in `src/api/types.ts` and mocked with MSW:
+- `POST /api/recommend` body `{student_id, topic}` -> `{recommendations: [{content: ContentTwin, score, why, matched_signals[]}]}` (why/matched_signals per ZEYNEP-BE-03)
+- `POST /api/simulation/chat` body `{session_id, student_id, scenario_id, message}` -> `{session_id, kiko_message, mood, state, performance_type, fallback_used}`; `state` = misconception_present | depth_probe | density_transfer | ready_to_evaluate | completed
+- Mock and real API share the `KikoApi` interface (`src/api/client.ts`); MSW intercepts the same fetch calls.
+- Chat timeout is `VITE_CHAT_TIMEOUT_MS` (default 8000).
+- Evaluate call (`/api/simulation/evaluate`) is not wired yet; at `ready_to_evaluate` the chat shows a completion note. Teacher evidence view is ZILAN-GAM-05.
+
+### Delivered
+- `ContentCards` / `RecommendationCard`: visible "Neden bu içerik?", duration, format, difficulty, source, matched-signal chips, "Destekli görev" tag; loading, error+retry, empty states
+- `KikoChat` + `useKikoChat`: separate student/Kiko bubbles, task label (Bağımsız/Destekli görev), fallback badge when `fallback_used`, "Kiko düşünüyor" state
+- Double-submit guard (ref + disabled input/button)
+- Timeout/network failure: student's text is kept, retry sends the same message once (no duplicate bubble); recommendation failure never blocks the chat
+- Kiko mascot mood follows chat responses (thinking while sending, concerned on failure)
+
+### Bug found by e2e
+- `useEffect(() => onMoodChange?.(...))` returned a value and crashed the tree on unmount (`destroy is not a function`) when switching to the teacher view. Fixed with block-bodied effects; e2e now asserts no console errors through a full chat + view switch.
+
+### Verification
+- `npm test`: 17 passed (timeout/network/http error mapping, double submit, role separation, retry, fallback badge)
+- `npm run build`, `npm run lint`: pass
+- `npm run test:e2e`: 23 passed (full Ece chat, card fields, double click = 1 request, failure + retry, axe, no overflow at 360/768/1440)
+- Visual check by screenshot (1000px full page)

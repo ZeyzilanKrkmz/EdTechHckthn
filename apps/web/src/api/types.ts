@@ -36,3 +36,61 @@ export interface StudentTwin {
 export interface HealthResponse {
   status: "ok" | "degraded";
 }
+
+// ---- ZILAN-GAM-04: ASSUMED shapes (AGENTS.md locks only ContentTwin). ----
+// CROSS_TEAM_REQUEST (Zeynep): confirm or replace with generated contracts.
+
+export interface ContentTwin {
+  content_id: string;
+  title: string;
+  source_platform: string;
+  url: string;
+  topic: string;
+  target_misconception: string;
+  format: string;
+  duration_min: number;
+  difficulty: string;
+  why_template: string;
+}
+
+export interface Recommendation {
+  content: ContentTwin;
+  score: number;
+  why: string;
+  matched_signals: string[];
+}
+
+export interface RecommendRequest {
+  student_id: string;
+  topic: string;
+}
+
+export interface RecommendResponse {
+  recommendations: Recommendation[];
+}
+
+export type SimState =
+  | "misconception_present"
+  | "depth_probe"
+  | "density_transfer"
+  | "ready_to_evaluate"
+  | "completed";
+
+export type PerformanceType = "assisted" | "independent";
+
+export interface ChatRequest {
+  session_id: string;
+  student_id: string;
+  scenario_id: string;
+  message: string;
+}
+
+export interface ChatResponse {
+  session_id: string;
+  kiko_message: string;
+  mood: KikoMood;
+  state: SimState;
+  performance_type: PerformanceType;
+  /** True when the deterministic fallback answered instead of the model. */
+  fallback_used: boolean;
+}
