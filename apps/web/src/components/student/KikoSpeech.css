@@ -1,0 +1,29 @@
+.kiko-speech {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.kiko-speech > .kiko-token {
+  flex: none;
+}
+
+.kiko-speech__bubble {
+  position: relative;
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-w) solid var(--color-line);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 4px;
+  background: var(--color-surface);
+}
+
+.kiko-speech__bubble p {
+  margin: 0;
+}
+
+.kiko-speech__who {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-primary-strong);
+}

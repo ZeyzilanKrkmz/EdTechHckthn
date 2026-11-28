@@ -1,0 +1,30 @@
+.ui-card {
+  min-width: 0;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: var(--border-w) solid var(--color-line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.ui-card--brand {
+  background: var(--color-primary-tint);
+}
+
+.ui-card--sunk {
+  background: var(--color-surface-sunk);
+}
+
+.ui-card--success {
+  background: var(--color-success-tint);
+}
+
+.ui-card--warning {
+  background: var(--color-warning-tint);
+}
+
+@media (max-width: 480px) {
+  .ui-card {
+    padding: var(--space-4);
+  }
+}
