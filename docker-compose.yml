@@ -1,0 +1,47 @@
+# Kiko integration compose (owner: Zeynep).
+#   docker compose up --build                 -> api (in-memory demo data, no AI)
+#   docker compose --profile db up --build    -> + PostgreSQL 16/pgvector (needs .env)
+#   docker compose --profile ai up --build    -> + Ollama (Semra will finalise)
+# Postgres section proposed by Gizem (infra/postgres/), Ollama section by Semra.
+name: kiko
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+
+  # web: added by Zilan once apps/web exists (ZILAN-GAM-01).
+
+  postgres:
+    profiles: ["db"]
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-kiko}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+      POSTGRES_DB: ${POSTGRES_DB:-kiko}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - kiko_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ollama:
+    profiles: ["ai"]
+    image: ollama/ollama:latest
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - kiko_ollama:/root/.ollama
+
+volumes:
+  kiko_pgdata:
+  kiko_ollama:

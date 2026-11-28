@@ -1,0 +1,12 @@
+{
+  "session_id": "ses_demo_ece_01",
+  "reply": {
+    "role": "kiko",
+    "text": "İlginç bir fikir! İki kapta da suyun yüksekliği aynı. Peki dipteki basıncı belirleyen şey suyun miktarı mı, yoksa yüzeyden dibe olan derinlik mi olabilir?"
+  },
+  "state": "depth_probe",
+  "kiko_mood": "thinking",
+  "performance_type": "independent",
+  "turn_index": 1,
+  "fallback_used": false
+}
