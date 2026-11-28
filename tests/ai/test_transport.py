@@ -34,6 +34,11 @@ def local_server(behaviour: Behaviour) -> Iterator[tuple[str, list[dict[str, str
     class Handler(BaseHTTPRequestHandler):
         def _handle(self) -> None:
             seen.append({"method": self.command, "auth": self.headers.get("Authorization", "")})
+            # İstek gövdesini tüket: okunmamış veriyle kapanan soket RST gönderir ve
+            # istemci tarafında zamanlamaya bağlı ConnectionResetError (flaky test) üretir.
+            length = int(self.headers.get("Content-Length") or 0)
+            if length:
+                self.rfile.read(length)
             behaviour(self)
 
         do_POST = _handle  # noqa: N815
