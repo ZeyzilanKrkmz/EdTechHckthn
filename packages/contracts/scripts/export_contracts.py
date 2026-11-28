@@ -142,6 +142,10 @@ def main() -> int:
     stale = []
     for path, content in targets.items():
         current = path.read_text(encoding="utf-8") if path.exists() else None
+        if current is not None:
+            current = current.replace("
+", "
+")
         if current != content:
             stale.append(path)
             if not args.check:
