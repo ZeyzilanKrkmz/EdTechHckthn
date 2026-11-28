@@ -45,12 +45,23 @@ _HEDGE = _rx(r"\b(belki|galiba|sanirim|olabilir|bilmiyorum|emin degilim|herhalde
 _QUESTION = _rx(r"\?\s*$|\bm[iu](s[iu]n|d[iu]r|y[iu][mz])?\b")
 
 # --- Derinlik aşaması ---------------------------------------------------------------------
-_DEPTH = _rx(r"\b(derin\w*|yukseklig\w*|yukseklik\w*|seviye\w*|kuyu\w*)")
+_DEPTH = _rx(r"\b(derin\w*|yukseklig\w*|yukseklik\w*|seviye\w*|kuyu\w*)|\b\d+\s*metre\b")
 _DEPTH_VERDICT = _rx(
     r"\b(ayni\w*|esit\w*|bagli\w*|onemli\w*|belirle\w*|belirleyici|artar|artiyor|"
-    r"orantili|fazla\w*|yuksek\w*|buyuk\w*|degisir|artiri\w*)"
+    r"orantili|fazla\w*|yuksek\w*|buyuk\w*|degisir|artiri\w*|etkiler|etkiliyor|ilgili\w*)"
 )
-_BECAUSE_DEEPER = _rx(r"\b(cunku|zira)\b.*\bderin")
+# "çünkü" ile derinlik arasında yanılgı kavramı olmamalı: "çünkü su miktarı aynı, derinlik de
+# aynı" gerekçeyi miktara dayandırır (denetci-11); "çünkü kuyu daha derin" derinliğe (denetci-12).
+_BECAUSE_DEEPER = _rx(
+    r"\b(cunku|zira)\s+((?!(sekl|sekil|genis|miktar|hacim|alan|taban|agirli)\w*\b)\w+\s+){0,3}"
+    r"(daha\s+)?derin"
+)
+# Ödünleme: "Geniş tankta daha çok su var ama …", "havuz geniş ama sığ" (denetci-12).
+_CONCEDED_TERM = _rx(
+    r"\b(sekl|sekil|genis|miktar|hacim|alan|taban|agirli)\w*(\s+\w+){0,5}\s+(ama|fakat|ancak)\b"
+)
+# "Üstteki suyun ağırlığı" derinlikle artan ağırlıktır, yanılgı kavramı değil (denetci-12).
+_WEIGHT_ABOVE = _rx(r"\bust\w*\s+(\w+\s+)?agirli\w*")
 # Genel kural: "Ne kadar derine inersek o kadar çok basınç olur." (PR #10 incelemesi)
 # "o kadar" kısmı basınçla ilgili olmalı: "…o kadar çok su olur" yanılgının kendisidir.
 _DEPTH_LAW = _rx(
@@ -61,7 +72,8 @@ _DEPTH_LAW = _rx(
 # kuraldır. "önemli/aynı/fazla" ise basınç ya da yanılgıyla karşıtlık olmadan verilen bilginin
 # tekrarı veya anahtar kelimedir: "derinlik önemli", "Yükseklikleri aynı." (K-017).
 _DEPENDENCY = _rx(
-    r"\b(bagli\w*|belirle\w*|belirleyici|orantili|artar|artiyor|artiri\w*|gore\s+degisir)"
+    r"\b(bagli\w*|belirle\w*|belirleyici|orantili|artar|artiyor|artiri\w*|gore\s+degisir|"
+    r"etkiler|etkiliyor|ilgili\w*)"
 )
 # Derinliği olumsuzlayan: "derinliğe bağlı değil", "derinlik değil, su miktarı"
 _NEGATED_DEPTH = _rx(
@@ -76,7 +88,8 @@ _MISCONCEPTION = _rx(
     r"\bgenis\w*\b.*\b(daha\s+)?(fazla|cok|yuksek|buyuk)\s+basin|"
     r"\b(daha\s+)?(cok|fazla)\s+su\b.*\bbasin\w*\s+(da\s+)?(daha\s+)?(fazla|cok|yuksek)|"
     # "Genişlik önemli değil" yanılgı değil, düzeltmedir: arkasından "değil" gelirse sayılmaz.
-    r"\b(sekl|genislig|genislik|miktar)\w*\s+(de\s+|da\s+)?(onemli|belirle\w*|etkiler)\b"
+    r"\b(sekl|genislig|genislik|miktar)\w*\s+(de\s+|da\s+)?"
+    r"(onemli|belirler|belirleyici|belirliyor|etkiler)\b"
     r"(?!\s+degil)"
 )
 _PARTIAL_DEPTH = _rx(r"\b(derin|yukseklig|yukseklik|seviye|kuyu|ayni|esit)\w*")
@@ -89,7 +102,7 @@ _PRESSURE_HIGHER = _rx(
     r"\bbasin\w*\s+(da\s+)?artar|"
     r"\bdaha\s+(cok|fazla)\s+(iter|bastirir)"
 )
-_DENSITY_MATTERS = _rx(r"\byogunluk\w*\s+(da\s+)?(onemli|bagli|belirle|etkiler)")
+_DENSITY_MATTERS = _rx(r"\byogunlu\w*\s+(da\s+)?(onemli|bagli|belirle|etkiler)")
 _PRESSURE_LOWER = _rx(r"\bbasin\w*\s+(da\s+)?(daha\s+)?(az|dusuk|kucuk)\w*|\bazalir\b")
 
 
@@ -101,20 +114,21 @@ _NEG_WORD = re.compile(
     r"degil\w*|olamaz|olmaz|yok|farkli\w*|hic|hicbir|yanlis\w*|\w+m[ae]z|\w+m[iu]yor\w*"
 )
 # Olumsuzlama yanılgı kavramına bağlıysa düzeltmedir: "kap şekli değil", "genişliğe değil".
-_CORRECTION_TARGET = re.compile(r"(sekl|sekil|genis|miktar|hacim|alan|taban|kap)\w*")
+_CORRECTION_TARGET = re.compile(r"(sekl|sekil|genis|miktar|hacim|alan|taban|kap|agirli)\w*")
 _CORRECTION_WINDOW = 3
 # Yanılgı kavramıyla gerçek karşıtlık: kavram + olumsuz hüküm ("miktar değil", "genişlik fark
 # etmez", "kabın genişliği basıncı değiştirmez"). Kelime başında aranır ("yük-sekl-ik" şekil
 # değildir); kavramın yalnız geçmesi yetmez ("Derinlik ve hacim önemli." açıklama değil).
 _CONTRASTED = re.compile(
-    r"\b(sekl|sekil|genis|miktar|hacim|alan|taban|kap)\w*\s+(\w+\s+){0,3}"
+    r"\b(sekl|sekil|genis|miktar|hacim|alan|taban|kap|agirli)\w*\s+(\w+\s+){0,3}"
     r"(degil\w*|fark\s+etmez|farketmez|etkilemez|onemsiz|onemi\s+yok|"
-    r"degis\w*m[ae]z|degis\w*miyor|artirmaz|artmaz|etkilemiyor)|"
-    r"\b(sekl|sekil|genis|miktar|hacim|alan|taban|kap)\w*\s+ne\s+olursa\s+olsun"
+    r"degis\w*m[ae]z|degis\w*miyor|artirmaz|artmaz|etkilemiyor|belirlemez)|"
+    r"\b(sekl|sekil|genis|miktar|hacim|alan|taban|kap)\w*\s+ne\s+olursa\s+olsun|"
+    r"\b(dar|genis)\w*\s+(\w+\s+)?(da|de)\s+(dar|genis)\w*\s+(\w+\s+)?(da|de)\b"
 )
 # Yanılgının kavramı karşıtlık olmadan anılırsa öğrenci onu da belirleyici sayıyordur:
 # "Derinlik ve taban alanı belirler." ("kap" bilerek yok: "Her iki kapta da …" kaptan söz eder).
-_MISCONCEPTION_TERM = re.compile(r"\b(sekl|sekil|genis|miktar|hacim|alan|taban)\w*")
+_MISCONCEPTION_TERM = re.compile(r"\b(sekl|sekil|genis|miktar|hacim|alan|taban|agirli)\w*")
 # Olumsuzlama ama engel değil: "basınç değişmez" doğru hükümdür; cümle başındaki itiraz
 # ("Yanlış Kiko…", "Katılmıyorum, …") öğrencinin Kiko'yu düzeltmesidir (K-002, PR #10 denetimi).
 _NOT_BLOCKING = re.compile(r"degis\w*m[ae]z|degismiyor\w*|degistirmiyor\w*")
@@ -128,6 +142,16 @@ _CONTRAST_TO_MISCONCEPTION = _rx(
     r"agirlik\w*|bastir\w*)"
 )
 _SALT = _rx(r"\btuzlu\b")
+_FRESH_HIGHER = _rx(
+    r"\btatli\w*\b(\s+\w+){0,4}\s+basin\w*\s+(da\s+)?(daha\s+)?(fazla|cok|yuksek|buyuk)"
+)
+_SALT_DENSER = _rx(r"\btuzlu\s+su\w*\s+(daha\s+)(yogun|agir)")
+# Kural doğru ama sonuç ters: "…tuzlu su daha yoğun, yani basınç aynı", "tatlı suda fazla",
+# "geniş tankta fazla" (denetci-11 #2).
+_WRONG_CONCLUSION = _rx(
+    r"\bbasin\w*\s+(\w+\s+){0,2}(ayni|esit|degismez|degismiyor)|\b(ayni|esit)\w*\s+basin|"
+    r"\btatli\b|\bgenis\w*"
+)
 _WRONG_LIQUID_HEAVIER = _rx(
     r"\b(tatli|zeytinyag\w*)\b[^.]*\bdaha\s+(agir|yogun|fazla)|"
     # "Yoğunluğu fazla olan tatlı su…" (PR #10 denetimi)
@@ -156,6 +180,17 @@ _DEPTH_DISMISSED = _rx(
 )
 
 
+# Gerekçeli eşitlik: "İkisi eşit çünkü su seviyeleri aynı." Yalnız "Yükseklikleri aynı." (bilgi
+# tekrarı, K-017) tek eşitlik içerir ve bağlaç yoktur; burada sonuç ve gerekçe ayrı ayrı söylenir.
+_REASONED_EQUALITY = _rx(r"\b(cunku|icin|oldugundan|yuzden|dolayi)\b")
+# Sonuç basınçla ilgili olmalı (denetci-11: "Yükseklikleri aynı çünkü ikisi de aynı seviyede"
+# bilgi tekrarıdır): "basınç … aynı/eşit" ya da "ikisi eşit".
+_PRESSURE_EQUAL = _rx(
+    r"\bbasin\w*\s+(\w+\s+){0,2}(ayni|esit)\w*|\b(ayni|esit)\w*\s+basin|\bikisi\s+(de\s+)?esit"
+)
+_DEPTH_EQUAL = _rx(r"\b(derin|yuksekl|seviye)\w*\s+(\w+\s+)?(de\s+|da\s+)?(ayni|esit)\w*")
+
+
 def _clear_statement(t: str) -> bool:
     return not _QUESTION.search(t) and not _HEDGE.search(t)
 
@@ -169,6 +204,10 @@ def _has_blocking_negation(t: str) -> bool:
             continue  # Kiko'ya itiraz: "Yanlış Kiko, basınç derinliğe bağlı."
         window = words[max(0, i - _CORRECTION_WINDOW) : i]
         if any(_CORRECTION_TARGET.match(w) for w in window):
+            continue
+        # "Çok su olması basıncı artırmaz, derinlik artırır." "Çok su" yanılgının kavramıdır;
+        # olumsuzlanması düzeltmedir (PR #10 incelemesinde "bilinen sınır").
+        if "cok su" in " ".join(words[max(0, i - _CORRECTION_WINDOW - 1) : i]):
             continue
         # "farklı olmaz" = aynı; "ne kadar geniş olursa olsun basınç artmaz" ödünleme kalıbıdır.
         if (word.startswith("farkli") and words[i + 1 : i + 2] in (["olmaz"], ["degil"])) or (
@@ -186,32 +225,49 @@ def _has_blocking_negation(t: str) -> bool:
 
 def explains_depth(text: str) -> bool:
     """Öğrenci derinlik/yükseklik kuralını kendi sözleriyle açıkladı mı?"""
-    t = fold(text)
+    t = _WEIGHT_ABOVE.sub(" ", fold(text))
     if not _clear_statement(t) or _NEGATED_DEPTH.search(t) or _NEGATED_EQUAL.search(t):
         return False
     if _has_blocking_negation(t) or _CONTRAST_TO_MISCONCEPTION.search(t):
         return False
     if _MISCONCEPTION.search(t) or _PRESSURE_LOWER.search(t):
         return False
+    if _MISCONCEPTION_TERM.search(t) and not _CONTRASTED.search(t) and not _CONCEDED_TERM.search(t):
+        return False  # "Geniş tank daha çok bastırır çünkü daha derin." (denetci-13)
     if _BECAUSE_DEEPER.search(t) or _DEPTH_LAW.search(t):
         return True
     if not (_DEPTH.search(t) and _DEPTH_VERDICT.search(t)):
         return False
-    if _MISCONCEPTION_TERM.search(t) and not _CONTRASTED.search(t):
-        return False
+    if _MISCONCEPTION_TERM.search(t) and not _CONTRASTED.search(t) and not _CONCEDED_TERM.search(t):
+        return False  # "derinlik aynı olduğu için hacimleri de aynı" (denetci-11)
+    if _REASONED_EQUALITY.search(t) and _PRESSURE_EQUAL.search(t) and _DEPTH_EQUAL.search(t):
+        return True  # sonuç (basınç eşit) + gerekçe (derinlik aynı), S3 bataryası
     return bool("basin" in t or _DEPENDENCY.search(t) or _CONTRASTED.search(t))
 
 
 # "Tuzlu su tatlı sudan yoğundur": tatlı su burada karşılaştırmanın ölçütüdür, özne değil.
-_COMPARED_TO_FRESH = _rx(r"\btatli\s+su(dan|ya\s+gore)\b")
+# "Tatlı suyla karşılaştırınca", "tatlı su yerine", "tatlı su daha hafif" da ölçüttür (denetci-12).
+_COMPARED_TO_FRESH = _rx(
+    r"\btatli\s+su(dan|ya\s+gore|yla\s+(karsilastir|kiyasla)\w*)(?!\w)|\btatli\s+su\s+yerine\b"
+)
+# "Tatlı su daha hafif" = "tuzlu su daha ağır": aynı karşılaştırmanın öbür yüzü (denetci-12).
+_SALT_PRESSURE_HIGHER = _rx(
+    r"\btuzlu\s+su(da|yun|\s+tankinda)?\s+(\w+\s+){0,2}basin\w*\s+(da\s+)?(daha\s+)?"
+    r"(fazla|cok|yuksek|buyuk)"
+)
+_FRESH_LIGHTER = _rx(r"\btatli\s+su\w*\s+(daha\s+)?hafif\w*")
 
 
 def explains_density(text: str) -> bool:
     """Öğrenci yoğunluk transferini açıkladı mı? (tuzlu su daha yoğun/ağır → basınç daha fazla)"""
-    t = _COMPARED_TO_FRESH.sub(" ", fold(text))
+    t = fold(text)
+    # Yalnız basınç iddiasının öznesi tuzlu suysa: "Tatlı su daha hafif olduğu için (tuzlu
+    # sudan) daha çok bastırır." öznesi tatlı sudur, tuzlu suya bağlanamaz (denetci-13/14).
+    t = _FRESH_LIGHTER.sub("tuzlu su daha agir" if _SALT_PRESSURE_HIGHER.search(t) else " ", t)
+    t = _COMPARED_TO_FRESH.sub(" ", t)
     if not _clear_statement(t) or _PRESSURE_LOWER.search(t) or _has_blocking_negation(t):
         return False
-    if _WRONG_LIQUID_HEAVIER.search(t):
+    if _WRONG_LIQUID_HEAVIER.search(t) or _FRESH_HIGHER.search(t):
         return False  # "Tatlı su daha ağır…", "Zeytinyağı daha yoğun…"
     if _DENSITY_LAW.search(t):
         return True  # genel kural yönüyle: "yoğunluk arttıkça basınç artar"
@@ -224,6 +280,13 @@ def explains_density(text: str) -> bool:
         # Kuralın tamamı: "Kap şekli değil, derinlik ve yoğunluk önemlidir." (AGENTS örneği).
         # Tek başına "yoğunluk önemli" tuzlu su sorusunu cevaplamaz (SEMRA-AI-06 Ş4, S3).
         return True
+    if (
+        _DENSITY_MATTERS.search(t)
+        and _SALT.search(t)
+        and _SALT_DENSER.search(t)
+        and not _WRONG_CONCLUSION.search(t)
+    ):
+        return True  # kural + uygulama: "Basınç yoğunluğuna bağlı, tuzlu su daha yoğun." (S3)
     # Somut transfer cevabında özne tuzlu su olmalı ve iddia gerekçeye bağlanmalı.
     return bool(
         _SALT.search(t)
@@ -295,7 +358,8 @@ def next_turn(state: SimulationState, student_message: str) -> Transition:
             return Transition(state, ReplyIntent.answer_request)
         partial = _PARTIAL_DEPTH.search(fold(student_message))
         return Transition(
-            state, ReplyIntent.probe_depth if partial else ReplyIntent.defend_misconception
+            state,
+            ReplyIntent.probe_depth if partial else ReplyIntent.defend_misconception,
         )
 
     if explains_density(student_message):

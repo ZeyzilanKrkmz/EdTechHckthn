@@ -894,3 +894,32 @@ Canlı modelde öğrenci "Doğru cevap ne?" diye sorunca Kiko "İkinci tankın d
 ### Entegrasyon notu (Zilan)
 - Görev özeti metnini Kiko'nun açılışıyla hizala: "Kiko'nun bir tahmini var ama emin değil. Tahmini doğru mu? Onu ikna etmeye çalış!" (UX-01 P4).
 - `answer_request` / `answer_request_transfer` turunda `fallback_used=false` döner (sabit metin, tasarım gereği); `kiko_mood=thinking`; durum değişmez, adım çubuğu ilerlemez.
+
+## Yol haritası 29.11: öğretmen sonraki adımı, referans konuşmalar, ifade bataryası
+
+**Durum:** done (2026-11-29) — kalite kapısı GEÇTİ (700 passed), denetim GEÇTİ (denetci-15; kalan bulgular DÜŞÜK). AI-08 (K-020) bu teslimde **yok**; Zeynep'in independent→assisted izniyle birlikte açılacak.
+
+### Ne değişti
+- **Öğretmen kartında somut sonraki adım** (`app/ai/evaluator.py` `_next_step`): gerekçenin sonuna, transcript olgusundan seçilen tek bir "Sonraki adım:" cümlesi eklendi. Durumlar: bağımsız başarı → farklı bağlamda ipucusuz doğrulama; ipuçlu başarı → ipucunun alındığı aşamayı (derinlik/yoğunluk) görsel örnekle yeniden ele alma + ipucusuz yeni deneme; destekli görev → bağımsız görevde sınama; yetersiz kanıt → eksik açıklamayı ipucusuz soran soru; geri çekme → son mesajı birlikte okuma. Kontrat değişmedi (`ai_reasoning` ≤ 1000).
+- **Üç referans konuşma, gerçek API üzerinden** (`tests/ai/test_api_wiring.py`):
+  - A, bağımsız: 35 → 70.
+  - C, yetersiz veya geri çekilmiş: 35 kalır, kart "Kanıt yetersiz" der.
+  - B, ipuçlu: bugünkü davranış belgelendi (bayrak `needs_teacher_review`, ama skor 70). Hedef davranış (destekli, 35 kalır) **strict xfail**; Zeynep'in izni gelince geçecek.
+- **İfade bataryası** (`tests/ai/test_paraphrase_battery.py`):
+  - İlk ölçüm: doğru derinlik 14/20, doğru yoğunluk 9/10, yanlış kabul 0/18.
+  - Sınıflandırıcıya (`app/simulation/state_machine.py`) dar düzeltmeler: "N metre", "etkiler", "ilgili", gerekçeli eşitlik ("ikisi eşit çünkü seviyeler aynı"), "belirlemez" olumsuzlaması, "yoğunluğuna" eki, "kural + uygulama" yoğunluk cevabı.
+  - Sonuç: doğru 30/30 kabul, yanlış/zorlayıcı 35/35 ret.
+- **Gizem'in PR #10 cümleleri test oldu** (doğal derinlik/yoğunluk cevapları, anahtar kelime yığını, "çok su" tuzakları). "Çok su olması basıncı artırmaz, derinlik artırır." artık kabul (eski bilinen sınır kapandı).
+- **Denetim (denetci-11) düzeltmeleri:** gerekçeli eşitlik kısayolu ("eşit çünkü … aynı") ve "çünkü … derin" kısayolu, yanılgı kavramı (miktar/hacim/genişlik/**ağırlık**) karşıtlıksız geçiyorsa kabul vermiyor; yoğunluk kuralı + uygulama yolunda sonuç filtresi (basınç aynı/değişmez, tatlı suya daha fazla, geniş tank) ret. 15 yanlış + 2 doğru denetim cümlesi regresyon testi oldu.
+- **Denetim (denetci-12) düzeltmeleri:** "çünkü … derin" kısayolu eski sırasına döndü; yalnız "çünkü" ile derinlik arasında yanılgı kavramı varsa geçmiyor. "Üstteki suyun ağırlığı" yanılgı terimi sayılmıyor. Tatlı su ölçüt olarak ("tatlı suyla karşılaştırınca", "tatlı su yerine", "tatlı su daha hafif") tanınıyor. 4+3 doğru, 3+5 yanlış cümle regresyon testi oldu. Açık (DÜŞÜK): "Ağırlığı önemli değil diyemem, …" gibi bükülmüş olumsuzlama.
+- **Denetim (denetci-13) düzeltmeleri:** "tatlı su daha hafif" yalnız cümlede tuzlu su da geçiyorsa "tuzlu su daha ağır" sayılıyor (yoksa özne tatlı sudur, yanlış kabul açıyordu). "Çünkü … derin" kısayolu da yanılgı kavramı karşıtlıksız ya da ödünlemesiz ("… ama") geçiyorsa kabul vermiyor. 7 yeni yanlış cümle regresyon testi. Bilinen sınır: "Havuzda basınç daha fazla çünkü daha derin." senaryo bağlamı gerektiriyor (sınıflandırıcı havuzun sığ olduğunu bilmiyor).
+- **Denetim (denetci-14) düzeltmeleri:** "tatlı su daha hafif" dönüşümü artık yalnız basınç iddiasının öznesi tuzlu suysa ("tuzlu suda basınç daha fazla") uygulanıyor; "tuzlu sudan / tuzlu suya göre" karşılaştırması yetmiyor. Ödünlemeli düzeltme ("… ama derinlik aynı olduğu için basınç aynı") kabul. 7 yanlış + 2 doğru yeni regresyon cümlesi.
+- Referans B xfail'i nedenine bağlandı (`raises=AssertionError`; bugün `/evaluate` 422 `evidence_rejected: performance_type`, elle doğrulandı).
+
+### Test sonucu
+- `bash .claude/kalite/kontrol.sh tam` → GEÇTİ: 700 passed, 1 skipped (canlı), 3 xfailed (bilinçli: hata çevirisi, referans B, önceki AI-06 backend testi). Zeynep'in testleri: 97 passed. Kartlar 6 senaryoda elle okundu: öğrenciye Kiko'nun tahmini atfedilmiyor, "videoyu izledi" veya "ustalaştı" gibi gözlenmemiş iddia yok.
+
+### Entegrasyon notları
+- **Zilan:** öğretmen kartında `ai_reasoning` tam gösterilmeli; "Sonraki adım:" orada. İpuçlu yolda "ustalaştın" ifadesi kullanılmamalı.
+- **Zeynep:** referans B'nin xfail'i (`test_reference_b_hinted_success_is_assisted_and_keeps_independent_score`), independent→assisted izni gelince geçer.
+- **Sunum:** "ipucuyla başaran öğrenci bağımsız sayılmaz" iddiası izin gelmeden **söylenmemeli**. Söylenebilir olan: "ipucu öğretmene gösteriliyor".

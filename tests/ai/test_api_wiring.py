@@ -175,3 +175,84 @@ def test_strict_ai_surfaces_model_outage_as_domain_error(
     )
     assert r.status_code == 503
     assert r.json()["error"]["code"] == "ai_unavailable"
+
+
+# ---- Üç referans konuşma (yol haritası S2): aynı başlangıç, farklı öğretim kararı -----------
+
+MOCK = {"MOCK_MODE": "true"}
+
+
+def _run(client: TestClient, messages: list[str]) -> tuple[dict[str, object], int, str]:
+    """Reset → konuşma → değerlendirme. (kanıt, bağımsız skor, öğretmen panelindeki gerekçe)"""
+    client.post("/api/demo/reset", json={"student_id": ECE})
+    session_id = None
+    for message in messages:
+        body = {"student_id": ECE, "scenario_id": SCENARIO, "message": message}
+        if session_id:
+            body["session_id"] = session_id
+        r = client.post("/api/simulation/chat", json=body)
+        assert r.status_code == 200, r.text
+        session_id = r.json()["session_id"]
+    r = client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": session_id})
+    assert r.status_code == 200, r.text
+    evidence = r.json()["evidence"]
+    dash = client.get("/api/teacher/dashboard", params={"student_id": ECE}).json()
+    shown = [e for s in dash["students"] for e in s["evidences"]]
+    assert [e["student_quote"] for e in shown] == [evidence["student_quote"]]
+    return evidence, _independent(client), shown[0]["ai_reasoning"]
+
+
+def test_reference_a_independent_success(monkeypatch: pytest.MonkeyPatch) -> None:
+    client = _client(AISettings.from_env(MOCK), monkeypatch)
+    evidence, score, card = _run(client, DEMO)
+    assert evidence["misconception_resolved"] is True
+    assert evidence["performance_type"] == "independent"
+    assert score == 70
+    assert "ipucusuz kısa bir doğrulama" in card
+
+
+def test_reference_c_insufficient_or_retracted_never_scores(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = _client(AISettings.from_env(MOCK), monkeypatch)
+    for messages in (
+        ["Başlayalım!", "Geniş tankta daha çok su var.", "Bilmiyorum."],
+        [*DEMO, "Yok aslında geniş olanda daha fazla."],
+    ):
+        evidence, score, card = _run(client, messages)
+        assert evidence["misconception_resolved"] is False
+        assert evidence["confidence_delta"] == 0
+        assert score == 35
+        assert "Kanıt yetersiz" in card
+        assert "Sonraki adım:" in card
+
+
+HINTED = ["Başlayalım!", DEMO[1], "Aynıdır herhalde.", DEMO[2]]
+
+
+def test_reference_b_hint_today_is_flagged_but_still_raises_independent_score(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Bugünkü gerçek davranış (K-020, Zeynep'in izni bekleniyor): görünür kılmak için."""
+    client = _client(AISettings.from_env(MOCK), monkeypatch)
+    evidence, score, card = _run(client, HINTED)
+    assert evidence["teacher_flag"] == "needs_teacher_review"
+    assert "ipucu" in card
+    assert score == 70  # ← analizin Yol B'si bugün sağlanmıyor; aşağıdaki xfail hedefi
+
+
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,  # bugün: /evaluate 422 evidence_rejected (performance_type uyuşmazlığı)
+    reason="K-020: backend independent→assisted düşürmeye izin vermiyor (Zeynep). "
+    "İzin gelince EVIDENCE_HINT_DOWNGRADE=true ile geçer; bu xfail'i kaldırın.",
+)
+def test_reference_b_hinted_success_is_assisted_and_keeps_independent_score(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    client = _client(AISettings.from_env({**MOCK, "EVIDENCE_HINT_DOWNGRADE": "true"}), monkeypatch)
+    evidence, score, card = _run(client, HINTED)
+    assert evidence["performance_type"] == "assisted"
+    assert evidence["misconception_resolved"] is True
+    assert score == 35
+    assert "destekli" in card
