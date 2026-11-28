@@ -330,3 +330,27 @@ Semra'nın PR #11 notu (P2, sağlık, K-013) ve entegrasyon yorumundaki Zeynep m
 ### Değişen dosyalar
 - `services/api/app/orchestration/services.py`, `services/api/app/healthcheck.py` (yeni), `services/api/Dockerfile`
 - `tests/integration/test_session_races.py` (yeni), `docs/worklogs/zeynep.md`
+
+## Semra'nın PR #11 istekleri ve yeni AI işleriyle uyum (2026-11-29)
+
+PR #11 (`origin/feat/semra-ai` @ 73bc711: SEMRA-AI-07 "tahmin" dili, `answer_request` niyetleri, `test_api_wiring`, `app.ai.warmup`) takip edildi. PR yorumundaki Zeynep maddeleri 1–4 (gerçek Kiko bağlantısı, `AIError` çevirisi, compose LLM env'leri, `.env.example`) ve K-013 zaten PR #9'da (4521c7d). Bu turda kalanlar yapıldı:
+
+### Ne değişti
+- **Kontrat fixture'ı (CROSS_TEAM_REQUEST 2, K-002/K-018):** `packages/contracts/fixtures/simulation_chat.response.json` artık gerçek Kiko açılışı. Yanılgıyı Kiko kendisi, "tahminim var ama emin değilim" diye ortaya atıyor (`depth_probe`, `curious`, `turn_index` 1, `fallback_used` false). Metin, PR #11 kodunun `Başlayalım!` cevabından birebir alındı. Alan adları aynı.
+- **Ortak kalite kapısı (CROSS_TEAM_REQUEST 4):** `services/api/pyproject.toml` içine `[tool.ruff]` (line-length 100, py312, `E,F,W,I,B,UP`; FastAPI `Depends` için `B008` hariç) ve `[tool.mypy]` (strict, pydantic eklentisi; kapsam `app/ai`, `app/simulation`, `app/orchestration`, `app/errors.py`, `app/healthcheck.py`) eklendi. Benim alanım bu ayarla temiz (`ruff format` uygulandı, 2 mypy düzeltmesi). Başka sahiplerin dosyalarına dokunulmadı; Gizem'in alanı (`app/db`, migration'lar) hazır olduğunda kapsama girer.
+- **Model ısınması:** `docker-entrypoint.sh`, `MOCK_MODE` değilken ve `AI_WARMUP=true` iken `python -m app.ai.warmup`'ı **arka planda** çalıştırıyor. Açılışı bloklamıyor; model yoksa yalnız log yazıyor. `app/ai/warmup.py` henüz `dev`'de değil; dosya yoksa adım atlanıyor, PR #11 merge edilince kendiliğinden devreye giriyor. Compose ve `.env.example`'a `AI_WARMUP=true` eklendi.
+
+### Doğrulama
+- Benim branch'im: backend `pytest` → **123 passed**, kontratlar güncel, `mypy` → 0 hata, ruff temiz.
+- **Deneme merge'ü** (geçici worktree: bu branch + `origin/feat/semra-ai`): çakışma yok. Backend 123 passed. `tests/ai` 560 passed, 1 skipped, 1 xfailed, **1 failed** (aşağıdaki beklenen XPASS). Ortak ruff, format ve mypy Semra'nın koduyla birlikte temiz.
+- Docker (birleşik ağaçtan imaj, Ollama erişilemez): log `kiko: ai warmup (background)` → `warmup failed error=AIUnavailableError`, uvicorn hemen açıldı, container `healthy`, `/api/health` → `ai: degraded`.
+
+### CROSS_TEAM_REQUEST → Semra
+1. `tests/ai/test_evidence_honesty.py::test_hinted_session_through_backend_keeps_independent_score`: K-013 backend'de (PR #9). `dev` ile birleşince **XPASS(strict) → kırmızı**; xfail işaretini kaldır.
+2. `tests/ai/test_api_wiring.py::test_strict_ai_surfaces_model_outage_as_domain_error`: `AIError` çevirisi PR #9'da var. Windows'ta kapalı porta bağlanmak 2 sn'lik `LLM_TIMEOUT_S`'e takıldığı için cevap **504 `ai_timeout`** oluyor (testin beklediği 503 değil; `--runxfail` ile doğrulandı). Test `status in {503, 504}` ve `code in {ai_unavailable, ai_timeout}` kabul etmeli ya da timeout bağlantı süresinden uzun olmalı. Sonra xfail kaldırılmalı.
+3. İkisi kalkınca `tests/ai`'yi varsayılan `testpaths`'e eklerim (söz verildiği gibi).
+4. Ortak lint ayarı artık `pyproject.toml`'da. `.claude/kalite/kontrol.sh` aynı ayarları kullanırsa sonuçlar herkeste aynı olur.
+
+### Bilerek yapılmayanlar
+- Öğretmen karar düğmeleri ("onayla / daha fazla kanıt iste"): kilitli API'de olmayan yeni bir endpoint ve kontrat değişikliği gerektiriyor. Ekip kararı bekliyor (Semra O7/O8).
+- Compose `web` servisi: Zilan'ın `apps/web/Dockerfile`'ı bekleniyor.

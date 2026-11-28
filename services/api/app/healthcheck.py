@@ -12,11 +12,12 @@ from __future__ import annotations
 import json
 import sys
 import urllib.request
+from typing import Any
 
 URL = "http://127.0.0.1:8000/api/health"
 
 
-def is_healthy(body: dict) -> bool:
+def is_healthy(body: dict[str, Any]) -> bool:
     components = body.get("components") or {}
     return components.get("api") == "ok" and components.get("database") not in (
         None,

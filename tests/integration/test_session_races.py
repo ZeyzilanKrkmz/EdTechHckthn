@@ -74,8 +74,11 @@ def _assert_consistent(backend, sid: str) -> None:
     assert session.state is SimulationState.completed
     assert evidence is not None
     # The stored transcript is exactly the one the evidence was computed from.
-    assert any(transcript_hash(session.transcript) == h for (s, h) in
-               getattr(backend.p.evidence, "_s").evidence if s == sid)
+    assert any(
+        transcript_hash(session.transcript) == h
+        for (s, h) in backend.p.evidence._s.evidence
+        if s == sid
+    )
 
 
 def test_evaluate_waits_for_inflight_chat(setup) -> None:
@@ -128,7 +131,7 @@ def test_evidence_without_completed_state_is_healed(setup) -> None:
     backend, c = setup
     sid = _ready_session(c)
     assert _evaluate(c, sid).status_code == 200
-    store = getattr(backend.p.sessions, "_s")
+    store = backend.p.sessions._s
     store.sessions[sid].state = SimulationState.ready_to_evaluate  # simulate lost save
 
     assert _chat(c, "Devam edebilir miyim?", sid).status_code == 409
@@ -139,7 +142,7 @@ def test_duplicate_evaluate_heals_completed_state(setup) -> None:
     backend, c = setup
     sid = _ready_session(c)
     assert _evaluate(c, sid).status_code == 200
-    getattr(backend.p.sessions, "_s").sessions[sid].state = SimulationState.ready_to_evaluate
+    backend.p.sessions._s.sessions[sid].state = SimulationState.ready_to_evaluate
 
     r = _evaluate(c, sid)
     assert r.status_code == 200 and r.json()["duplicate"] is True

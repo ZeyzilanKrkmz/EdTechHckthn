@@ -58,6 +58,7 @@ class AIHealthProbe:
             req.add_header("Authorization", f"Bearer {primary.api_key}")
         try:
             with urllib.request.urlopen(req, timeout=PROBE_TIMEOUT_S) as resp:  # noqa: S310
-                return 200 <= resp.status < 300
+                status: int = resp.status
+                return 200 <= status < 300
         except (urllib.error.URLError, OSError, ValueError):
             return False

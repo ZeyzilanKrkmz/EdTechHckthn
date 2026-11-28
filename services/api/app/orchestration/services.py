@@ -25,11 +25,13 @@ from app.models import (
     ChatMessage,
     ChatRole,
     ComponentHealth,
+    DemoResetResponse,
     ErrorCode,
     HealthResponse,
     KikoMood,
     LearningEvidence,
     MasteryStatus,
+    PerformanceType,
     RecommendRequest,
     RecommendResponse,
     SimulationChatRequest,
@@ -41,8 +43,6 @@ from app.models import (
     TeacherDashboardResponse,
     TeacherStudentCard,
     Topic,
-    DemoResetResponse,
-    PerformanceType,
 )
 from app.orchestration.ai_health import StaticHealth
 from app.orchestration.ports import (
@@ -70,6 +70,7 @@ SESSION_LOCK_STRIPES = 64  # bounded memory: sessions share a fixed pool of lock
 def evidence_id_for(session_id: str) -> str:
     """One evidence per session: stable, backend-assigned id."""
     return "ev_" + session_id.removeprefix("ses_")
+
 
 @dataclass(frozen=True)
 class Scenario:
@@ -161,9 +162,7 @@ class KikoBackend:
             return self._chat(req)
 
     def _chat(self, req: SimulationChatRequest) -> SimulationChatResponse:
-        claimed = (
-            req.performance_type if "performance_type" in req.model_fields_set else None
-        )
+        claimed = req.performance_type if "performance_type" in req.model_fields_set else None
         if req.session_id is None:
             scenario = SCENARIOS.get(req.scenario_id)
             if scenario is None:
@@ -180,9 +179,7 @@ class KikoBackend:
             if session.scenario_id != req.scenario_id:
                 raise DomainError(ErrorCode.conflict, "Oturum farklı bir senaryoya ait.")
         if claimed is not None and claimed != session.performance_type:
-            raise DomainError(
-                ErrorCode.conflict, "performance_type bu görevin türüyle uyuşmuyor."
-            )
+            raise DomainError(ErrorCode.conflict, "performance_type bu görevin türüyle uyuşmuyor.")
         if req.session_id is None:
             self.p.sessions.create(session)
         else:
@@ -278,7 +275,9 @@ class KikoBackend:
         try:
             ev = LearningEvidence.model_validate(raw.model_dump(mode="json"))
         except ValidationError as exc:
-            raise DomainError(ErrorCode.ai_invalid_output, "Değerlendirme çıktısı geçersiz.") from exc
+            raise DomainError(
+                ErrorCode.ai_invalid_output, "Değerlendirme çıktısı geçersiz."
+            ) from exc
 
         # Identifiers are assigned by the backend, never by the model.
         ev = ev.model_copy(update={"evidence_id": evidence_id_for(session.session_id)})

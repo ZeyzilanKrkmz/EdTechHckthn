@@ -20,8 +20,16 @@ from app.main import create_app
 
 ECE = "stu_ece_8a"
 SCENARIO = "derin_deniz_baraj_01"
-AI_ENV = ["MOCK_MODE", "DEMO_FALLBACK", "STRICT_AI", "LLM_BASE_URL", "LLM_MODEL", "LLM_TIMEOUT_S",
-          "EVIDENCE_HINT_DOWNGRADE", "EVALUATOR_LLM"]
+AI_ENV = [
+    "MOCK_MODE",
+    "DEMO_FALLBACK",
+    "STRICT_AI",
+    "LLM_BASE_URL",
+    "LLM_MODEL",
+    "LLM_TIMEOUT_S",
+    "EVIDENCE_HINT_DOWNGRADE",
+    "EVALUATOR_LLM",
+]
 
 
 @pytest.fixture
@@ -100,8 +108,10 @@ def test_real_kiko_is_wired_and_never_states_the_answer(ai_env) -> None:
     assert first.startswith("Merhaba, ben Kiko!")  # Semra's opening (the old fake never greeted)
     assert r.json()["state"] == "depth_probe"
     sid = r.json()["session_id"]
-    for msg in ["Derinlik aynı olduğu için basınç aynı.",
-                "Kap şekli değil, derinlik ve yoğunluk önemlidir."]:
+    for msg in [
+        "Derinlik aynı olduğu için basınç aynı.",
+        "Kap şekli değil, derinlik ve yoğunluk önemlidir.",
+    ]:
         r = chat(c, msg, sid)
     assert r.json()["state"] == "ready_to_evaluate"
     ev = c.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid}).json()
@@ -211,11 +221,17 @@ def client_with_fixed_evaluator(ai_env):
         def evaluate(self, session):
             return EvaluationResult(
                 LearningEvidence(
-                    evidence_id="ev_x", student_id=session.student_id, topic=session.topic,
-                    scenario_id=session.scenario_id, performance_type="independent",
-                    misconception_resolved=True, resolved_tag="sivi_basinci_kap_sekline_baglidir",
-                    confidence_delta=35, student_quote="Derinlik aynı olduğu için basınç aynı.",
-                    ai_reasoning="x", teacher_flag="ready_for_gaz_basinci",
+                    evidence_id="ev_x",
+                    student_id=session.student_id,
+                    topic=session.topic,
+                    scenario_id=session.scenario_id,
+                    performance_type="independent",
+                    misconception_resolved=True,
+                    resolved_tag="sivi_basinci_kap_sekline_baglidir",
+                    confidence_delta=35,
+                    student_quote="Derinlik aynı olduğu için basınç aynı.",
+                    ai_reasoning="x",
+                    teacher_flag="ready_for_gaz_basinci",
                 ),
                 fallback_used=False,
             )
@@ -226,16 +242,27 @@ def client_with_fixed_evaluator(ai_env):
     c = TestClient(create_app(backend), raise_server_exceptions=False)
     body = {"student_id": ECE, "scenario_id": "derin_deniz_destekli_01", "message": "Başlayalım."}
     sid = c.post("/api/simulation/chat", json=body).json()["session_id"]
-    c.post("/api/simulation/chat", json=body | {"session_id": sid,
-                                                "message": "Derinlik aynı olduğu için basınç aynı."})
+    c.post(
+        "/api/simulation/chat",
+        json=body | {"session_id": sid, "message": "Derinlik aynı olduğu için basınç aynı."},
+    )
     return c, sid
 
 
 def test_settings_from_compose_defaults_are_valid() -> None:
-    s = AISettings.from_env({
-        "LLM_BASE_URL": "http://host.docker.internal:11434/v1", "LLM_MODEL": "qwen3:8b",
-        "LLM_EXTRA_BODY": '{"reasoning_effort":"none"}', "LLM_TIMEOUT_S": "12",
-        "MOCK_MODE": "false", "DEMO_FALLBACK": "true", "STRICT_AI": "false",
-        "EVALUATOR_LLM": "false", "EVIDENCE_HINT_DOWNGRADE": "true",
-    })
-    assert s.deterministic_fallback_allowed and s.evidence_hint_downgrade and s.cloud_fallback is None
+    s = AISettings.from_env(
+        {
+            "LLM_BASE_URL": "http://host.docker.internal:11434/v1",
+            "LLM_MODEL": "qwen3:8b",
+            "LLM_EXTRA_BODY": '{"reasoning_effort":"none"}',
+            "LLM_TIMEOUT_S": "12",
+            "MOCK_MODE": "false",
+            "DEMO_FALLBACK": "true",
+            "STRICT_AI": "false",
+            "EVALUATOR_LLM": "false",
+            "EVIDENCE_HINT_DOWNGRADE": "true",
+        }
+    )
+    assert (
+        s.deterministic_fallback_allowed and s.evidence_hint_downgrade and s.cloud_fallback is None
+    )

@@ -28,6 +28,8 @@ services:
       EVALUATOR_LLM: ${EVALUATOR_LLM:-false}
       # K-013: a hinted independent task becomes assisted evidence (backend allows downgrade).
       EVIDENCE_HINT_DOWNGRADE: ${EVIDENCE_HINT_DOWNGRADE:-true}
+      # Background model warm-up at container start (skipped in MOCK_MODE).
+      AI_WARMUP: ${AI_WARMUP:-true}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
