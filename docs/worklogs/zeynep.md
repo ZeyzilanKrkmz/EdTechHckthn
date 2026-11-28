@@ -1,0 +1,144 @@
+# Zeynep — Backend & Integration Worklog
+
+## ZEYNEP-BE-01 — Canonical kontratlar ve OpenAPI
+
+**Durum:** done (2026-11-28) — OpenAPI dokümanı BE-02'de app ile birlikte üretilir (export script hazır, `app.main` bulununca otomatik yazar).
+
+### Varsayımlar
+- Canonical runtime kontratı `services/api/app/models.py` içindeki Pydantic v2 modelleridir. AGENTS.md §6'daki alan adları birebir korunur; ek alan yok.
+- Tüm modeller `extra="forbid"` ile strict. Skorlar `0..100`, `confidence_delta` `0..50` tam sayı.
+- Enum değerleri (topic, status, mood, zone, format, difficulty, teacher_flag) AGENTS.md örneklerinden türetildi; liste dışı değer gerekiyorsa worklog üzerinden istenir.
+- `topic_mastery` anahtarları `Topic` enum'u (`kati_basinci`, `sivi_basinci`, `gaz_basinci`).
+- Misconception etiketleri snake_case serbest string (seed'de yeni etiket eklenebilsin diye); izinli liste `KNOWN_MISCONCEPTIONS` sabitinde. Semra evaluator'da bu listeyi kullanır.
+- `url` alanı `HttpUrl` yerine `^https?://` pattern'li string (normalizasyon fixture eşitliğini bozmasın diye).
+- Generated TypeScript `packages/contracts/generated/contracts.ts` altına üretilir; `apps/web/src/types/generated.ts` Zilan'ın alanında olduğu için oraya kopyalama/üretim Zilan tarafından `npm` script'i ile yapılır.
+
+### Beklenen çıktı
+- `services/api/app/models.py` (domain + request/response + error modelleri)
+- `packages/contracts/fixtures/*.json` (Semra, Gizem, Zilan doğrudan kullanır)
+- `packages/contracts/schemas/contracts.schema.json`, `packages/contracts/openapi.json`, `packages/contracts/generated/contracts.ts`
+- `packages/contracts/scripts/export_contracts.py` (tek komutla yeniden üretim)
+- `tests/contract/` testleri
+
+### Test sonucu
+- `cd services/api && .venv/Scripts/python -m pytest` → **33 passed**
+  - 15 fixture roundtrip, extra=forbid (üst + nested), skor 0..100, delta 0..50, performance_type enum, bilinmeyen topic anahtarı, resolved_tag tutarlılığı, float skor reddi, generated dosya güncellik kontrolü (`--check`).
+- `tsc --strict --noEmit generated/contracts.ts` → OK
+
+### Değişen dosyalar
+- `services/api/app/models.py`, `services/api/app/__init__.py`
+- `services/api/requirements.txt`, `requirements-dev.txt`, `pyproject.toml`
+- `packages/contracts/{README.md, fixtures/*, schemas/contracts.schema.json, generated/contracts.ts, scripts/export_contracts.py}`
+- `tests/contract/test_models.py`
+- `.gitignore` (kök; entegrasyon dosyası)
+
+### Entegrasyon notları
+- **Zilan:** `packages/contracts/generated/contracts.ts` → `apps/web/src/types/generated.ts` olarak kopyalayın (elle düzenleme yok). Mock'lar için `packages/contracts/fixtures/*.json` kullanılabilir. `topic_mastery` tipi `Partial<Record<Topic, TopicMastery>>`; harita bölgeleri `ZONE_TOPIC` eşlemesiyle hesaplanır: `bataklik_gecidi→kati_basinci`, `derin_deniz_ussu→sivi_basinci`, `zirve_kampi→gaz_basinci`. `MasteryStatus` değerleri: `foggy | needs_simulation | in_progress | mastered`.
+- **Semra:** `LearningEvidence` structured output şeması `schemas/contracts.schema.json#/$defs/LearningEvidence`. `resolved_tag` izinli listesi `app.models.KNOWN_MISCONCEPTIONS`. Model-level kural: `misconception_resolved=true ⇔ resolved_tag != null`. Simülasyon state enum'u `SimulationState`.
+- **Gizem:** `performance_type ∈ {assisted, independent}`, skor 0..100, delta 0..50 CHECK constraint'leriyle aynı sınırlar. ID pattern'leri: `stu_*`, `cnt_*`, `ev_*`, `ses_*`. Seed doğrulaması için `StudentTwin.model_validate(...)` kullanılabilir; başlangıç durumu `fixtures/student_twin.initial.json`.
+- Yeni misconception etiketi / enum değeri gerekirse worklog'unuza yazın, ben ekleyip yeniden üretirim.
+- Demo sonrası kural önerisi (BE-04'te uygulanacak): `independent_score >= 70` ve aktif yanılgı yoksa `status=mastered`; `gaz_basinci` öğretmen onayına kadar `foggy` kalır.
+
+## ZEYNEP-BE-02 — FastAPI iskeleti ve endpoint stub'ları
+
+**Durum:** done (2026-11-28)
+
+### Varsayımlar
+- Route'lar yalnızca `orchestration/` servislerini çağırır; iş kuralı servislerde. Servisler AI ve veri erişimi için `orchestration/ports.py` içindeki Protocol'leri kullanır.
+- Semra/Gizem implementasyonları gelene kadar `orchestration/fakes.py` içindeki in-memory fake'ler kullanılır (başka ekibin klasörüne geçici kod yazılmaz).
+- `GET /api/teacher/dashboard` ve `POST /api/demo/reset` opsiyonel `student_id` query parametresi alır (reset için varsayılan `stu_ece_8a`).
+- CORS allow-list `CORS_ORIGINS` env değişkeninden (virgülle ayrılmış), varsayılan `http://localhost:5173`.
+- Request ID: geçerli `X-Request-ID` header'ı varsa korunur, yoksa `req_<hex>` üretilir; hem header'da hem hata gövdesinde döner.
+- Loglarda öğrenci mesajı yazılmaz; yalnız method, path, status, request_id, süre.
+
+### Beklenen çıktı
+- `app/main.py` (`create_app`), `app/dependencies.py`, `app/errors.py`, `app/routers/*`, `app/orchestration/{ports,fakes,services}.py`
+- `packages/contracts/openapi.json`
+- `tests/integration/test_api.py`: her endpoint için success + 404 + 422
+
+### Test sonucu
+- `cd services/api && .venv/Scripts/python -m pytest` → **77 passed** (33 kontrat + 44 API)
+  - Her endpoint için success + 404 + 422; ek olarak 405, 409 (oturum/senaryo çakışması), 500 (detay sızdırmaz).
+  - Evaluate idempotent (ikinci çağrı `duplicate=true`, skor tekrar artmaz); `assisted` bağımsız skoru artırmaz.
+  - Reset sonrası skor 35, evidence 0, yanılgı geri gelir.
+  - Request ID header propagation; CORS allow-list (izinsiz origin ve `*` reddedilir).
+  - 422 cevabı ve access log öğrenci metnini içermez.
+  - `/api/openapi.json` 7 kilitli path'i içerir; `/api/docs` (Swagger) açılır.
+- `packages/contracts/openapi.json` üretildi (`export_contracts.py --check` testte doğrulanıyor).
+
+### Değişen dosyalar
+- `services/api/app/{main.py, dependencies.py, errors.py}`
+- `services/api/app/routers/{common,health,twin,recommend,simulation,teacher,demo}.py`
+- `services/api/app/orchestration/{ports,fakes,services}.py`
+- `packages/contracts/openapi.json`
+- `tests/integration/test_api.py`
+
+### Çalıştırma
+```bash
+cd services/api
+.venv/Scripts/python -m uvicorn app.main:app --reload   # http://localhost:8000/api/docs
+```
+Env: `CORS_ORIGINS` (virgüllü liste), `KIKO_FIXTURES_DIR` (fake store seed klasörü).
+
+### Entegrasyon notları
+- **Gizem:** Beklenen interface'ler `app/orchestration/ports.py` içinde: `StudentTwinRepository.get/list_all`, `ContentTwinRepository.list_by_topic`, `LearningEvidenceRepository.list_for_student/get_for_session/record_with_twin` (evidence + twin **tek transaction**, aynı `session_id` ikinci kez gelirse no-op), `SimulationSessionRepository.create/get/save`, `DemoResetService.reset`, `HealthProbe.health`. İmza değişikliği gerekirse worklog'a yazın. Twin skor hesabı (`apply_evidence`) backend'de; repository sadece verilen twin'i yazar.
+- **Semra:** `KikoChatService.reply(session, student_message) -> KikoTurn(text, next_state, mood, fallback_used)` ve `EvidenceEvaluator.evaluate(session) -> EvaluationResult(evidence, fallback_used)`. `SimulationSession` dataclass'ı transcript (`list[ChatMessage]`) ve `state` taşır. Backend evaluator çıktısını tekrar doğrular: student_id/topic/scenario/performance_type eşleşmesi, quote'un transcript'te birebir geçmesi, `resolved_tag ∈ KNOWN_MISCONCEPTIONS`; aksi halde `evidence_rejected`. Hata sınıfları için önerim: timeout → `DomainError(ai_timeout)`, bozuk çıktı → `DomainError(ai_invalid_output)` (ya da kendi exception'larınız, ben çeviririm).
+- **Zilan:** Hata gövdesi her zaman `ErrorResponse` (`error.code`, `error.message`, `error.request_id`). `X-Request-ID` header'ı expose edildi. Chat'te ilk mesajda `session_id` göndermeyin; dönen `session_id` ile devam edin. `state === "ready_to_evaluate"` olunca `/api/simulation/evaluate` çağrılır.
+- Fake chat keyword tabanlıdır ve yalnızca geçici; gerçek state machine SEMRA-AI-03.
+
+## Kapsam kararı — öğretmen görünümü (2026-11-28)
+
+Ürün sahibi kararı: **ayrı login sayfası yok.** Öğrenci ↔ öğretmen geçişi ekrandaki bir switch ile yapılır. Proje büyütülmez.
+
+- Backend: auth/login/rol endpoint'i eklenmez. `GET /api/teacher/dashboard` auth'suz çalışır (demo verisi sentetik).
+- Temizlik: `packages/contracts/schemas/` (openapi.json ile aynı şemalar) ve kullanılmayan request fixture'ları kaldırıldı. Semra structured output şemasını `LearningEvidence.model_json_schema()` ile alır.
+
+### CROSS_TEAM_REQUEST → Zilan
+ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olarak yapılsın (route veya login yok). Öğretmen görünümü `GET /api/teacher/dashboard?student_id=stu_ece_8a` kullanır; switch'e geçildiğinde yeniden fetch edilirse yeni evidence sayfa yenilemeden görünür (ZILAN-GAM-05 kabul kriteri).
+
+## ZEYNEP-BE-03 — Açıklanabilir recommendation motoru
+
+**Durum:** done (2026-11-28)
+
+### Varsayımlar
+- Saf fonksiyon: `app/recommender.py` → `recommend(twin, topic, contents, limit, similarity=None)`. DB/AI erişimi yok.
+- Puan: +10 taban, +45 aktif yanılgı eşleşmesi, +20 format tercihi, +15 süre ≤ dikkat süresi, +10 zorluk uyumu, dikkat süresini aşan her dakika −1 (en fazla −10).
+- Hedef zorluk bağımsız skordan: `<30 easy`, `30–69 medium`, `≥70 hard` (Ece 35 → medium).
+- Sıralama: skor ↓, similarity ↓ (yalnız eşit skorlarda), süre ↑, content_id ↑.
+- Pedagojik hard kurallar: konu eşleşmesi zorunlu (similarity bunu aşamaz); dikkat süresine uyan bir içerik varsa ilk öneri ona uyar.
+- `why` = `why_template` + format/süre gerekçesi (öğrenci adı kullanılmaz; Türkçe ek uyumu sorunu olmasın diye).
+
+### Test sonucu
+- `cd services/api && .venv/Scripts/python -m pytest` → **82 passed** (9 yeni recommender testi: tam puan dökümü, −10 tavanı, Ece ilk öneri ≤ 6 dk, ilk öneri dikkat süresine terfi, girdi sırasından bağımsız determinizm, hard filter > similarity, similarity yalnız eşitlik bozar, limit, API çıktısı = `recommend.response.json` fixture).
+
+### Değişen dosyalar
+- `services/api/app/recommender.py` (yeni), `app/orchestration/services.py` (stub → motor)
+- `packages/contracts/fixtures/recommend.response.json` (gerçek motor çıktısı)
+- `tests/integration/test_recommender.py`
+
+### Entegrasyon notları
+- **Gizem:** pgvector benzerlik skoru gelirse `similarity: dict[content_id, float]` olarak verilir; yalnız tie-breaker. ContentTwin seed'lerinde `duration_min`, `format`, `difficulty`, `target_misconception` doğru doldurulmalı; skor tamamen bunlara dayanıyor.
+- **Zilan:** "Neden bu içerik?" için `why`; sinyal rozetleri için `matched_signals[].signal/points/detail`.
+
+## Ek — Kiko enerji ödülü (2026-11-28)
+- `apply_evidence` (`app/orchestration/services.py`): çözülen yanılgı → `energy_level +18` (Ece 62 → 80), çözülmeyen deneme → `+5` (çaba ödülü), üst sınır 100. Assisted/independent fark etmez; enerji mastery değil motivasyon sinyalidir. Kontrat değişmedi.
+- Test: demo sonrası twin `student_twin.after_demo.json` ile birebir eşit; çözülmeyen denemede enerji 67, mood `concerned`, bağımsız skor 35 kalır. `pytest` → **84 passed**.
+- **Zilan:** `kiko_state.energy_level` artışı "ödül" animasyonu için kullanılabilir (önceki ve sonraki twin farkı).
+
+## Entegrasyon hazırlığı (2026-11-28)
+
+### Gizem'in CROSS_TEAM_REQUEST'lerine cevap
+1. **DB bağımlılıkları:** Tek dosya `services/api/requirements.txt`. BE-04'te `app/db/requirements.txt` içeriğini oraya ben taşırım; sen kendi dosyanda tutmaya devam et, merge sonrası silinir. `.gitignore` kökte, sahibi Zeynep (hazır).
+2. **`feat/zeynep-backend` → `dev`:** PR #1 açık (BE-01..03). Merge edildiğinde haber verilecek; `dev`'i branch'ine merge et.
+3. **Embedding:** MVP'de **embedding yok**. Recommender kural tabanlı; similarity yalnız tie-breaker ve opsiyonel. `CREATE EXTENSION vector` kalsın (teknoloji kararı), embedding kolonu eklenmesin. Gerekirse sonra ayrı migration.
+
+### Port değişikliği (Gizem için önemli)
+`LearningEvidenceRepository.record_with_twin(session_id, transcript_hash, evidence, updated_twin) -> bool`
+- `transcript_hash` backend'de `app.orchestration.ports.transcript_hash(transcript)` ile hesaplanır (sha256 hex, 64 karakter, kanonik JSON). Tablodaki `transcript_hash` kolonu bu değeri alır.
+- Aynı `(session_id, transcript_hash)` → no-op, `False` döner; yeni kayıt → `True`.
+
+### Docker
+- Kök `docker-compose.yml`: `api` (varsayılan), `postgres` (`--profile db`, Gizem'in `infra/postgres` tanımından), `ollama` (`--profile ai`, Semra finalize edecek). `web` Zilan'ın uygulaması gelince eklenecek.
+- `services/api/Dockerfile` (python:3.12-slim, root olmayan kullanıcı, healthcheck), `.dockerignore`, `.env.example`.
+- Doğrulama: `docker compose config` ✅ (3 servis). **`docker compose up --build` çalıştırılamadı: Docker Desktop bu makinede kapalıydı.** Build doğrulaması bekliyor.
+- `pytest` → **85 passed**.

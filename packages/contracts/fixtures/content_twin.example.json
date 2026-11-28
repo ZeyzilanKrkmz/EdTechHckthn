@@ -1,0 +1,12 @@
+{
+  "content_id": "cnt_sivi_04",
+  "title": "Aynı Yükseklik, Farklı Kap",
+  "source_platform": "Fenigma",
+  "url": "https://example.org/resource",
+  "topic": "sivi_basinci",
+  "target_misconception": "sivi_basinci_kap_sekline_baglidir",
+  "format": "interactive_sim",
+  "duration_min": 4,
+  "difficulty": "medium",
+  "why_template": "Kap şekli yanılgısını deneyle görünür kılar."
+}
