@@ -29,6 +29,7 @@ from app.models import (
 )
 from app.orchestration.ports import SimulationSession
 from app.repositories import errors
+from app.repositories.rules import checked_mastery
 
 
 def make_engine(url: URL | str | None = None) -> Engine:
@@ -163,10 +164,11 @@ class PostgresLearningEvidenceRepository:
         evidence: LearningEvidence,
         updated_twin: StudentTwin,
     ) -> bool:
-        # Eşzamanlı değerlendirmelerde skor ezilmesi GIZEM-DB-04'te ele alınacak.
         if evidence.student_id != updated_twin.student_id:
             raise errors.conflict("Evidence ve twin farklı öğrencilere ait.")
         with _transaction(self._engine) as db:
+            # Aynı öğrencinin yazımları sıraya girer.
+            _lock_student(db, evidence.student_id)
             inserted = db.execute(
                 insert(tables.LearningEvidence)
                 .values(
@@ -179,29 +181,38 @@ class PostgresLearningEvidenceRepository:
             ).first()
             if inserted is None:
                 return False
-            _save_twin(db, updated_twin)
+            row = db.get(tables.TopicMastery, (evidence.student_id, evidence.topic.value))
+            current = _from_row(TopicMastery, row) if row else None
+            mastery = checked_mastery(current, updated_twin, evidence)
+            _save_twin(db, updated_twin, evidence.topic, mastery)
             return True
 
 
-def _save_twin(db: Session, twin: StudentTwin) -> None:
-    """Evidence'ın değiştirebildiği alanları yazar: Kiko durumu ve konu skorları."""
-    result = db.execute(
+def _lock_student(db: Session, student_id: str) -> None:
+    query = (
+        select(tables.StudentTwin.student_id)
+        .where(tables.StudentTwin.student_id == student_id)
+        .with_for_update()
+    )
+    if db.execute(query).first() is None:
+        raise errors.twin_missing()
+
+
+def _save_twin(db: Session, twin: StudentTwin, topic: Topic, mastery: TopicMastery) -> None:
+    """Yalnız evidence'ın etkilediği alanları yazar: Kiko durumu ve ilgili konu."""
+    db.execute(
         update(tables.StudentTwin)
         .where(tables.StudentTwin.student_id == twin.student_id)
         .values(**twin.kiko_state.model_dump(mode="json"), updated_at=func.now())
     )
-    if result.rowcount != 1:
-        raise errors.twin_missing()
-    for topic, mastery in twin.topic_mastery.items():
-        values = mastery.model_dump(mode="json")
-        db.execute(
-            insert(tables.TopicMastery)
-            .values(student_id=twin.student_id, topic=topic.value, **values)
-            .on_conflict_do_update(
-                index_elements=["student_id", "topic"],
-                set_={**values, "updated_at": func.now()},
-            )
+    db.execute(
+        update(tables.TopicMastery)
+        .where(
+            tables.TopicMastery.student_id == twin.student_id,
+            tables.TopicMastery.topic == topic.value,
         )
+        .values(**mastery.model_dump(mode="json"), updated_at=func.now())
+    )
 
 
 class PostgresSimulationSessionRepository:

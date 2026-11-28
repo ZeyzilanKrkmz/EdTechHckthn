@@ -53,6 +53,18 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 - Zeynep: `services/api/Dockerfile` `data/seeds` dizinini kopyalamıyor; container'da seed çalışacaksa gerekli.
 - Zilan / ekip: gerçek ve doğrulanmış kaynak URL'leri sağlanırsa aynı ID'lerle güncellenir.
 
+## GIZEM-DB-04 — Evidence transaction ve concurrency (2026-11-28)
+
+- `record_with_twin`: öğrenci satırı `FOR UPDATE` ile kilitlenir; evidence ve twin tek transaction'da yazılır.
+- Gelen skor "güncel skor + `confidence_delta`" değilse veya yanılgı listesi eskiyse `conflict` (409); hiçbir şey yazılmaz. `assisted` evidence bağımsız skoru değiştiremez. Port değişmedi.
+- Yalnız evidence'ın konusu ve `kiko_state` yazılır.
+- Test: DB 76 passed, 1 skipped (memory'de transaction rollback testi); API 85 passed. Lint/type-check çalıştırılmadı.
+- Bilinen sınır: `confidence_delta=0` olan iki eşzamanlı değerlendirmede `energy_level` ödülünün biri kaybolabilir.
+
+### Entegrasyon notu
+
+- Zeynep: `conflict` gelirse istemci `evaluate`'i tekrar deneyebilir. Önceki CROSS_TEAM_REQUEST'lerin (3. istek ve port değişikliği) için ek değişiklik gerekmiyor.
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
@@ -65,7 +77,7 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 | GIZEM-DB-01 | Şema ve migration | PR 1 | incelemede (#2) |
 | GIZEM-DB-02 | Repository katmanı | PR 2 | tamamlandı, PR bekliyor |
 | GIZEM-DB-03 | Seed verileri | PR 3 | tamamlandı, PR bekliyor |
-| GIZEM-DB-04 | Evidence transaction ve concurrency | PR 4 | bekliyor |
+| GIZEM-DB-04 | Evidence transaction ve concurrency | PR 4 | tamamlandı, PR bekliyor |
 | GIZEM-DB-05 | Demo reset ve veri doğrulama | PR 5 | bekliyor |
 
 ## Test sonuçları

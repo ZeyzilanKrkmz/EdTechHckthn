@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from app.models import ComponentHealth, ContentTwin, LearningEvidence, StudentTwin, Topic
 from app.orchestration.ports import SimulationSession
 from app.repositories import errors
+from app.repositories.rules import checked_mastery
 
 
 class _Store:
@@ -82,12 +83,12 @@ class MemoryLearningEvidenceRepository:
             current = self._s.twins.get(updated_twin.student_id)
             if current is None:
                 raise errors.twin_missing()
+            mastery = checked_mastery(
+                current.topic_mastery.get(evidence.topic), updated_twin, evidence
+            )
             merged = current.model_copy(deep=True)
             merged.kiko_state = updated_twin.kiko_state.model_copy(deep=True)
-            merged.topic_mastery = {
-                **merged.topic_mastery,
-                **copy.deepcopy(updated_twin.topic_mastery),
-            }
+            merged.topic_mastery = {**merged.topic_mastery, evidence.topic: mastery.model_copy(deep=True)}
             self._s.evidence[key] = evidence.model_copy(deep=True)
             self._s.twins[merged.student_id] = merged
             return True
