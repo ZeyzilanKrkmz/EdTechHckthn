@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 
 from pydantic import ValidationError
 
+from app import recommender
 from app.errors import DomainError, NotFoundError
 from app.models import (
     CONTRACT_VERSION,
@@ -27,11 +28,8 @@ from app.models import (
     KikoMood,
     LearningEvidence,
     MasteryStatus,
-    MatchedSignal,
-    Recommendation,
     RecommendRequest,
     RecommendResponse,
-    SignalType,
     SimulationChatRequest,
     SimulationChatResponse,
     SimulationEvaluateRequest,
@@ -102,20 +100,10 @@ class KikoBackend:
 
     # -------------------------------------------------------------- recommend
     def recommend(self, req: RecommendRequest) -> RecommendResponse:
-        """Stub until ZEYNEP-BE-03: topic filter + stable order, base signal only."""
-        self.get_twin(req.student_id)
-        contents = sorted(self.p.contents.list_by_topic(req.topic), key=lambda c: c.content_id)
-        recs = [
-            Recommendation(
-                content=c,
-                score=10,
-                why=c.why_template,
-                matched_signals=[
-                    MatchedSignal(signal=SignalType.base, points=10, detail="Konu eşleşmesi")
-                ],
-            )
-            for c in contents[: req.limit]
-        ]
+        twin = self.get_twin(req.student_id)
+        recs = recommender.recommend(
+            twin, req.topic, self.p.contents.list_by_topic(req.topic), req.limit
+        )
         return RecommendResponse(student_id=req.student_id, topic=req.topic, recommendations=recs)
 
     # -------------------------------------------------------------- simulation
