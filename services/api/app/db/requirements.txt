@@ -1,0 +1,8 @@
+# Veritabanı katmanı bağımlılıkları (sahibi: Gizem). Python 3.12.
+# Ortak bir bağımlılık dosyası açılırsa oraya taşınır.
+alembic==1.20.1
+psycopg[binary]==3.3.9
+SQLAlchemy==2.1.9
+
+# test
+pytest==9.2.0
