@@ -93,10 +93,10 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 | Task | İçerik | PR | Durum |
 |---|---|---|---|
 | GIZEM-DB-01 | Şema ve migration | PR 1 | merge edildi (#2) |
-| GIZEM-DB-02 | Repository katmanı | PR 2 | tamamlandı, PR bekliyor |
-| GIZEM-DB-03 | Seed verileri | PR 3 | tamamlandı, PR bekliyor |
-| GIZEM-DB-04 | Evidence transaction ve concurrency | PR 4 | tamamlandı, PR bekliyor |
-| GIZEM-DB-05 | Demo reset ve veri doğrulama | PR 5 | tamamlandı, PR bekliyor |
+| GIZEM-DB-02 | Repository katmanı | PR 2 | incelemede |
+| GIZEM-DB-03 | Seed verileri | PR 3 | incelemede |
+| GIZEM-DB-04 | Evidence transaction ve concurrency | PR 4 | incelemede |
+| GIZEM-DB-05 | Demo reset ve veri doğrulama | PR 5 | incelemede |
 
 ## Test sonuçları
 
