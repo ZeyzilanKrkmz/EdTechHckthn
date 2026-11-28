@@ -23,7 +23,6 @@ Zorunlu (biri sağlanmazsa eklenmez):
 Tercih (adaylar arasında sıralamak için):
 
 - Belirli bir yanılgıyı hedefliyor.
-- Kısa (Ece için ≤ 6 dk).
 - Altyazılı veya etkileşimli.
 
 Denge: her konu ve yanılgı için mümkünse farklı türler (video, simülasyon, deney, okuma, quiz).
@@ -31,26 +30,15 @@ Denge: her konu ve yanılgı için mümkünse farklı türler (video, simülasyo
 ## Onay akışı
 
 1. Aday `dogrulama_listesi.csv`'ye yazılır.
-2. İnsan açıp inceler: `uygun_mu`, `gercek_sure_dk`, `dogrulama_tarihi`.
-3. Yalnız onaylananlar seed'e işlenir: `url_verified_on` dolu, `duration_verified=true`, `needs_human_review=false`.
+2. İnsan açıp inceler: `uygun_mu`, `dogrulama_tarihi`.
+3. Yalnız onaylananlar seed'e işlenir: `url_verified_on` dolu, `needs_human_review=false`.
 4. Bağlantılar demo öncesi ve düzenli olarak yeniden kontrol edilir. Araç yalnız erişilebilirliği söyler, uygunluğu değil.
 
 Not: `cnt_sivi_04`'ün konu ve yanılgı alanları kontrat fixture'ıyla aynıdır; fixture'ın başlık ve adresi örnektir.
 
 ## Süreler
 
-`sure_dk` sentetik yer tutucudur. Gerçek süre için (`services/api` içinden):
-
-```
-python -m app.db.fetch_durations ../../data/seeds/dogrulama_listesi.csv
-```
-
-- Videolar: YouTube Data API v3. Google Cloud'da API etkinleştirilip anahtar `YOUTUBE_API_KEY` ortam değişkenine konur. Anahtar commit edilmez.
-- Okuma yazıları: kelime sayısından tahmin (150 kelime/dk).
-- Simülasyon 8, quiz 5, deney 10, okunamayan yazı 6 dk: format varsayılanı (`format_varsayilani`). Ölçüm değil, ekip varsayımıdır; seed'de `duration_verified=false` kalır.
-- Diğer sitelerdeki videolar: elle.
-
-Sonuç `otomatik_sure_dk` ve `sure_kaynagi` sütunlarına yazılır; onaylanan değer `gercek_sure_dk`'dır. Boş bırakılırsa seed'e işlerken otomatik değer kullanılır.
+Süre ölçülmüyor ve toplanmıyor. `duration_min`, kontratta zorunlu olduğu için eski yer tutucu değerlerle duruyor (`duration_verified=false`); kontrattan kaldırılınca veritabanından da kaldırılacak.
 
 ## Mevcut öneri algoritması (`services/api/app/recommender.py`)
 

@@ -103,6 +103,14 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 - Zeynep: `duration_verified=false` iken `duration_min` kullanıcıya kesin süre gibi gösterilmesin ve öneri puanında nasıl ele alınacağı konuşulsun (alan kontratta zorunlu).
 - Zeynep: `content_twin.example.json` başlık ve adresi artık seed'den farklı (örnek veri).
 
+## ARCHITECTURE_CHANGE_REQUEST — içerik süresinin kaldırılması (2026-11-28)
+
+- Gerekçe: `duration_min` ölçülmüyor; yer tutucu değer öğrenciye ve öneri motoruna gerçek süre gibi görünüyor.
+- İstenen (Zeynep): `ContentTwin.duration_min`; `SignalType.attention_span_fit` ve `duration_penalty`; `recommender.py`'deki süre puanı, süreye göre sıralama ve ilk öneri kuralı; fixture'lar, üretilen TS/OpenAPI ve testler.
+- Etki: "Ece için ilk öneri ≤ 6 dk" kabul kriteri düşer; Zilan'ın arayüzü süre gösteriyorsa güncellenmeli.
+- Gizem (Zeynep'in değişikliğiyle birlikte): `0002` migration ile `duration_min` ve `duration_verified` sütunları, seed ve testler.
+- Kendi alanımda yapılan: süre çekme aracı kaldırıldı.
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
