@@ -25,3 +25,23 @@ Status: done (pending PR)
 - CROSS_TEAM_REQUEST (Zeynep): once `src/types/generated.ts` exists, replace `src/api/types.ts` imports.
 - Playwright specs live in apps/web/e2e (not tests/frontend) because module resolution needs apps/web/node_modules.
 - Set VITE_USE_MOCK=false and VITE_API_BASE_URL to use the real backend.
+
+## ZILAN-GAM-02 - Baros Planet map
+
+Status: done (pending PR)
+
+### Assumptions
+- StudentTwin only carries `sivi_basinci`. Zones are mapped to topics in order (kati -> sivi -> gaz). Topics without data are inferred from the learning path: before the furthest known zone = mastered; after it = available only if the previous zone is mastered, else locked_foggy. No zone state is hard-coded.
+- "Derin Deniz fog lifts after success": fog is light haze while needs_simulation, removed when mastered. Summit Camp fog lifts when Derin Deniz is mastered (extra: becomes "available").
+- CROSS_TEAM_REQUEST (Zeynep/Gizem): add `kati_basinci` / `gaz_basinci` to demo StudentTwin if per-zone data is wanted instead of inference.
+
+### Delivered
+- `features/baros/zones.ts` (pure `deriveZones`), `components/student/BarosMap.tsx` + css
+- Non-color indicators: icon + text label per status; dashed border for the active zone; `aria-current="location"` for Kiko's zone
+- Fog overlay animated with Motion (`MotionConfig reducedMotion="user"`)
+
+### Verification
+- `npm test` (vitest): 5 passed (derivation, mastery transition, no mutation, rerender on status change, text+icon)
+- `npm run build`, `npm run lint`: pass
+- `npm run test:e2e`: 11 passed (incl. axe, fog lifted on mastered response)
+- Visual check at 360 and 1440 px via screenshot

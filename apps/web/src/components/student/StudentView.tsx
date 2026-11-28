@@ -1,3 +1,4 @@
+import { BarosMap } from "./BarosMap";
 import { useTwin } from "../../features/twin/useTwin";
 
 export function StudentView() {
@@ -19,10 +20,13 @@ export function StudentView() {
   const topic = data.topic_mastery.sivi_basinci;
 
   return (
-    <section className="card" aria-labelledby="student-title">
-      <h2 id="student-title">Merhaba {data.name}!</h2>
-      <p>Bağımsız skor: {topic.independent_score}</p>
-      <p>Yardımlı skor: {topic.assisted_score}</p>
-    </section>
+    <div className="stack">
+      <section className="card" aria-labelledby="student-title">
+        <h2 id="student-title">Merhaba {data.name}!</h2>
+        <p>Bağımsız skor: {topic.independent_score}</p>
+        <p>Yardımlı skor: {topic.assisted_score}</p>
+      </section>
+      <BarosMap twin={data} />
+    </div>
   );
 }

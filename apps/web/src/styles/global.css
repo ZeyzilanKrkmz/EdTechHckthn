@@ -122,3 +122,8 @@ h3 {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.stack {
+  display: grid;
+  gap: var(--space-6);
+}

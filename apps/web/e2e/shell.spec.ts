@@ -44,7 +44,7 @@ for (const view of ["Öğrenci", "Öğretmen"]) {
   test(`axe: no violations in ${view} view`, async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: view }).click();
-    await expect(page.getByRole("heading", { level: 2 })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
     const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });
@@ -57,4 +57,31 @@ test("no browser console errors on load", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("Merhaba Ece!")).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test.describe("Baros map", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("fog lifts on Derin Deniz after mastery", async ({ page }) => {
+    const { eceTwin } = await import("../src/mocks/data");
+    const mastered = {
+      ...eceTwin,
+      topic_mastery: {
+        sivi_basinci: { ...eceTwin.topic_mastery.sivi_basinci, status: "mastered" },
+      },
+    };
+    await page.route("**/api/twin/**", (r) => r.fulfill({ json: mastered }));
+    await page.goto("/");
+    await expect(page.getByTestId("zone-derin_deniz_ussu")).toHaveAttribute("data-status", "mastered");
+    await expect(page.getByTestId("fog-derin_deniz_ussu")).toHaveCount(0);
+  });
+
+});
+
+test("Baros initial state is derived from the mock twin", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("zone-bataklik_gecidi")).toHaveAttribute("data-status", "mastered");
+  await expect(page.getByTestId("zone-derin_deniz_ussu")).toHaveAttribute("data-status", "needs_simulation");
+  await expect(page.getByTestId("fog-derin_deniz_ussu")).toHaveCount(1);
+  await expect(page.getByTestId("zone-zirve_kampi")).toHaveAttribute("data-status", "locked_foggy");
 });
