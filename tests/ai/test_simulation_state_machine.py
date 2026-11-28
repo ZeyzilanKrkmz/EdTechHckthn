@@ -116,7 +116,10 @@ def test_ece_offline_replay_and_evaluation() -> None:
     result = backend.evaluate(
         SimulationEvaluateRequest(student_id=student_id, session_id=session_id)
     )
-    assert result.twin.topic_mastery["sivi_basinci"].independent_score == 70
+    # Yoğunlukta ipucu alındı ("Belki ikisinde de aynıdır." → hint_density): K-013 varsayılan
+    # açık (PR #9 sonrası), kanıt destekli, bağımsız skor değişmez.
+    assert result.evidence.performance_type is PerformanceType.assisted
+    assert result.twin.topic_mastery["sivi_basinci"].independent_score == 35
     saved = backend.p.sessions.get(session_id)
     assert saved is not None
     assert saved.state is State.completed

@@ -264,3 +264,61 @@ def test_fresh_water_as_the_yardstick_is_accepted(text: str) -> None:
 @pytest.mark.parametrize("text", AUDIT12_DENSITY_WRONG)
 def test_fresh_water_yardstick_with_wrong_conclusion_is_rejected(text: str) -> None:
     assert explains_density(text) is False
+
+
+# ---- Gizem, PR #11 (29.11) -------------------------------------------------------------
+GIZEM11_DEPTH_CORRECT = [
+    "Aslında derinlik önemli, ikisinde aynı",
+    "Derinlik önemli, ikisinde de aynı.",
+    "Yükseklik belirler, ikisi de eşit.",
+]
+GIZEM11_DEPTH_WRONG = [
+    "Derinlik önemli olabilir, ikisinde aynı.",
+    "Derinlik önemli değil, ikisinde aynı.",
+    "Derinlik önemli, ikisinde aynı miktar su var.",
+    "Derinlik önemli, ikisinde farklı.",
+    "Genişlik önemli, ikisinde aynı.",
+    "Derinlik önemli mi, ikisinde aynı mı?",
+    # denetci-16 / K-017: verilen bilgiyi tekrarlamak sonuç değildir
+    "Derinlik önemli, ikisinin de yüksekliği aynı.",
+    "Yükseklik önemli, ikisi de aynı.",
+]
+GIZEM11_DENSITY_CORRECT = [
+    "Yoğunluk basıncı değiştirir, tuzlu suda daha fazla.",
+    "Sıvının yoğunluğu da basıncı değiştirir, tuzlu suyun dibinde daha yüksek.",
+]
+GIZEM11_DENSITY_WRONG = [
+    # Bilinçli: kural doğru ama transfer sorusunu (hangi tankta?) cevaplamıyor.
+    "Sıvının yoğunluğu da basıncı değiştirir",
+    "Yoğunluk basıncı değiştirmez, tuzlu suda daha fazla.",
+    "Yoğunluk basıncı değiştirir, tatlı suda daha fazla.",
+    "Yoğunluk basıncı değiştirir, tuzlu suda daha az.",
+    "Yoğunluk basıncı değiştirir, tuzlu suda basınç aynı.",
+    "Yoğunluk basıncı değiştirir, tuzlu su daha fazla.",
+    # denetci-16: "tuzlu suda daha fazla" basınçla ilgisiz bir şeye bağlanıyor
+    "Yoğunluk önemli, tuzlu suda daha çok tuz var.",
+    "Yoğunluk önemli, tuzlu suda daha fazla yüzeriz.",
+    "Yoğunluk önemli, tuzlu suda daha fazla su var.",
+    "Yoğunluk önemli, tuzlu suda daha büyük kaldırma kuvveti olur.",
+    "Yoğunluk önemli, tuzlu suyun dibinde daha fazla tuz birikir.",
+]
+
+
+@pytest.mark.parametrize("text", GIZEM11_DEPTH_CORRECT)
+def test_depth_rule_with_equal_conclusion_is_accepted(text: str) -> None:
+    assert explains_depth(text) is True
+
+
+@pytest.mark.parametrize("text", GIZEM11_DEPTH_WRONG)
+def test_depth_rule_with_hedge_negation_or_wrong_term_is_rejected(text: str) -> None:
+    assert explains_depth(text) is False
+
+
+@pytest.mark.parametrize("text", GIZEM11_DENSITY_CORRECT)
+def test_density_rule_applied_to_salt_water_is_accepted(text: str) -> None:
+    assert explains_density(text) is True
+
+
+@pytest.mark.parametrize("text", GIZEM11_DENSITY_WRONG)
+def test_density_rule_without_salt_conclusion_is_rejected(text: str) -> None:
+    assert explains_density(text) is False

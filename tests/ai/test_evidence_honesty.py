@@ -16,7 +16,6 @@ from app.ai.kiko_composer import KikoReplyComposer
 from app.ai.kiko_prompt import ReplyIntent
 from app.ai.provider import LLMMessage
 from app.dependencies import build_backend
-from app.errors import DomainError
 from app.models import (
     LearningEvidence,
     PerformanceType,
@@ -32,6 +31,7 @@ from app.simulation.chat import SimulationChatService
 from app.simulation.state_machine import next_turn
 
 MOCK = AISettings.from_env({"MOCK_MODE": "true"})
+NO_DOWNGRADE = AISettings.from_env({"MOCK_MODE": "true", "EVIDENCE_HINT_DOWNGRADE": "false"})
 # K-013 tam hâli: backend tür düşürmeye izin verince Zeynep'in PR'ında açılır.
 DOWNGRADE = AISettings.from_env({"MOCK_MODE": "true", "EVIDENCE_HINT_DOWNGRADE": "true"})
 LIVE_ENV = {"LLM_MODEL": "test", "LLM_BASE_URL": "http://localhost"}
@@ -197,7 +197,7 @@ def test_without_downgrade_flag_hinted_session_stays_backend_compatible(
     messages: list[str],
 ) -> None:
     """Geçiş (bayrak kapalı): tür korunur, backend kabul eder; öğretmen incelemesi istenir."""
-    backend = mock_backend()  # varsayılan ayar: EVIDENCE_HINT_DOWNGRADE kapalı
+    backend = mock_backend(NO_DOWNGRADE)  # bayrak açıkça kapalı (eski kurulum)
     session = chat(backend, messages)
     result = backend.evaluate(
         SimulationEvaluateRequest(student_id="stu_ece_8a", session_id=session.session_id)
@@ -257,12 +257,6 @@ def test_model_cannot_upgrade_a_hinted_session_to_independent() -> None:
         StructuredEvidenceEvaluator(strict, [Echo(claim.model_dump_json())]).evaluate(session)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=DomainError,
-    reason="Backend yalnız independent→assisted düşürmeye izin verene kadar (CROSS_TEAM_REQUEST, "
-    "Zeynep): _ground_evidence performance_type farkını reddediyor. Geçtiğinde xfail kaldırılır.",
-)
 def test_hinted_session_through_backend_keeps_independent_score() -> None:
     backend = mock_backend(DOWNGRADE)
     session = chat(backend, S2)

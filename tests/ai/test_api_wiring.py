@@ -145,10 +145,6 @@ def test_unreachable_model_is_visible_as_fallback_not_error(
     assert second.json()["fallback_used"] is True  # arayüz "yedek" rozeti gösterebilir
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="CROSS_TEAM_REQUEST Zeynep: AIError → DomainError(exc.code) çevirisi yok; bugün 500.",
-)
 def test_strict_ai_surfaces_model_outage_as_domain_error(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -230,23 +226,20 @@ def test_reference_c_insufficient_or_retracted_never_scores(
 HINTED = ["Başlayalım!", DEMO[1], "Aynıdır herhalde.", DEMO[2]]
 
 
-def test_reference_b_hint_today_is_flagged_but_still_raises_independent_score(
+def test_reference_b_without_downgrade_flag_still_raises_independent_score(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Bugünkü gerçek davranış (K-020, Zeynep'in izni bekleniyor): görünür kılmak için."""
-    client = _client(AISettings.from_env(MOCK), monkeypatch)
+    """Bayrak açıkça kapatılırsa: ipucu öğretmene gösterilir ama skor yine 70.
+
+    Varsayılan açık (PR #9 sonrası); açık hâl aşağıdaki testte.
+    """
+    client = _client(AISettings.from_env({**MOCK, "EVIDENCE_HINT_DOWNGRADE": "false"}), monkeypatch)
     evidence, score, card = _run(client, HINTED)
     assert evidence["teacher_flag"] == "needs_teacher_review"
     assert "ipucu" in card
-    assert score == 70  # ← analizin Yol B'si bugün sağlanmıyor; aşağıdaki xfail hedefi
+    assert score == 70  # yalnız bayrak kapalıyken
 
 
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,  # bugün: /evaluate 422 evidence_rejected (performance_type uyuşmazlığı)
-    reason="K-020: backend independent→assisted düşürmeye izin vermiyor (Zeynep). "
-    "İzin gelince EVIDENCE_HINT_DOWNGRADE=true ile geçer; bu xfail'i kaldırın.",
-)
 def test_reference_b_hinted_success_is_assisted_and_keeps_independent_score(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -102,7 +102,16 @@ _PRESSURE_HIGHER = _rx(
     r"\bbasin\w*\s+(da\s+)?artar|"
     r"\bdaha\s+(cok|fazla)\s+(iter|bastirir)"
 )
-_DENSITY_MATTERS = _rx(r"\byogunlu\w*\s+(da\s+)?(onemli|bagli|belirle|etkiler)")
+_DENSITY_MATTERS = _rx(
+    r"\byogunlu\w*\s+(da\s+)?((\w+\s+)?basinc\w*\s+)?(onemli|bagli|belirle|etkiler|degistir(ir|iyor)\b)"
+)
+# Kural + tuzlu suya uygulanan sonuç: "Yoğunluk basıncı değiştirir, tuzlu suda daha fazla."
+_SALT_LOCATIVE_HIGHER = _rx(
+    r"\btuzlu\s+su(da|yun\s+dibinde|\s+tankinda)\s+(daha\s+)?(fazla|cok|yuksek|buyuk)"
+    # Sıfattan sonra cümle biter ya da basınç/"olur" gelir: "tuzlu suda daha çok tuz var"
+    # basınçla ilgisizdir (denetci-16).
+    r"(\s+olur)?(\s+basin\w*)?\s*$"
+)
 _PRESSURE_LOWER = _rx(r"\bbasin\w*\s+(da\s+)?(daha\s+)?(az|dusuk|kucuk)\w*|\bazalir\b")
 
 
@@ -182,6 +191,12 @@ _DEPTH_DISMISSED = _rx(
 
 # Gerekçeli eşitlik: "İkisi eşit çünkü su seviyeleri aynı." Yalnız "Yükseklikleri aynı." (bilgi
 # tekrarı, K-017) tek eşitlik içerir ve bağlaç yoktur; burada sonuç ve gerekçe ayrı ayrı söylenir.
+_DEPTH_MATTERS = _rx(
+    r"\b(derin|yukseklig|yukseklik|seviye)\w*\s+(\w+\s+)?(onemli|belirler|belirleyici)\b"
+)
+# Yalnız "ikisinde (de) aynı": sonuç basınç hakkındadır. "İkisinin de yüksekliği aynı" ya da
+# "ikisi de aynı" verilen bilgiyi tekrarlar (K-017, denetci-16).
+_BOTH_EQUAL = _rx(r"\bikisinde\s+(de\s+)?(basin\w*\s+)?(ayni|esit)\w*")
 _REASONED_EQUALITY = _rx(r"\b(cunku|icin|oldugundan|yuzden|dolayi)\b")
 # Sonuç basınçla ilgili olmalı (denetci-11: "Yükseklikleri aynı çünkü ikisi de aynı seviyede"
 # bilgi tekrarıdır): "basınç … aynı/eşit" ya da "ikisi eşit".
@@ -240,6 +255,8 @@ def explains_depth(text: str) -> bool:
         return False
     if _MISCONCEPTION_TERM.search(t) and not _CONTRASTED.search(t) and not _CONCEDED_TERM.search(t):
         return False  # "derinlik aynı olduğu için hacimleri de aynı" (denetci-11)
+    if _DEPTH_MATTERS.search(t) and _BOTH_EQUAL.search(t):
+        return True  # kural + sonuç: "Aslında derinlik önemli, ikisinde aynı." (Gizem, PR #11)
     if _REASONED_EQUALITY.search(t) and _PRESSURE_EQUAL.search(t) and _DEPTH_EQUAL.search(t):
         return True  # sonuç (basınç eşit) + gerekçe (derinlik aynı), S3 bataryası
     return bool("basin" in t or _DEPENDENCY.search(t) or _CONTRASTED.search(t))
@@ -283,7 +300,7 @@ def explains_density(text: str) -> bool:
     if (
         _DENSITY_MATTERS.search(t)
         and _SALT.search(t)
-        and _SALT_DENSER.search(t)
+        and (_SALT_DENSER.search(t) or _SALT_LOCATIVE_HIGHER.search(t))
         and not _WRONG_CONCLUSION.search(t)
     ):
         return True  # kural + uygulama: "Basınç yoğunluğuna bağlı, tuzlu su daha yoğun." (S3)

@@ -926,7 +926,7 @@ Canlı modelde öğrenci "Doğru cevap ne?" diye sorunca Kiko "İkinci tankın d
 
 ## PR #9 sonrası: xfail temizliği ve Gizem'in iki cümlesi (2026-11-29)
 
-**Durum:** review — kalite kapısı GEÇTİ, denetim bekliyor.
+**Durum:** done (2026-11-29) — kalite kapısı GEÇTİ, denetim GEÇTİ (denetci-16 KALDI → düzeltildi, denetci-17 GEÇTİ).
 
 ### Ne değişti
 - `origin/dev` (PR #9 dahil) dala alındı. Üç strict xfail artık geçiyordu (XPASS) ve kaldırıldı:
