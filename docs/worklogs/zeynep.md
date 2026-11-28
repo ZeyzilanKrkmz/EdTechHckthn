@@ -234,3 +234,44 @@ ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olar
 - Docker ile çalışan herkes (Zilan, Semra) bir kez `cp .env.example .env` yapıp `POSTGRES_PASSWORD` doldurmalı; yoksa compose açık bir hata mesajıyla durur.
 - Docker'sız geliştirme değişmedi: `cd services/api && .venv/Scripts/python -m uvicorn app.main:app --reload` → memory repository.
 - **Gizem:** `infra/postgres/docker-compose.yml` artık kök compose'a taşındı; istersen kaldırabilirsin (ya da yalnız DB testleri için tut).
+
+## Kontrat v2.0.0 — öğretmen girişli profil ve içerik süresi kaldırıldı (2026-11-28)
+
+**Ürün kararı (Zeynep):** Öğretmen öğrenci hakkında dikkat süresi / format tercihi / güçlü-zayıf yön girmeyecek; bu veriler gerçekte girilmez ve ölçülmez. İçerik süresi (`duration_min`) de ölçülmüyor (Gizem'in önerisi). İkisi de kontrattan, puanlamadan ve `why` metninden çıktı.
+
+### Kontrat değişikliği (`app/models.py`, `CONTRACT_VERSION = "2.0.0"`)
+- `StudentTwin.learning_profile` **kaldırıldı** (preferred_formats, attention_span_min, strengths, challenges).
+- `ContentTwin.duration_min` **kaldırıldı**.
+- `SignalType`: `base`, `misconception_match`, `difficulty_fit`, `active_format` (eskiler: `format_preference`, `attention_span_fit`, `duration_penalty` kalktı). `MatchedSignal.points` 0..50, `Recommendation.score` 0..100.
+- **Geçiş:** eski seed/DB satırlarından gelen `learning_profile` ve `duration_min` anahtarları model tarafından sessizce atılır (başka her fazla alan hâlâ reddedilir). `LearningProfile` sınıfı yalnız `postgres.py` import'u kırılmasın diye geçici olarak duruyor, kontratın parçası değil. Gizem'in PR'ı merge olunca ikisini de sileceğim.
+
+### Yeni öneri puanlaması (yalnız ölçülmüş veri, toplam 100)
+| Sinyal | Puan | Dayanak |
+|---|---|---|
+| base | 10 | Konu filtresi |
+| misconception_match | 50 | Öğrencinin aktif yanılgısı |
+| difficulty_fit | 25 | Bağımsız skordan hedef zorluk (<30 kolay, <70 orta, ≥70 zor) |
+| active_format | 15 | interactive_sim / experiment ("deneyerek gör") |
+- Yanılgıyı hedefleyen içerik her zaman hedeflemeyenin önüne geçer (en az 60 > en fazla 50). Dikkat süresine göre "ilk öneriyi öne alma" kuralı kalktı.
+- **Demo kriteri değişikliği:** "Ece için ilk öneri 6 dakikadan uzun değil" → **"Ece'nin ilk önerisi aktif yanılgısını (`sivi_basinci_kap_sekline_baglidir`) hedefler."** AGENTS.md'yi agentlar değiştiremez; §6 StudentTwin örneği, ZEYNEP-BE-03 puan tablosu ve bu kriter ekip tarafından güncellenmeli.
+
+### Test
+- `pytest` (backend) → **97 passed**. Recommender testleri yeni kurallara göre yeniden yazıldı; `test_api_matches_contract_fixture` → `test_api_returns_valid_explainable_recommendations` (yapı + kurallar, seed'e birebir bağlı değil) ve `test_contract_example_is_what_the_engine_produces` (fixture, kontrat örneklerinden üretilir).
+- `tests/database` benim değişikliğimle: bellek varyantları geçiyor, **Postgres varyantları kırılıyor** (`seed.student_columns` → `KeyError: 'learning_profile'`, `test_seed` eski kısa-öneri kriteri). → Gizem'in PR'ı ile **birlikte merge edilmeli.**
+
+### CROSS_TEAM_REQUEST → Gizem (birlikte merge)
+1. Migration `0002`: `student_twins`'ten `preferred_formats`, `attention_span_min`, `strengths`, `challenges` (+ ilgili CHECK'ler); `content_twins`'ten `duration_min` (+ `duration_min_positive`) ve `duration_verified` kolonlarını kaldır. Downgrade'de geri ekle.
+2. `data/seeds/student_twins.initial.json`: `learning_profile` bloğunu sil. `data/seeds/content_twins.json`: `duration_min`, `duration_verified` sil.
+3. `app/db/seed.py`: `student_columns()` artık `learning_profile` açmasın; `load_contents()` `_METADATA`'dan `duration_verified` çıksın.
+4. `app/repositories/postgres.py`: `_twin()` içinde `LearningProfile` kullanımı ve import'u kalksın.
+5. `tests/database/test_seed.py`: "short first recommendation" → "ilk öneri aktif yanılgıyı hedefler".
+6. Seed'deki gerçek içerikler serbestçe değişebilir: API testi artık seed içeriğine birebir bağlı değil.
+
+### CROSS_TEAM_REQUEST → Zilan
+- `generated/contracts.ts` (v2) yeniden kopyalanmalı. Öğrenci tarafında "Dikkat süren 6 dakika / en fazla 3 kısa içerik" filtresi, süre etiketleri ve öğretmen "Öğrenci Profilleri" formundaki dikkat süresi/format/güçlü-zayıf yön alanları kaldırılmalı. Yeni sinyal: `active_format` (öğrenci dili önerisi: "Deneyerek öğren").
+
+### Gizem'in sorularına cevap
+1. **Fixture testi:** birebir karşılaştırma gerekmiyor; artık yapı + kural kontrolü yapılıyor. Fixture'lar kontrat örneği olarak kalıyor, seed'den bağımsız. Yeni `cnt_sivi_04` (U Borusu, YouTube) için fixture güncellemesi gerekmiyor.
+2. **Süre:** kaldırıldı (yukarıda). Kriterin yerine: ilk öneri aktif yanılgıyı hedefler.
+3. **İçerik sonrası kontrol:** yeni endpoint gerekmez; mevcut `/simulation/chat` + `/simulation/evaluate` ayrı bir senaryo türüyle (ör. `icerik_kontrol_<content>`) kullanılabilir (Semra'nın state machine'i). Kanıtta kaynak içerik için **isteğe bağlı** `source_content_id` alanı önerilir; özellik yapılırken kontrata (v2.1) eklenir, şimdi değil. Performans türü **assisted** olmalı: içerik izlendikten hemen sonraki cevap destekli performanstır; yalnız `assisted_score`'u artırır, bağımsız ustalık yine bağımsız Kiko görevinden gelir.
+4. **MVP kapsamı:** "Keşfet" listesi sığar (mevcut `/recommend` ile `limit` artırılarak yapılabilir, yeni endpoint gerektirmez — Zilan). İpucu kartı ve altyazı tercihi MVP sonrası: ipucu kartı assisted/independent anlamını değiştirir (Semra), altyazı tercihi öğrenci tarafı tercih toplamayı gerektirir (az önce kaldırdığımız türden veri).

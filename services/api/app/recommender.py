@@ -1,20 +1,19 @@
-"""Explainable, deterministic recommendation engine (ZEYNEP-BE-03).
+"""Explainable, deterministic recommendation engine (ZEYNEP-BE-03, contract v2).
 
-Score (AGENTS.md):
+Only measured data is used: the student's active misconceptions and independent
+score, plus the content's own metadata. Nothing a teacher would have to type in
+(attention span, preferred formats) and no content duration (not measured).
+
+Score (sum 100):
     +10 base (topic hard filter passed)
-    +45 content targets one of the student's active misconceptions
-    +20 format is in the student's preferred formats
-    +15 duration fits the attention span
-    +10 difficulty fits the student's independent level
-    -1 per minute over the attention span, capped at -10
+    +50 content targets one of the student's active misconceptions
+    +25 difficulty fits the student's independent level
+    +15 active format (interactive simulation / experiment): see it, test it
 
-Ordering: score desc, duration asc, content_id asc. An optional vector
-similarity map may only break ties *inside* the same score and never adds
-content that failed the pedagogical hard filters.
-
-Pedagogical hard rules:
-    - topic must match the requested topic
-    - if any candidate fits the attention span, the first recommendation fits it
+Ordering: score desc, similarity desc (tie-break only), content_id asc.
+Pedagogical hard rule: topic must match the requested topic; similarity can only
+break ties and never adds content that failed the hard filter. A content that
+targets an active misconception always outranks one that does not (50 > 25 + 15).
 """
 
 from __future__ import annotations
@@ -34,19 +33,16 @@ from app.models import (
 
 POINTS = {
     SignalType.base: 10,
-    SignalType.misconception_match: 45,
-    SignalType.format_preference: 20,
-    SignalType.attention_span_fit: 15,
-    SignalType.difficulty_fit: 10,
+    SignalType.misconception_match: 50,
+    SignalType.difficulty_fit: 25,
+    SignalType.active_format: 15,
 }
-MAX_DURATION_PENALTY = 10
+ACTIVE_FORMATS = frozenset({ContentFormat.interactive_sim, ContentFormat.experiment})
 
-FORMAT_LABEL = {
-    ContentFormat.short_video: "kısa video",
-    ContentFormat.interactive_sim: "etkileşimli simülasyon",
-    ContentFormat.reading: "okuma",
-    ContentFormat.quiz: "quiz",
-    ContentFormat.experiment: "deney",
+DIFFICULTY_LABEL = {
+    Difficulty.easy: "kolay",
+    Difficulty.medium: "orta",
+    Difficulty.hard: "zor",
 }
 
 
@@ -59,11 +55,9 @@ def target_difficulty(independent_score: int) -> Difficulty:
 
 
 def score_content(twin: StudentTwin, content: ContentTwin) -> Recommendation:
-    profile = twin.learning_profile
     mastery = twin.topic_mastery.get(content.topic)
     active = mastery.active_misconceptions if mastery else []
     level = target_difficulty(mastery.independent_score if mastery else 0)
-    span = profile.attention_span_min
 
     signals = [MatchedSignal(signal=SignalType.base, points=10, detail="Konu eşleşmesi")]
     reasons: list[str] = []
@@ -76,34 +70,7 @@ def score_content(twin: StudentTwin, content: ContentTwin) -> Recommendation:
                 detail=content.target_misconception,
             )
         )
-    if content.format in profile.preferred_formats:
-        signals.append(
-            MatchedSignal(
-                signal=SignalType.format_preference,
-                points=POINTS[SignalType.format_preference],
-                detail=content.format.value,
-            )
-        )
-        reasons.append(f"tercih edilen formatta ({FORMAT_LABEL[content.format]})")
-    if content.duration_min <= span:
-        signals.append(
-            MatchedSignal(
-                signal=SignalType.attention_span_fit,
-                points=POINTS[SignalType.attention_span_fit],
-                detail=f"{content.duration_min} dk <= {span} dk",
-            )
-        )
-        reasons.append(f"{content.duration_min} dk ile dikkat süresine ({span} dk) uygun")
-    else:
-        penalty = min(MAX_DURATION_PENALTY, content.duration_min - span)
-        signals.append(
-            MatchedSignal(
-                signal=SignalType.duration_penalty,
-                points=-penalty,
-                detail=f"{content.duration_min} dk > {span} dk",
-            )
-        )
-        reasons.append(f"{content.duration_min} dk, dikkat süresinden ({span} dk) uzun")
+        reasons.append("şu an takıldığın yanılgıyı hedefliyor")
     if content.difficulty == level:
         signals.append(
             MatchedSignal(
@@ -112,6 +79,16 @@ def score_content(twin: StudentTwin, content: ContentTwin) -> Recommendation:
                 detail=content.difficulty.value,
             )
         )
+        reasons.append(f"seviyene uygun ({DIFFICULTY_LABEL[content.difficulty]})")
+    if content.format in ACTIVE_FORMATS:
+        signals.append(
+            MatchedSignal(
+                signal=SignalType.active_format,
+                points=POINTS[SignalType.active_format],
+                detail=content.format.value,
+            )
+        )
+        reasons.append("deneyerek görmeni sağlıyor")
 
     why = content.why_template
     if reasons:
@@ -135,19 +112,6 @@ def recommend(
     candidates = [c for c in contents if c.topic == topic]  # hard filter
     ranked = sorted(
         (score_content(twin, c) for c in candidates),
-        key=lambda r: (
-            -r.score,
-            -sim.get(r.content.content_id, 0.0),
-            r.content.duration_min,
-            r.content.content_id,
-        ),
+        key=lambda r: (-r.score, -sim.get(r.content.content_id, 0.0), r.content.content_id),
     )
-
-    span = twin.learning_profile.attention_span_min
-    if ranked and ranked[0].content.duration_min > span:
-        fit = next((r for r in ranked if r.content.duration_min <= span), None)
-        if fit is not None:
-            ranked.remove(fit)
-            ranked.insert(0, fit)
-
     return ranked[:limit]

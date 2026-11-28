@@ -3,7 +3,7 @@
   "info": {
     "title": "Kiko API",
     "description": "Kiko MVP — 8. sınıf Fen Bilimleri, Basınç ünitesi. Human-in-the-loop.",
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "paths": {
     "/api/health": {
@@ -525,12 +525,6 @@
           "format": {
             "$ref": "#/components/schemas/ContentFormat"
           },
-          "duration_min": {
-            "type": "integer",
-            "maximum": 120.0,
-            "minimum": 1.0,
-            "title": "Duration Min"
-          },
           "difficulty": {
             "$ref": "#/components/schemas/Difficulty"
           },
@@ -551,7 +545,6 @@
           "topic",
           "target_misconception",
           "format",
-          "duration_min",
           "difficulty",
           "why_template"
         ],
@@ -822,53 +815,6 @@
         ],
         "title": "LearningEvidence"
       },
-      "LearningProfile": {
-        "properties": {
-          "preferred_formats": {
-            "items": {
-              "$ref": "#/components/schemas/ContentFormat"
-            },
-            "type": "array",
-            "maxItems": 5,
-            "title": "Preferred Formats"
-          },
-          "attention_span_min": {
-            "type": "integer",
-            "maximum": 60.0,
-            "minimum": 1.0,
-            "title": "Attention Span Min"
-          },
-          "strengths": {
-            "items": {
-              "type": "string",
-              "maxLength": 80,
-              "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$"
-            },
-            "type": "array",
-            "maxItems": 10,
-            "title": "Strengths"
-          },
-          "challenges": {
-            "items": {
-              "type": "string",
-              "maxLength": 80,
-              "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$"
-            },
-            "type": "array",
-            "maxItems": 10,
-            "title": "Challenges"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "preferred_formats",
-          "attention_span_min",
-          "strengths",
-          "challenges"
-        ],
-        "title": "LearningProfile"
-      },
       "MasteryStatus": {
         "type": "string",
         "enum": [
@@ -887,8 +833,8 @@
           },
           "points": {
             "type": "integer",
-            "maximum": 45.0,
-            "minimum": -10.0,
+            "maximum": 50.0,
+            "minimum": 0.0,
             "title": "Points"
           },
           "detail": {
@@ -977,7 +923,7 @@
           "score": {
             "type": "integer",
             "maximum": 100.0,
-            "minimum": -10.0,
+            "minimum": 0.0,
             "title": "Score"
           },
           "why": {
@@ -1009,13 +955,11 @@
         "enum": [
           "base",
           "misconception_match",
-          "format_preference",
-          "attention_span_fit",
           "difficulty_fit",
-          "duration_penalty"
+          "active_format"
         ],
         "title": "SignalType",
-        "description": "Recommendation skor bileşenleri (AGENTS.md ZEYNEP-BE-03)."
+        "description": "Recommendation skor bileşenleri. Only measured data: no teacher-entered profile."
       },
       "SimulationChatRequest": {
         "properties": {
@@ -1190,9 +1134,6 @@
             "minimum": 1.0,
             "title": "Grade"
           },
-          "learning_profile": {
-            "$ref": "#/components/schemas/LearningProfile"
-          },
           "topic_mastery": {
             "additionalProperties": {
               "$ref": "#/components/schemas/TopicMastery"
@@ -1213,7 +1154,6 @@
           "student_id",
           "name",
           "grade",
-          "learning_profile",
           "topic_mastery",
           "kiko_state"
         ],

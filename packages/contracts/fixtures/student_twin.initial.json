@@ -2,12 +2,6 @@
   "student_id": "stu_ece_8a",
   "name": "Ece",
   "grade": 8,
-  "learning_profile": {
-    "preferred_formats": ["short_video", "interactive_sim"],
-    "attention_span_min": 6,
-    "strengths": ["gorsel_yorumlama"],
-    "challenges": ["degisken_kontrolu"]
-  },
   "topic_mastery": {
     "kati_basinci": {
       "assisted_score": 85,
@@ -19,7 +13,9 @@
       "assisted_score": 70,
       "independent_score": 35,
       "status": "needs_simulation",
-      "active_misconceptions": ["sivi_basinci_kap_sekline_baglidir"]
+      "active_misconceptions": [
+        "sivi_basinci_kap_sekline_baglidir"
+      ]
     },
     "gaz_basinci": {
       "assisted_score": 0,
