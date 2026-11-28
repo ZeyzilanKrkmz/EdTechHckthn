@@ -1,8 +1,10 @@
 # Kiko integration compose (owner: Zeynep).
 #   cp .env.example .env   # once; set POSTGRES_PASSWORD
 #   docker compose up --build                 -> postgres + api (migrate + seed on start)
-#   docker compose --profile ai up --build    -> + Ollama (Semra will finalise)
-# Postgres section proposed by Gizem (infra/postgres/), Ollama section by Semra.
+#   docker compose --profile ai up --build    -> + Ollama container (set LLM_BASE_URL=http://ollama:11434/v1)
+# Default AI setup (Semra): Ollama + qwen3:8b running on the host machine, reached via
+# host.docker.internal. If the model is down, DEMO_FALLBACK keeps Kiko working.
+# Postgres section proposed by Gizem (infra/postgres/), AI section by Semra.
 name: kiko
 
 services:
@@ -15,6 +17,21 @@ services:
     environment:
       CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-kiko}:${POSTGRES_PASSWORD:?Copy .env.example to .env and set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-kiko}
+      # AI (Semra). Inside the container "localhost" is the container itself.
+      LLM_BASE_URL: ${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      LLM_MODEL: ${LLM_MODEL:-qwen3:8b}
+      LLM_EXTRA_BODY: ${LLM_EXTRA_BODY:-{"reasoning_effort":"none"}}
+      LLM_TIMEOUT_S: ${LLM_TIMEOUT_S:-12}
+      MOCK_MODE: ${MOCK_MODE:-false}
+      DEMO_FALLBACK: ${DEMO_FALLBACK:-true}
+      STRICT_AI: ${STRICT_AI:-false}
+      EVALUATOR_LLM: ${EVALUATOR_LLM:-false}
+      # K-013: a hinted independent task becomes assisted evidence (backend allows downgrade).
+      EVIDENCE_HINT_DOWNGRADE: ${EVIDENCE_HINT_DOWNGRADE:-true}
+      # Background model warm-up at container start (skipped in MOCK_MODE).
+      AI_WARMUP: ${AI_WARMUP:-true}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       postgres:
         condition: service_healthy

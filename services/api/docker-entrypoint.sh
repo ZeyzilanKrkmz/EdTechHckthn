@@ -11,4 +11,13 @@ if [ -n "$DATABASE_URL" ]; then
   python -m app.db.seed
 fi
 
+# Load the local model in the background so the first student turn does not hit
+# LLM_TIMEOUT_S on a cold start (qwen3:8b: 40-99 s cold, ~3 s warm). Never blocks
+# startup; failure only means the first turns use the deterministic fallback.
+# Skipped in MOCK_MODE, with AI_WARMUP=false, or before app/ai/warmup.py exists.
+if [ "${MOCK_MODE:-false}" != "true" ] && [ "${AI_WARMUP:-true}" = "true" ]    && [ -f app/ai/warmup.py ]; then
+  echo "kiko: ai warmup (background)"
+  python -m app.ai.warmup &
+fi
+
 exec uvicorn app.main:app --host 0.0.0.0 --port 8000
