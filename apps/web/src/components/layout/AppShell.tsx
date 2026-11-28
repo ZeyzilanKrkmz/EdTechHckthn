@@ -12,6 +12,8 @@ export interface NavItem {
 
 interface Props {
   portalName: string;
+  /** Name written on the notebook cover label (student: field journal, teacher: observation sheet). */
+  notebookName: string;
   menuLabel: string;
   items: readonly NavItem[];
   currentPath: string;
@@ -23,8 +25,13 @@ interface Props {
   children: ReactNode;
 }
 
+/**
+ * The app is a notebook: the sidebar is its cover with index tabs,
+ * the main area is the paper page.
+ */
 export function AppShell({
   portalName,
+  notebookName,
   menuLabel,
   items,
   currentPath,
@@ -37,7 +44,10 @@ export function AppShell({
     <div className="shell" data-theme={theme}>
       <aside className="sidebar">
         <div className="sidebar__brand">
-          <span className="sidebar__logo">Kiko</span>
+          <span className="sidebar__label">
+            <span className="sidebar__logo">Kiko</span>
+            <span className="sidebar__notebook">{notebookName}</span>
+          </span>
           <span className="sidebar__portal">{portalName}</span>
         </div>
         {sidebarTop && <div className="sidebar__top">{sidebarTop}</div>}
@@ -71,7 +81,9 @@ export function AppShell({
           <span>{switchLink.label}</span>
         </a>
       </aside>
-      <main className="shell__main">{children}</main>
+      <main className="shell__main">
+        <div className="shell__content">{children}</div>
+      </main>
     </div>
   );
 }

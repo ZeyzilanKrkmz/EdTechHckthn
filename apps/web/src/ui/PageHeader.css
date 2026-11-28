@@ -8,7 +8,12 @@
 }
 
 .ui-page-header__eyebrow {
-  margin: 0 0 var(--space-1);
+  display: inline-block;
+  margin: 0 0 var(--space-2);
+  padding: 2px var(--space-3);
+  border: var(--border-w) dashed var(--color-line);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
   font-size: var(--text-sm);
   font-weight: var(--weight-bold);
   letter-spacing: 0.06em;
@@ -18,7 +23,14 @@
 
 .ui-page-header__title {
   margin: 0;
+  font-family: var(--font-hand);
   font-size: var(--text-xl);
+}
+
+/* highlighter swipe under the title */
+.ui-page-header__mark {
+  background: linear-gradient(transparent 62%, var(--color-accent) 62% 92%, transparent 92%);
+  padding: 0 var(--space-1);
 }
 
 .ui-page-header__subtitle {

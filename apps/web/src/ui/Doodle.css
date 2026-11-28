@@ -1,0 +1,5 @@
+.ui-doodle {
+  display: var(--doodle-display);
+  flex: none;
+  color: var(--color-primary-strong);
+}

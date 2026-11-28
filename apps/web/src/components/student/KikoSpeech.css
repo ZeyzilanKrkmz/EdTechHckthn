@@ -19,6 +19,8 @@
 
 .kiko-speech__bubble p {
   margin: 0;
+  font-family: var(--font-hand);
+  line-height: 1.6;
 }
 
 .kiko-speech__who {

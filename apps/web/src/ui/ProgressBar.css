@@ -20,14 +20,15 @@
   transition: width var(--motion-slow) var(--ease-out);
 }
 
+/* pencil shading: diagonal hatching instead of a flat fill */
 .ui-progress__fill--brand {
-  background: var(--color-primary);
+  background: repeating-linear-gradient(-45deg, var(--color-primary) 0 6px, var(--color-primary-strong) 6px 9px);
 }
 
 .ui-progress__fill--success {
-  background: var(--color-success);
+  background: repeating-linear-gradient(-45deg, var(--color-success) 0 6px, #0f5a3b 6px 9px);
 }
 
 .ui-progress__fill--accent {
-  background: var(--color-accent);
+  background: repeating-linear-gradient(-45deg, var(--color-accent) 0 6px, #e0a800 6px 9px);
 }

@@ -1,5 +1,5 @@
 import type { StudentTwin } from "../../api/types";
-import { Button, Card, PageHeader, PreviewCard, ProgressBar } from "../../ui";
+import { Button, Card, MarginNote, PageHeader, PreviewCard, ProgressBar } from "../../ui";
 import { KikoSpeech } from "./KikoSpeech";
 import "./HomePage.css";
 
@@ -8,7 +8,7 @@ function Greeting({ twin, done }: { twin: StudentTwin; done: boolean }) {
     <>
       <PageHeader
         id="home-title"
-        eyebrow="Baros Gezegeni"
+        eyebrow="Keşif Günlüğü · Bugünün sayfası"
         title={`Merhaba ${twin.name}!`}
         subtitle="Bugün yeni bir keşfe çıkmaya ne dersin?"
       />
@@ -64,12 +64,29 @@ function NextMission({ done }: { done: boolean }) {
           ? "Derin Deniz görevini kendi başına tamamladın. Gezegeninde sis kalktı!"
           : "Derin Deniz Üssü: Baraj duvarı en altta neden daha kalın yapılır? Kiko ile birlikte keşfet."}
       </p>
-      <Button
-        href={done ? "#/ogrenci/gezegenim" : "#/ogrenci/gorevlerim"}
-        icon={done ? "planet" : "play"}
-      >
-        {done ? "Gezegenime git" : "Göreve başla"}
-      </Button>
+      <div className="home__cta">
+        {!done && <MarginNote doodle="arrow">Buradan başla!</MarginNote>}
+        <Button
+          href={done ? "#/ogrenci/gezegenim" : "#/ogrenci/gorevlerim"}
+          icon={done ? "planet" : "play"}
+        >
+          {done ? "Gezegenime git" : "Göreve başla"}
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
+/** Kiko explains his own rule in his own handwriting: he guides, he does not answer for you. */
+function KikoNote() {
+  return (
+    <Card tone="note" labelledBy="kiko-note-title">
+      <h2 id="kiko-note-title" className="home__note-title">
+        Kiko'nun notu
+      </h2>
+      <p className="home__note-text">
+        Cevabı sana söylemem. Sorular sorarım, sen düşünürsün. Takılırsan birlikte bakarız!
+      </p>
     </Card>
   );
 }
@@ -105,7 +122,10 @@ export function HomePage({ twin }: { twin: StudentTwin }) {
       </div>
       <div className="grid home__main">
         <ScoreBoard twin={twin} />
-        <NextMission done={done} />
+        <div className="stack">
+          <NextMission done={done} />
+          <KikoNote />
+        </div>
       </div>
       <ComingSoon />
     </div>

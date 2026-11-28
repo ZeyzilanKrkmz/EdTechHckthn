@@ -56,6 +56,7 @@ export function TeacherPortal({ path }: { path: string }) {
   return (
     <AppShell
       portalName="Öğretmen Portalı"
+      notebookName="Gözlem Föyü"
       menuLabel="Öğretmen menüsü"
       items={items}
       currentPath={current.path}

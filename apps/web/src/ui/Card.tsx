@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import "./Card.css";
 
-export type CardTone = "plain" | "brand" | "sunk" | "success" | "warning";
+export type CardTone = "plain" | "brand" | "sunk" | "success" | "warning" | "note";
 
 interface Props {
   tone?: CardTone;

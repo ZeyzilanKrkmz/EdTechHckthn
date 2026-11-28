@@ -33,3 +33,20 @@
   font-weight: var(--weight-bold);
   color: var(--color-text-muted);
 }
+
+.home__cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.home__note-title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.home__note-text {
+  margin: 0;
+  line-height: 1.6;
+}

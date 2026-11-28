@@ -69,6 +69,17 @@
   --motion-slow: 600ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
+  /* notebook identity */
+  --font-hand: "Segoe Print", "Bradley Hand", "Chalkboard SE", "Comic Sans MS", var(--font-sans);
+  --color-cover: #4a2f8f;
+  --color-cover-ink: #ffffff;
+  --paper-line: rgb(106 73 192 / 0.1);
+  --margin-line: rgb(214 69 69 / 0.4);
+  --tape: rgb(255 200 61 / 0.75);
+  --note-tilt: -1.2deg;
+  --tape-display: block;
+  --doodle-display: inline-block;
+
   /* layout */
   --content-max: 1100px;
 }
@@ -94,6 +105,14 @@
 
   --color-focus: #1b2a3a;
   --color-focus-ring: #f2b632;
+
+  --color-cover: #174a6d;
+  --paper-line: rgb(31 95 139 / 0.08);
+  --margin-line: rgb(31 95 139 / 0.25);
+  --tape: rgb(31 95 139 / 0.18);
+  --note-tilt: 0deg;
+  --tape-display: none;
+  --doodle-display: none;
 
   --border-w: 1.5px;
   --radius-md: 10px;
