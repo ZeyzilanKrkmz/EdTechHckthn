@@ -111,6 +111,12 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 - Gizem (Zeynep'in değişikliğiyle birlikte): `0002` migration ile `duration_min` ve `duration_verified` sütunları, seed ve testler.
 - Kendi alanımda yapılan: süre çekme aracı kaldırıldı.
 
+## #6 sonrası durum (2026-11-28)
+
+- `origin/dev` (#6) alındıktan sonra: DB testleri geçiyor; API testlerinden `test_api_matches_contract_fixture` kalıyor.
+- Neden: `cnt_sivi_04` gerçek kayıtla değişti; `recommend.response.json` eski örnek değerleri bekliyor. Yukarıdaki "API 95 passed" bu birleşmeden önceydi.
+- Zeynep: örnek dosyaların güncellenmesi bekleniyor; PR o zamana kadar taslak.
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
@@ -121,10 +127,10 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 | Task | İçerik | PR | Durum |
 |---|---|---|---|
 | GIZEM-DB-01 | Şema ve migration | PR 1 | merge edildi (#2) |
-| GIZEM-DB-02 | Repository katmanı | PR 2 | incelemede |
-| GIZEM-DB-03 | Seed verileri | PR 3 | incelemede |
-| GIZEM-DB-04 | Evidence transaction ve concurrency | PR 4 | incelemede |
-| GIZEM-DB-05 | Demo reset ve veri doğrulama | PR 5 | incelemede |
+| GIZEM-DB-02 | Repository katmanı | PR 2 | merge edildi (#5) |
+| GIZEM-DB-03 | Seed verileri | PR 3 | merge edildi (#5) |
+| GIZEM-DB-04 | Evidence transaction ve concurrency | PR 4 | merge edildi (#5) |
+| GIZEM-DB-05 | Demo reset ve veri doğrulama | PR 5 | merge edildi (#5) |
 
 ## Test sonuçları
 
