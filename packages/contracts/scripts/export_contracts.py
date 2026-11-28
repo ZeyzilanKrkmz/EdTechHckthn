@@ -143,9 +143,7 @@ def main() -> int:
     for path, content in targets.items():
         current = path.read_text(encoding="utf-8") if path.exists() else None
         if current is not None:
-            current = current.replace("
-", "
-")
+            current = current.replace("\r\n", "\n")
         if current != content:
             stale.append(path)
             if not args.check:
