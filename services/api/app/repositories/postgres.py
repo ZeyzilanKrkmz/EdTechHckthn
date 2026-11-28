@@ -20,7 +20,6 @@ from app.models import (
     ContentTwin,
     KikoState,
     LearningEvidence,
-    LearningProfile,
     PerformanceType,
     SimulationState,
     StudentTwin,
@@ -60,12 +59,6 @@ def _twin(row: tables.StudentTwin, mastery: list[tables.TopicMastery]) -> Studen
         student_id=row.student_id,
         name=row.name,
         grade=row.grade,
-        learning_profile=LearningProfile(
-            preferred_formats=row.preferred_formats,
-            attention_span_min=row.attention_span_min,
-            strengths=row.strengths,
-            challenges=row.challenges,
-        ),
         topic_mastery={
             m.topic: TopicMastery(
                 assisted_score=m.assisted_score,
