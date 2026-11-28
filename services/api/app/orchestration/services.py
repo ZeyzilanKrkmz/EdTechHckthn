@@ -51,6 +51,7 @@ from app.orchestration.ports import (
     LearningEvidenceRepository,
     SimulationSession,
     SimulationSessionRepository,
+    StaleTwinError,
     StudentTwinRepository,
     transcript_hash,
 )
@@ -59,14 +60,26 @@ MASTERY_THRESHOLD = 70
 ENERGY_REWARD_RESOLVED = 18  # Ece demo: 62 -> 80
 ENERGY_REWARD_ATTEMPT = 5
 MIN_QUOTE_CHARS = 8  # a quote must carry meaning, not just be a substring like "a"
+STALE_TWIN_RETRIES = 3  # optimistic-concurrency retries before returning 409
 
 
 def evidence_id_for(session_id: str) -> str:
     """One evidence per session: stable, backend-assigned id."""
     return "ev_" + session_id.removeprefix("ses_")
 
-# Scenario registry: scenario_id -> topic. Extend when new scenarios ship.
-SCENARIOS: dict[str, Topic] = {"derin_deniz_baraj_01": Topic.sivi_basinci}
+@dataclass(frozen=True)
+class Scenario:
+    topic: Topic
+    # Server-authoritative: the client may not upgrade a task to "independent"
+    # (independent evidence is the only kind that raises independent_score).
+    performance_type: PerformanceType
+
+
+# Scenario registry. Extend when new scenarios ship.
+SCENARIOS: dict[str, Scenario] = {
+    "derin_deniz_baraj_01": Scenario(Topic.sivi_basinci, PerformanceType.independent),
+    "derin_deniz_destekli_01": Scenario(Topic.sivi_basinci, PerformanceType.assisted),
+}
 
 
 @dataclass
@@ -124,22 +137,31 @@ class KikoBackend:
 
     def chat(self, req: SimulationChatRequest) -> SimulationChatResponse:
         self.get_twin(req.student_id)
+        claimed = (
+            req.performance_type if "performance_type" in req.model_fields_set else None
+        )
         if req.session_id is None:
-            topic = SCENARIOS.get(req.scenario_id)
-            if topic is None:
+            scenario = SCENARIOS.get(req.scenario_id)
+            if scenario is None:
                 raise NotFoundError("Senaryo bulunamadı.")
             session = SimulationSession(
                 session_id=f"ses_{secrets.token_hex(6)}",
                 student_id=req.student_id,
                 scenario_id=req.scenario_id,
-                topic=topic,
-                performance_type=req.performance_type,
+                topic=scenario.topic,
+                performance_type=scenario.performance_type,
             )
-            self.p.sessions.create(session)
         else:
             session = self._session_for(req.session_id, req.student_id)
             if session.scenario_id != req.scenario_id:
                 raise DomainError(ErrorCode.conflict, "Oturum farklı bir senaryoya ait.")
+        if claimed is not None and claimed != session.performance_type:
+            raise DomainError(
+                ErrorCode.conflict, "performance_type bu görevin türüyle uyuşmuyor."
+            )
+        if req.session_id is None:
+            self.p.sessions.create(session)
+        else:
             if session.state is SimulationState.completed:
                 # Transcript is frozen once evidence exists (transcript_hash idempotency).
                 raise DomainError(ErrorCode.conflict, "Oturum tamamlandı; yeni görev başlatın.")
@@ -173,11 +195,22 @@ class KikoBackend:
         result = self.p.evaluator.evaluate(session)
         evidence = self._ground_evidence(result.evidence, session)
 
-        twin = self.get_twin(req.student_id)
-        updated = apply_evidence(twin, evidence)
-        written = self.p.evidence.record_with_twin(
-            session.session_id, transcript_hash(session.transcript), evidence, updated
-        )
+        digest = transcript_hash(session.transcript)
+        for _ in range(STALE_TWIN_RETRIES):
+            twin = self.get_twin(req.student_id)  # re-read on every attempt
+            updated = apply_evidence(twin, evidence)
+            try:
+                written = self.p.evidence.record_with_twin(
+                    session.session_id, digest, evidence, updated
+                )
+                break
+            except StaleTwinError:
+                continue
+        else:
+            # Nothing was written and the session is not completed: safe to retry.
+            raise DomainError(
+                ErrorCode.conflict, "Öğrenci verisi aynı anda güncellendi; tekrar deneyin."
+            )
         if not written:  # lost a race with a concurrent evaluate of the same session
             return self._duplicate(session)
 

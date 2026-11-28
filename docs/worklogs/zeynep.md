@@ -177,7 +177,7 @@ ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olar
 
 | Endpoint | Şu an (types.ts) | Kontrat | Etki |
 |---|---|---|---|
-| `POST /api/simulation/chat` istek | `performance_type` yok | `performance_type: "assisted" \| "independent"`, varsayılan **assisted** | **Demo kırılır:** Ece görevi için `"independent"` gönderilmeli, yoksa skor 35'te kalır |
+| `POST /api/simulation/chat` istek | `performance_type` yok | **Sunucu belirler** (senaryodan; `derin_deniz_baraj_01` = independent). Alanı göndermeyin; gönderilirse senaryoyla aynı olmalı, yoksa **409** | Gönderilmezse sorun yok (güncellendi, aşağıya bkz.) |
 | `POST /api/simulation/chat` istek | `session_id: string` zorunlu | İlk mesajda **gönderme**; cevaptaki `session_id` ile devam | Boş string → 422 |
 | `POST /api/simulation/chat` cevap | `kiko_message`, `mood` | `reply: {role: "kiko", text}`, `kiko_mood`, `turn_index` | Kiko mesajı görünmez |
 | `POST /api/simulation/evaluate` istek | `{session_id, student_id, scenario_id}` | `{student_id, session_id}` (fazla alan yasak) | **422** |
@@ -193,3 +193,20 @@ ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olar
 - Önceki isteğin ("Ece twin'ine `kati_basinci` / `gaz_basinci` ekle"): **zaten var** — `fixtures/student_twin.initial.json` üç konuyu da içerir (katı: mastered, sıvı: needs_simulation, gaz: foggy).
 - Gerçek backend testi: `docker compose up --build` (API `http://127.0.0.1:8000`, CORS `http://localhost:5173` izinli) + `VITE_USE_MOCK=false VITE_API_BASE_URL=http://127.0.0.1:8000`.
 - Diğer 4 isteğin (profil kaydetme, ContentTwin doğrulama alanları, XP/rozet, öğretmen kararı) ekip kararı bekliyor; sonuç buraya yazılacak.
+
+
+## Gizem'in mesajına cevap (2026-11-28)
+
+| Konu | Durum |
+|---|---|
+| PR #2 incelemesi | ✅ GitHub'da yorum bırakıldı. Mevcut içerik (DB-01) uyumlu: 32/32 test root compose Postgres'te geçti, enum eşleşmesi 9/9. |
+| `dependencies.py` → `postgres_repositories()` | ⏳ **Kod GitHub'da yok.** PR #2'de yalnız DB-01 var (`c1d0f9f`); `app/repositories/`, `app.db.seed`, `data/seeds/` push'lanmamış. Push + PR #2 merge sonrası bağlanacak. |
+| Dockerfile `data/seeds` → `/data/seeds`, compose `DATABASE_URL` + `depends_on: postgres`, başlangıçta `alembic upgrade head` + `python -m app.db.seed` | ⏳ Aynı sebeple bekliyor (olmayan klasörü `COPY` build'i kırar). Seed'ler gelince entrypoint olarak eklenecek. |
+| Paketler `services/api/requirements.txt`'ye | ✅ Taşındı (alembic 1.20.1, psycopg[binary] 3.3.9, SQLAlchemy 2.1.9). Merge sonrası `app/db/requirements.txt`'yi silebilirsin. |
+| Eski skora dayanan yazım → 409 | ✅ Port'a `StaleTwinError` eklendi (`app/orchestration/ports.py`). **Repository kendi exception'ı yerine bunu fırlatmalı ve hiçbir şey yazmamalı.** Backend twin'i yeniden okuyup 3 kez dener; olmazsa `409 conflict` döner, oturum `completed` olmaz → istemci evaluate'i güvenle tekrar dener. 2 test eklendi. |
+| ce00931 için PR | ✅ PR #4 açık. |
+| `cnt_sivi_04` adresi değişirse fixture | ✅ Fixture'lar bende; yeni URL'yi seed'de netleştirince yaz, `content_twin.example.json` + `recommend.response.json` + fake store aynı anda güncellenir (recommender testi fixture'ı karşılaştırıyor). |
+| **Güvenlik: `performance_type` istemciden geliyor** | ✅ **Düzeltildi.** Artık senaryo kaydı belirliyor (`SCENARIOS`: `derin_deniz_baraj_01` = independent, `derin_deniz_destekli_01` = assisted). İstemci göndermezse senaryonun türü; farklı gönderirse 409. Oturum ortasında değiştirme de 409. Kontrat değişmedi. 3 test eklendi. |
+| **Güvenlik: endpoint'lerde kimlik doğrulama yok** | ⚠️ **Bilinçli kabul edilen risk (ürün kararı: login yok, MVP).** Azaltımlar: tüm portlar yalnız `127.0.0.1`'e bağlı, CORS allow-list, veri sentetik. Production'a çıkmadan önce auth + rol (öğrenci yalnız kendi twin'i, `/demo/reset` ve `/teacher/*` yalnız öğretmen) zorunlu. |
+
+`pytest` → **95 passed**.
