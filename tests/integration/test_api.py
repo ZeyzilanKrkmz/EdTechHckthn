@@ -393,3 +393,90 @@ def test_transcript_hash_is_stable_and_content_sensitive() -> None:
     assert transcript_hash(a) == transcript_hash(b)
     assert transcript_hash(a) != transcript_hash(c)
     assert len(transcript_hash(a)) == 64
+
+
+# ------------------------------------------------- untrusted evaluator output
+
+
+class _FixedEvaluator:
+    """Misbehaving evaluator: always returns the same id and a chosen quote."""
+
+    def __init__(self, quote: str) -> None:
+        self.quote = quote
+
+    def evaluate(self, session):
+        from app.models import LearningEvidence
+        from app.orchestration.ports import EvaluationResult
+
+        ev = LearningEvidence(
+            evidence_id="ev_9021",
+            student_id=session.student_id,
+            topic=session.topic,
+            scenario_id=session.scenario_id,
+            performance_type=session.performance_type,
+            misconception_resolved=True,
+            resolved_tag="sivi_basinci_kap_sekline_baglidir",
+            confidence_delta=35,
+            student_quote=self.quote,
+            ai_reasoning="test",
+            teacher_flag="ready_for_gaz_basinci",
+        )
+        return EvaluationResult(evidence=ev, fallback_used=False)
+
+
+def _client_with_evaluator(evaluator) -> TestClient:
+    from app.dependencies import build_backend
+
+    backend = build_backend()
+    backend.p.evaluator = evaluator
+    return TestClient(create_app(backend), raise_server_exceptions=False)
+
+
+def test_backend_assigns_evidence_id_not_model() -> None:
+    c = _client_with_evaluator(_FixedEvaluator("Kap şekli değil, derinlik ve yoğunluk önemlidir."))
+    ids = set()
+    for _ in range(2):
+        sid = run_successful_dialogue(c)
+        ev = c.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid}).json()
+        assert ev["evidence"]["evidence_id"] == "ev_" + sid.removeprefix("ses_")
+        ids.add(ev["evidence"]["evidence_id"])
+    assert len(ids) == 2
+    dash = c.get("/api/teacher/dashboard", params={"student_id": ECE}).json()
+    assert len(dash["students"][0]["evidences"]) == 2
+
+
+def test_too_short_quote_rejected() -> None:
+    c = _client_with_evaluator(_FixedEvaluator("aynı"))  # appears in transcript, but meaningless
+    sid = run_successful_dialogue(c)
+    r = c.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    assert_error(r, 422, "evidence_rejected")
+    twin = c.get(f"/api/twin/{ECE}").json()
+    assert twin["topic_mastery"]["sivi_basinci"]["independent_score"] == 35
+
+
+def test_hallucinated_quote_rejected() -> None:
+    c = _client_with_evaluator(_FixedEvaluator("Basınç derinlikle doğru orantılıdır."))
+    sid = run_successful_dialogue(c)
+    r = c.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    assert_error(r, 422, "evidence_rejected")
+
+
+def test_chat_on_completed_session_conflict(client: TestClient) -> None:
+    sid = run_successful_dialogue(client)
+    client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    assert_error(chat(client, "Bir şey daha", sid), 409, "conflict")
+
+
+def test_concurrent_evaluate_loser_reports_duplicate(client: TestClient) -> None:
+    store = client.app.state.backend.p.evidence
+    original = store.record_with_twin
+
+    def racing(session_id, transcript_hash, evidence, twin):
+        original(session_id, transcript_hash, evidence, twin)  # the other request wins
+        return False
+
+    store.record_with_twin = racing
+    sid = run_successful_dialogue(client)
+    r = client.post("/api/simulation/evaluate", json={"student_id": ECE, "session_id": sid})
+    assert r.status_code == 200
+    assert r.json()["duplicate"] is True

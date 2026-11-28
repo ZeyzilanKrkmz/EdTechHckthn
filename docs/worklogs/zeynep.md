@@ -142,3 +142,29 @@ ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olar
 - `services/api/Dockerfile` (python:3.12-slim, root olmayan kullanıcı, healthcheck), `.dockerignore`, `.env.example`.
 - Doğrulama: `docker compose config` ✅ (3 servis). **`docker compose up --build` çalıştırılamadı: Docker Desktop bu makinede kapalıydı.** Build doğrulaması bekliyor.
 - `pytest` → **85 passed**.
+
+## Uçtan uca kontrol ve ikinci inceleme turu (2026-11-28)
+
+### Docker (doğrulandı)
+- `docker compose up --build -d` → `kiko-api-1` **healthy**, root olmayan `kiko` kullanıcısı.
+- HTTP üzerinden Ece akışı (container'a karşı): health → twin 35 → öneri ≤ 6 dk → chat 3 tur (`depth_probe → density_transfer → ready_to_evaluate`) → evaluate (70, yanılgı kalktı, mastered, enerji 80, happy) → tekrar evaluate idempotent → öğretmen paneli (quote + reasoning + disclaimer) → reset (35, 0 evidence) → 404/422 hata formatı: **12/12 PASS**. Container loglarında öğrenci metni yok.
+- `--profile db`: `pgvector/pgvector:pg16` healthy, PostgreSQL 16.16, `vector` 0.8.7.
+- Not: compose'ta `POSTGRES_PASSWORD` zorunlu (`:?`) yapılırsa profil kapalıyken bile `docker compose up` interpolasyon hatası veriyor; bu yüzden `:-` kaldı. `--profile db` için `.env` içinde şifre şart.
+
+### Gizem'in branch'i (salt okunur inceleme, `origin/feat/gizem-database` @ c1d0f9f)
+- Gizem'in 32 DB testi benim compose Postgres'ime karşı: **32 passed**.
+- `tables.py` izinli değerleri `app/models.py` enum'larıyla otomatik karşılaştırıldı: 9/9 eşleşiyor; LearningEvidence ve ContentTwin'in tüm kontrat alanları tabloda mevcut.
+- `transcript_hash` CHECK (`^[0-9a-f]{64}$`) backend'in `transcript_hash()` çıktısıyla uyumlu.
+- Ortam notu: `pip install` PyPI'dan zaman aşımına düştü (ağ); paketler tek tek kurulunca sorun kalmadı. Sürümler (alembic 1.20.1, SQLAlchemy 2.1.9, psycopg 3.3.9) mevcut.
+
+### CROSS_TEAM_REQUEST → Gizem (bloklamıyor)
+1. `tables.py` içindeki izinli değer tuple'ları `app/models.py` merge edildikten sonra oradan türetilsin (ör. `tuple(e.value for e in Topic)`) veya benim yaptığım gibi bir eşleşme testi eklensin; kayma riski kalmaz.
+2. `learning_evidences (session_id, student_id)` FK'sı nedeniyle Postgres evidence repository'si Postgres session repository'siyle birlikte kullanılmalı (BE-04'te öyle bağlayacağım).
+3. `record_with_twin` içinde twin satırı `SELECT ... FOR UPDATE` ile kilitlensin: aynı öğrencinin iki farklı oturumu aynı anda değerlendirilirse son yazan diğerinin skorunu ezmesin. Backend'in hesapladığı twin'i yazmadan önce mevcut `independent_score`'un değişmediğini kontrol etmek de yeterli (optimistic check).
+
+### İkinci tur bulguları (düzeltildi)
+1. **evidence_id artık backend'de atanıyor** (`ev_<session>`); evaluator'ın verdiği ID yok sayılıyor. Model her seferinde `ev_9021` dönse bile PK çakışması olmaz.
+2. **Tamamlanmış oturuma chat → 409 conflict.** Evidence oluştuktan sonra transcript donuk kalır.
+3. **Eşzamanlı evaluate:** `record_with_twin` `False` dönerse cevap `duplicate=true`.
+4. **Anlamsız kısa alıntı reddi:** `student_quote` en az 8 karakter (`evidence_rejected`).
+- Yeni testler: sabit ID'li evaluator (2 oturum → 2 farklı evidence), kısa alıntı, uydurma alıntı, tamamlanmış oturum 409, yarış durumu. `pytest` → **90 passed**.

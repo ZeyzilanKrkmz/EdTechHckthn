@@ -238,7 +238,7 @@ class FakeEvidenceEvaluator:
         )[:500]
         independent = session.performance_type is PerformanceType.independent
         evidence = LearningEvidence(
-            evidence_id="ev_" + session.session_id.removeprefix("ses_"),
+            evidence_id="ev_fake",  # backend overwrites ids; never trust the evaluator
             student_id=session.student_id,
             topic=session.topic,
             scenario_id=session.scenario_id,

@@ -58,6 +58,12 @@ from app.orchestration.ports import (
 MASTERY_THRESHOLD = 70
 ENERGY_REWARD_RESOLVED = 18  # Ece demo: 62 -> 80
 ENERGY_REWARD_ATTEMPT = 5
+MIN_QUOTE_CHARS = 8  # a quote must carry meaning, not just be a substring like "a"
+
+
+def evidence_id_for(session_id: str) -> str:
+    """One evidence per session: stable, backend-assigned id."""
+    return "ev_" + session_id.removeprefix("ses_")
 
 # Scenario registry: scenario_id -> topic. Extend when new scenarios ship.
 SCENARIOS: dict[str, Topic] = {"derin_deniz_baraj_01": Topic.sivi_basinci}
@@ -134,6 +140,9 @@ class KikoBackend:
             session = self._session_for(req.session_id, req.student_id)
             if session.scenario_id != req.scenario_id:
                 raise DomainError(ErrorCode.conflict, "Oturum farklı bir senaryoya ait.")
+            if session.state is SimulationState.completed:
+                # Transcript is frozen once evidence exists (transcript_hash idempotency).
+                raise DomainError(ErrorCode.conflict, "Oturum tamamlandı; yeni görev başlatın.")
 
         turn = self.p.chat.reply(session, req.message)
         session.transcript.append(ChatMessage(role=ChatRole.student, text=req.message))
@@ -155,14 +164,8 @@ class KikoBackend:
     def evaluate(self, req: SimulationEvaluateRequest) -> SimulationEvaluateResponse:
         session = self._session_for(req.session_id, req.student_id)
 
-        existing = self.p.evidence.get_for_session(session.session_id)
-        if existing is not None:
-            return SimulationEvaluateResponse(
-                evidence=existing,
-                twin=self.get_twin(req.student_id),
-                duplicate=True,
-                fallback_used=False,
-            )
+        if self.p.evidence.get_for_session(session.session_id) is not None:
+            return self._duplicate(session)
 
         if not any(m.role is ChatRole.student for m in session.transcript):
             raise DomainError(ErrorCode.evidence_rejected, "Değerlendirilecek öğrenci mesajı yok.")
@@ -172,9 +175,11 @@ class KikoBackend:
 
         twin = self.get_twin(req.student_id)
         updated = apply_evidence(twin, evidence)
-        self.p.evidence.record_with_twin(
+        written = self.p.evidence.record_with_twin(
             session.session_id, transcript_hash(session.transcript), evidence, updated
         )
+        if not written:  # lost a race with a concurrent evaluate of the same session
+            return self._duplicate(session)
 
         session.state = SimulationState.completed
         self.p.sessions.save(session)
@@ -186,6 +191,16 @@ class KikoBackend:
             fallback_used=result.fallback_used,
         )
 
+    def _duplicate(self, session: SimulationSession) -> SimulationEvaluateResponse:
+        existing = self.p.evidence.get_for_session(session.session_id)
+        assert existing is not None
+        return SimulationEvaluateResponse(
+            evidence=existing,
+            twin=self.get_twin(session.student_id),
+            duplicate=True,
+            fallback_used=False,
+        )
+
     @staticmethod
     def _ground_evidence(raw: LearningEvidence, session: SimulationSession) -> LearningEvidence:
         """Treat evaluator output as untrusted: re-validate and check grounding."""
@@ -194,8 +209,13 @@ class KikoBackend:
         except ValidationError as exc:
             raise DomainError(ErrorCode.ai_invalid_output, "Değerlendirme çıktısı geçersiz.") from exc
 
+        # Identifiers are assigned by the backend, never by the model.
+        ev = ev.model_copy(update={"evidence_id": evidence_id_for(session.session_id)})
+
         student_texts = [m.text for m in session.transcript if m.role is ChatRole.student]
         problems = []
+        if len(ev.student_quote) < MIN_QUOTE_CHARS:
+            problems.append("student_quote_too_short")
         if ev.student_id != session.student_id:
             problems.append("student_id")
         if ev.topic != session.topic or ev.scenario_id != session.scenario_id:
