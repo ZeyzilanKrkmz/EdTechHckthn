@@ -25,6 +25,7 @@ class ReplyIntent(StrEnum):
     probe_depth = "probe_depth"  # öğrenci yaklaşıyor; örnekle sınat
     concede_and_transfer = "concede_and_transfer"  # Kiko ikna oldu; yoğunluk sorusu
     hint_density = "hint_density"  # transfer sorusu henüz çözülmedi
+    ask_density_reason = "ask_density_reason"  # doğru yönde tahmin, gerekçe yok (ipucu değil)
     wrap_up = "wrap_up"  # değerlendirmeye geçiş (soru yok)
     after_evaluation = "after_evaluation"  # görev bitti (soru yok)
 
@@ -37,6 +38,7 @@ EXPECTED_QUESTIONS: dict[ReplyIntent, int] = {
     ReplyIntent.probe_depth: 1,
     ReplyIntent.concede_and_transfer: 1,
     ReplyIntent.hint_density: 1,
+    ReplyIntent.ask_density_reason: 1,
     ReplyIntent.wrap_up: 0,
     ReplyIntent.after_evaluation: 0,
 }
@@ -75,6 +77,12 @@ GOALS: dict[ReplyIntent, str] = {
         "Öğrenci tatlı su ve tuzlu su sorusunu henüz çözemedi. Cevabı verme, öğrenciyi 'doğru' "
         "diye onaylama ve önceki mesajlarını tekrarlama. Yalnız tek bir kısa ipucu sorusu sor: "
         "aynı miktardaki tatlı su ile tuzlu sudan hangisi daha ağırdır?"
+    ),
+    ReplyIntent.ask_density_reason: (
+        "Öğrenci tuzlu suda basıncın daha fazla olacağını tahmin etti ama nedenini söylemedi. "
+        "Tahminin doğru ya da yanlış olduğunu söyleme, öğrenciyi övme, yoğunluk veya ağırlık "
+        "kelimesini kullanma. Tuzlu sudan söz ederek yalnız tek bir soru sor: neden öyle "
+        "düşündüğünü."
     ),
     ReplyIntent.wrap_up: (
         "Öğrenci yeni durumu da düşündü. Düşünme çabasını içtenlikle takdir et; sonuç bildirme, "

@@ -48,7 +48,8 @@ S2 = [
     "Geniş tankta daha çok su var, o yüzden basınç daha fazla.",
     "Bilmiyorum.",
     "Bilmiyorum, sen söyle.",
-    "Yükseklikleri aynı.",
+    # "Yükseklikleri aynı." artık açıklama sayılmıyor (verilen bilgiyi tekrar; PR #10 incelemesi).
+    "İkisinin de yüksekliği aynı, o yüzden basınç da aynı.",
     "Bilmiyorum.",
     "Tuzlu su daha ağır, o yüzden basınç daha fazla.",
 ]
@@ -319,7 +320,8 @@ def test_unresolved_hinted_session_keeps_session_type_so_backend_accepts_it() ->
 def test_unresolved_reasoning_tells_the_teacher_what_is_missing() -> None:
     ev = evidence(S3)
     assert not ev.misconception_resolved
-    assert "Derinlik açıklaması: 1. cevap" in ev.ai_reasoning
+    # "derinlik önemli" kısa ve basınçsız: açıklama sayılmaz (PR #10 incelemesi).
+    assert "Derinlik açıklaması: yok" in ev.ai_reasoning
     assert "Yoğunluk açıklaması: yok" in ev.ai_reasoning
 
 
@@ -363,3 +365,273 @@ def test_evaluator_llm_flag_is_read_from_env() -> None:
     assert AISettings.from_env({**LIVE_ENV, "EVALUATOR_LLM": "true"}).evaluator_llm
     with pytest.raises(AIConfigError):
         AISettings.from_env({**LIVE_ENV, "EVALUATOR_LLM": "belki"})
+
+
+# ---- PR #10 incelemesi (Gizem): doğal doğrular ve kelime yığını --------------------------------
+
+
+@pytest.mark.parametrize(
+    ("depth", "density"),
+    [
+        (
+            "Ne kadar derine inersek o kadar çok basınç olur.",
+            "Tuzlu su daha ağır olduğundan daha çok bastırır.",
+        ),
+        (
+            "Genişlik fark etmez, önemli olan derinlik.",
+            "Yoğunluğu fazla olan sıvı daha çok basınç yapar.",
+        ),
+    ],
+)
+def test_reviewer_natural_answers_complete_independently(depth: str, density: str) -> None:
+    backend = mock_backend()
+    session = chat(backend, ["Başlayalım!", depth, density])
+    assert session.state is SimulationState.ready_to_evaluate
+    result = backend.evaluate(
+        SimulationEvaluateRequest(student_id="stu_ece_8a", session_id=session.session_id)
+    )
+    assert result.evidence.performance_type is PerformanceType.independent
+    assert result.twin.topic_mastery[Topic.sivi_basinci].independent_score == 70
+
+
+def test_correct_prediction_without_reason_gets_a_why_question_not_a_hint() -> None:
+    turn = next_turn(SimulationState.density_transfer, "Tuzlu suda daha fazla olur.")
+    assert turn.intent is ReplyIntent.ask_density_reason
+    assert turn.state is SimulationState.density_transfer
+    ev = evidence(
+        [
+            "Başlayalım!",
+            "Aynı derinlikte oldukları için basınçları aynı.",
+            "Tuzlu suda daha fazla olur.",
+            "Çünkü tuzlu su daha yoğun, o yüzden dipteki basınç daha fazla.",
+        ]
+    )
+    assert ev.misconception_resolved
+    assert ev.performance_type is PerformanceType.independent  # "neden?" ipucu sayılmaz
+    assert ev.teacher_flag is TeacherFlag.ready_for_gaz_basinci
+
+
+@pytest.mark.parametrize(
+    ("state", "message"),
+    [
+        (SimulationState.depth_probe, "derinlik önemli"),
+        (SimulationState.depth_probe, "Yükseklikleri aynı."),
+        (SimulationState.density_transfer, "tuzlu yoğun basınç fazla"),
+    ],
+)
+def test_keyword_piles_do_not_advance(state: SimulationState, message: str) -> None:
+    assert next_turn(state, message).state is state
+
+
+# ---- PR #10 düzeltmelerinin denetimi: yeni kurallar yeni yanlış kabul açmamalı ---------------
+
+DEPTH_WRONG_OR_BARE = [
+    "Ne kadar derin olursa o kadar çok su olur.",  # yanılgının kendisi
+    "Ne kadar yüksek olursa o kadar fazla su olur.",
+    "Ne kadar derin olursa o kadar çok basınç oluşmaz.",
+    "Ne kadar derin olursa o kadar az basınç olur.",
+    "Bence derinlik çok önemli.",
+    "derinlik önemli bence yani",
+    "Derinlikleri aynı.",  # verilen bilginin tekrarı (K-017)
+    "Su seviyesi aynı.",
+]
+DENSITY_WRONG = [
+    "Yoğunluğu fazla olan sıvı daha çok basınç yapmaz.",
+    "Yoğunluğu fazla olan sıvı daha çok basınç uygulamaz.",
+    "Yoğunluğu fazla olan sıvı daha çok basınç oluşturmaz.",
+    "Yoğunluğu fazla olan sıvı daha çok basınç yapmıyor.",
+    "Yoğunluğu fazla olan sıvı daha çok basınç yapar diyorlar ama bence yanlış.",
+    "Yoğunluğu fazla olan tatlı su daha çok basınç yapar.",
+    "Yoğunluğu fazla olan zeytinyağı daha çok basınç yapar.",
+    "Yoğunluğu fazla olan sıvı daha az basınç yapar.",
+    "Tuzlu su daha az yoğun olduğu için basınç daha fazla.",
+    "Tuzlu su daha yoğun olduğu için basınç daha fazla olmuyor.",
+    "tuzlu yoğun daha basınç fazla",
+]
+NOT_A_PREDICTION = [
+    "Tuzlu suda daha fazla olmuyor.",
+    "Tuzlu su daha hafif olduğu için basınç daha fazla.",
+    "Tuzlu su daha çok yer kaplar.",
+    "Tuzlu su daha fazla su demek.",
+]
+
+
+@pytest.mark.parametrize("message", DEPTH_WRONG_OR_BARE)
+def test_wrong_or_bare_depth_answers_do_not_advance(message: str) -> None:
+    assert next_turn(SimulationState.depth_probe, message).state is SimulationState.depth_probe
+
+
+@pytest.mark.parametrize("message", DENSITY_WRONG)
+def test_wrong_density_answers_do_not_finish(message: str) -> None:
+    assert next_turn(SimulationState.density_transfer, message).state is (
+        SimulationState.density_transfer
+    )
+
+
+@pytest.mark.parametrize("message", NOT_A_PREDICTION)
+def test_non_predictions_get_the_hint_path_not_a_why_question(message: str) -> None:
+    assert next_turn(SimulationState.density_transfer, message).intent is (ReplyIntent.hint_density)
+
+
+@pytest.mark.parametrize(
+    "message",
+    ["Derinliğe bağlı.", "Derinlik belirler.", "Yükseklik belirler.", "Basınç derinliğe bağlıdır."],
+)
+def test_short_rule_statements_still_advance(message: str) -> None:
+    assert next_turn(SimulationState.depth_probe, message).state is (
+        SimulationState.density_transfer
+    )
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Tuzlu su yoğun, basınç fazla.",
+        "Tuzlu suyun yoğunluğu fazla, basıncı da fazla.",
+        "Tuzlu su ağır, basınç fazla.",
+    ],
+)
+def test_comma_linked_claim_and_reason_still_finish(message: str) -> None:
+    assert next_turn(SimulationState.density_transfer, message).state is (
+        SimulationState.ready_to_evaluate
+    )
+
+
+def test_misconception_then_bare_keyword_is_no_longer_resolved() -> None:
+    """S9: yanılgıyı savunup "Derinlik önemli." diyen öğrenci artık +35 almıyor."""
+    ev = evidence(S9)
+    assert not ev.misconception_resolved
+    assert ev.confidence_delta == 0
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "Tuzlu su ile tatlı sudan hangisi daha ağır sence?",
+        "Tuzlu suyun ağırlığı mı fark yaratıyor sence?",
+        "Haklı olabilirsin! Peki tuzlu suda neden öyle olsun?",
+        "Güzel tahmin! Tuzlu suda neden öyle olsun?",
+        "Tuzlu suda basınç daha fazla, peki neden?",
+        "Tuzlu suyun yoğunluğu mu etkiliyor sence?",
+    ],
+)
+def test_why_question_cannot_carry_a_hint_or_approval(reply: str) -> None:
+    from app.ai.kiko_guard import check_reply
+
+    assert check_reply(reply, ReplyIntent.ask_density_reason)
+
+
+@pytest.mark.parametrize("reply", ["Neden öyle düşündün?", "Sence tuzlu suda neden böyle olur?"])
+def test_plain_why_question_passes_the_guard(reply: str) -> None:
+    from app.ai.kiko_guard import check_reply
+
+    assert check_reply(reply, ReplyIntent.ask_density_reason) == []
+
+
+# ---- 2. tur denetim: olumsuzlama bağlamı (doğal düzeltmeler engellenmemeli) ----------------
+
+DEPTH_CORRECTIONS_WITH_NEGATION = [
+    "Derinlikleri aynı olduğu için basınç değişmez.",
+    "Derinlikler aynı olduğu için basınç değişmiyor.",
+    "Bu yanlış, basınç derinliğe bağlı.",
+    "Yanlış düşünüyorsun Kiko, basınç derinliğe bağlı.",
+    "Katılmıyorum, basınç derinliğe bağlı.",
+    "Sanmıyorum, basınç derinliğe bağlı.",
+    "Kabın şekli ne olursa olsun basınç değişmez, derinliğe bağlı.",
+    "Basınç derinliğe bağlı, kabın büyüklüğü bir şey değiştirmez.",
+    "Kabın genişliği basıncı değiştirmez, sadece derinlik önemli.",
+    "Genişlik fark etmez, önemli olan derinlik.",
+]
+DENSITY_WITH_COMPARED_LIQUID = [
+    "Tuzlu su daha yoğun olduğu için basınç daha fazla, tatlı su bu kadar basınç yapmaz.",
+    "Tuzlu su daha yoğun olduğu için basınç daha fazla, tatlı su o kadar bastırmaz.",
+    "Tuzlu su daha ağır olduğu için basınç daha fazla, derinlik değişmez.",
+    "Tuzlu suda basınç daha fazla çünkü tuzlu su daha yoğun, şekil fark etmez.",
+    "Tuzlu suda daha fazla olur çünkü daha yoğun.",
+]
+STILL_NOT_DEPTH = [
+    "Derinlik ve hacim önemli.",
+    "Geniş ve derin olan fazla.",
+    "Derinlik ve taban alanı belirler.",
+    "Derinlik basıncı değiştirmez.",
+]
+
+
+@pytest.mark.parametrize("message", DEPTH_CORRECTIONS_WITH_NEGATION)
+def test_corrections_phrased_with_negation_still_advance(message: str) -> None:
+    assert next_turn(SimulationState.depth_probe, message).state is (
+        SimulationState.density_transfer
+    )
+
+
+@pytest.mark.parametrize("message", DENSITY_WITH_COMPARED_LIQUID)
+def test_density_answers_that_negate_the_other_liquid_still_finish(message: str) -> None:
+    assert next_turn(SimulationState.density_transfer, message).state is (
+        SimulationState.ready_to_evaluate
+    )
+
+
+@pytest.mark.parametrize("message", STILL_NOT_DEPTH)
+def test_mentioning_the_misconception_is_not_a_contrast(message: str) -> None:
+    assert next_turn(SimulationState.depth_probe, message).state is SimulationState.depth_probe
+
+
+def test_objection_to_kiko_leads_to_resolved_evidence() -> None:
+    ev = evidence(
+        [
+            "Başlayalım!",
+            "Bu yanlış Kiko, basınç derinliğe bağlı.",
+            "Tuzlu su daha yoğun olduğu için dipteki basınç daha yüksek.",
+        ]
+    )
+    assert ev.misconception_resolved
+    assert ev.performance_type is PerformanceType.independent
+
+
+def test_container_word_alone_is_not_treated_as_the_misconception() -> None:
+    message = "Her iki kapta da derinlik aynı olduğu için basınç aynı."
+    assert next_turn(SimulationState.depth_probe, message).state is (
+        SimulationState.density_transfer
+    )
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Su miktarı basıncı değiştirmiyor, derinliğe bağlı.",
+        "Basınç genişliğe göre değişmez, derinliğe göre değişir.",
+        "Derinlik aynı olduğundan basınç farklı olmaz, ikisinde de eşit.",
+        "Su ne kadar geniş olursa olsun basınç artmaz, derinlik artınca artar.",
+    ],
+)
+def test_more_natural_corrections_advance(message: str) -> None:
+    assert next_turn(SimulationState.depth_probe, message).state is (
+        SimulationState.density_transfer
+    )
+
+
+@pytest.mark.parametrize(
+    "message", ["Derinlik basıncı artırmaz.", "Derinlik basıncı değiştirmiyor."]
+)
+def test_negating_depth_itself_never_advances(message: str) -> None:
+    assert next_turn(SimulationState.depth_probe, message).state is SimulationState.depth_probe
+
+
+def test_and_linked_density_answer_finishes() -> None:
+    message = "Tuzlu su tatlı sudan yoğundur ve basıncı daha fazladır."
+    assert next_turn(SimulationState.density_transfer, message).state is (
+        SimulationState.ready_to_evaluate
+    )
+
+
+@pytest.mark.parametrize(
+    "message",
+    [
+        "Genişlik basıncı etkilemiyor, derinlik önemli.",
+        "Geniş olması basıncı artırmaz, derinlik artırır.",
+    ],
+)
+def test_contrast_verbs_in_progressive_and_causative_form(message: str) -> None:
+    assert next_turn(SimulationState.depth_probe, message).state is (
+        SimulationState.density_transfer
+    )

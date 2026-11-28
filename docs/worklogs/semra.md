@@ -755,3 +755,35 @@ Yukarıdaki "SEMRA-AI-02..05 — Kapanış" entegrasyon notu: `chat=build_chat_s
 
 ### Ekip
 - Öneri (K-015): kod dondurma 29.11 13:00; merge sırası Semra → Zeynep → Zilan. Demo makinesi kararı 29.11 provasında (her makinenin RAM/işletim sistemi bilgisi lazım).
+
+## PR #10 incelemesi (Gizem) — sınıflandırıcı ve Windows testi düzeltmeleri (2026-11-29)
+
+**Durum:** done. Denetim üç tur: 1. tur KALDI (yeni kurallar olumsuz/yanılgılı cümleleri kabul ediyordu), 2. tur KALDI (olumsuzlama düzeltmesi bu kez doğru düzeltmeleri engelliyordu), 3. tur düzeltmeleri denetçinin deney betikleriyle yeniden doğrulandı.
+
+### İnceleme maddeleri
+| # | Madde | Sonuç |
+| --- | --- | --- |
+| 1 | Doğal doğrular reddediliyor | "Ne kadar derine inersek o kadar çok basınç olur.", "Yoğunluğu fazla olan sıvı daha çok basınç yapar." artık kabul. "Tuzlu suda daha fazla olur." (gerekçesiz doğru tahmin) ipucu yerine "neden?" sorusu alıyor; ipucu sayılmıyor (yeni niyet `ask_density_reason`). "Genişlik fark etmez, önemli olan derinlik." ve "Aynı derinlikte oldukları için basınçları aynı." zaten geçiyordu; skorun 35'te kalması eşlerindeki yoğunluk cümlesinden. Test: `test_reviewer_natural_answers_complete_independently`, `test_correct_prediction_without_reason_gets_a_why_question_not_a_hint` |
+| 2 | Kelime yığını geçiyor | "derinlik önemli", "Yükseklikleri aynı." ve "tuzlu yoğun basınç fazla" artık ilerlemiyor (K-017). Test: `test_keyword_piles_do_not_advance`, `test_wrong_or_bare_depth_answers_do_not_advance` |
+| 3 | İpucu alan oturum bağımsız 70 | Backend izni + `EVIDENCE_HINT_DOWNGRADE=true` bekliyor (CROSS_TEAM_REQUEST → Zeynep, yukarıda). Değişmedi |
+| 4 | Windows'ta `test_refused_connection_maps_to_ai_unavailable` | Windows kapalı yerel porta ~2 sn yeniden dener; test sınırı 10 sn'ye çıktı. Kod eşlemesi doğru. **Windows'ta çalıştırılmadı.** |
+| 5 | `kontrol.sh` repoda yok | Yerel kalite kapısı (K-001/K-003). Eşdeğeri: `ruff check` + `ruff format --check` (line-length 100), `mypy --strict` (pydantic eklentisi) `services/api/app/ai services/api/app/simulation`, `pytest tests/ai`. Ortak config `pyproject.toml`'a alınırsa (Zeynep) herkes tekrarlayabilir — CROSS_TEAM_REQUEST 4 |
+
+### Denetim (1. tur KALDI) ve düzeltmeler
+- Fiil olumsuzlaması (-mAz, -mIyor) ve "yanlış" artık engelleyici: "…daha çok basınç yapmaz." kabul ediliyordu.
+- "Ne kadar … o kadar" kuralı basınç istiyor: "…o kadar çok su olur" (yanılgının kendisi) kabul ediliyordu.
+- 4 kelime kuralı yerine içerik ölçütü (K-017): "Derinliğe bağlı.", "Derinlik belirler." geçer; "Bence derinlik çok önemli." geçmez.
+- Virgülle bağlanan iddia + gerekçe geçer ("Tuzlu su yoğun, basınç fazla."); "daha" bağlaç sayılmaz.
+- "neden?" sorusu ipucu taşıyamaz: guard yoğunluk/ağırlık kelimesini, "haklı", "güzel tahmin" ve tahmini onaylayan cümleyi reddeder.
+- "Yoğunluğu fazla olan tatlı su…", "Tuzlu su daha az yoğun…" reddedilir.
+- S9 (yanılgıyı savunup "Derinlik önemli.") artık +35 almıyor; testle sabitlendi.
+
+### Denetim 2. tur (KALDI) ve düzeltmeler
+- Olumsuzlama bağlama göre: "basınç değişmez/değiştirmez" doğru hükümdür; cümle başındaki itiraz ("Yanlış Kiko…", "Bu yanlış, …", "Katılmıyorum, …", "Sanmıyorum, …") öğrencinin Kiko'yu düzeltmesidir (K-002); öznesi tatlı su/zeytinyağı olan olumsuz fiil karşılaştırmadır; "farklı olmaz" = aynı; "ne kadar geniş olursa olsun" ödünlemedir.
+- "Karşıtlık" artık gerçek karşıtlık ister (kavram + değil/fark etmez/etkilemez/değiştirmez/artırmaz…). Yanılgı kavramını karşıtlıksız anan cevap açıklama sayılmaz: "Derinlik ve hacim önemli.", "Derinlik ve taban alanı belirler." ("kap" hariç: "Her iki kapta da…").
+- "şekil" yalın hâli, "değişir/artırır" hükümleri, "ve/yani" bağlacı, "tatlı sudan" karşılaştırması tanındı.
+- Bilinen sınır: "Bence çok su olması basıncı artırmaz, derinlik artırır." reddediliyor (öğrenci `probe_depth` sorusu alır).
+
+### Test sonucu
+- `bash .claude/kalite/kontrol.sh tam` → GEÇTİ: `tests/ai` **505 passed, 1 skipped, 1 xfailed**. Kontrat + entegrasyon **97 passed**.
+- Denetçinin deney setinde (≈90 + 60 cümle) doğru düzeltme reddi: 1 (yukarıdaki sınır); yanlış kabul: 0.

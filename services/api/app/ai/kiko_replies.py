@@ -43,6 +43,11 @@ DETERMINISTIC_REPLIES: dict[ReplyIntent, tuple[str, ...]] = {
         "Sıvıyı değiştirdiğimizde, aynı hacimdeki iki sıvıdan hangisinin daha ağır olduğunu "
         "düşündün mü?",
     ),
+    ReplyIntent.ask_density_reason: (
+        "Bu ilginç bir tahmin! Sence tuzlu suyun dipte farklı bir etki yapmasının sebebi ne "
+        "olabilir?",
+        "Tahminini merak ettim. Tuzlu suyu tatlı sudan farklı kılan şey sence ne?",
+    ),
     ReplyIntent.wrap_up: (
         "Harika bir akıl yürütmeydi, birlikte çok güzel düşündük! Şimdi düşüncelerini "
         "öğretmenine göstermek için değerlendirmeye geçiyoruz.",
@@ -59,6 +64,7 @@ MOODS: dict[ReplyIntent, KikoMood] = {
     ReplyIntent.probe_depth: KikoMood.thinking,
     ReplyIntent.concede_and_transfer: KikoMood.happy,
     ReplyIntent.hint_density: KikoMood.thinking,
+    ReplyIntent.ask_density_reason: KikoMood.curious,
     ReplyIntent.wrap_up: KikoMood.happy,
     ReplyIntent.after_evaluation: KikoMood.happy,
 }

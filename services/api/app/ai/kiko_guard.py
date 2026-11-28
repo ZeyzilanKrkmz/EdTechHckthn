@@ -113,7 +113,15 @@ _PREMATURE = re.compile(
     # Canlı testte: öğrenci yanlışken "Yine doğru fark ettin!"
     r"doğru\s+(fark|bul|düşün|söyle|tahmin|cevap)\w*|"
     # Yanılgı aşamasında öğrenciyi övmek yanlış fikri onaylamak gibi okunur (canlı test).
-    r"\bharika\b|\baferin\b|\bmükemmel\b|\bçok\s+iyi\b|\bbravo\b)"
+    r"\bharika\b|\baferin\b|\bmükemmel\b|\bçok\s+iyi\b|\bbravo\b|"
+    # "Haklı olabilirsin!", "Güzel tahmin!" (PR #10 denetimi)
+    r"\bhaklı\w*|\b(güzel|iyi|harika)\s+tahmin\w*)"
+)
+# "neden?" sorusu ipucu taşımamalı: ağırlık/yoğunluk kelimesi ya da tahmini onaylayan cümle
+# (PR #10 denetimi: "Tuzlu su ile tatlı sudan hangisi daha ağır sence?" ipucunun aynısı).
+_REASON_HINT = re.compile(
+    r"yoğun|ağır|hafif|kütle|tuzlu\w*[^.?!]*basın\w*[^.?!]*(fazla|yüksek|büyük|çok)|"
+    r"basın\w*[^.?!]*(fazla|yüksek|büyük)[^.?!]*tuzlu"
 )
 
 # Niyetin konusu: bu kelimelerden biri yoksa cevap hedeften sapmıştır (canlı testte model
@@ -121,6 +129,8 @@ _PREMATURE = re.compile(
 _REQUIRED_TOPIC: dict[ReplyIntent, re.Pattern[str]] = {
     ReplyIntent.concede_and_transfer: re.compile(r"tuzlu|tatlı|zeytinyağ|yoğun|sıvı"),
     ReplyIntent.hint_density: re.compile(r"tuzlu|tatlı|zeytinyağ|yoğun|sıvı|ağır|hafif"),
+    # Hedef "neden öyle düşündüğünü sor" diyor; "Neden öyle düşündün?" konu dışı sayılmamalı.
+    ReplyIntent.ask_density_reason: re.compile(r"tuzlu|tatlı|sıvı|neden|niçin|sebep"),
 }
 _NON_WORD = re.compile(r"[^\w]+")
 # Prompt sızıntısı / rol kayması: Kiko öğrenciden üçüncü şahısla bahsetmez, etiket yazmaz
@@ -152,9 +162,13 @@ _DEPTH_STRICT = {
 }
 # Öğrenci henüz doğruyu bulmamışken onay/övgü yasak. hint_density: transfer sorusu henüz
 # çözülmedi (canlı testte yanlış cevaba "Yine doğru fark ettin!").
-_AGREEMENT_FORBIDDEN = _DEPTH_STRICT | {ReplyIntent.hint_density}
+_AGREEMENT_FORBIDDEN = _DEPTH_STRICT | {ReplyIntent.hint_density, ReplyIntent.ask_density_reason}
 # Yoğunluk cevabı: transfer aşamasında bildirme cümlesinde yasak (ipucu sorusu serbest).
-_DENSITY_FORBIDDEN = {ReplyIntent.concede_and_transfer, ReplyIntent.hint_density}
+_DENSITY_FORBIDDEN = {
+    ReplyIntent.concede_and_transfer,
+    ReplyIntent.hint_density,
+    ReplyIntent.ask_density_reason,
+}
 
 
 def word_count(text: str) -> int:
@@ -245,6 +259,8 @@ def check_reply(
         violations.append(Violation.direct_answer)
     density_targets = declaratives + [s for s in questions if _YES_NO.search(s)]
     if intent in _DENSITY_FORBIDDEN and any(_any(_DENSITY_RULE, s) for s in density_targets):
+        violations.append(Violation.density_answer)
+    if intent is ReplyIntent.ask_density_reason and _REASON_HINT.search(low):
         violations.append(Violation.density_answer)
 
     return violations

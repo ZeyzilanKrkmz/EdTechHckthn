@@ -53,10 +53,11 @@ from app.simulation.state_machine import Transition, next_turn
             ReplyIntent.hint_density,
         ),
         (
+            # Doğru yön, gerekçe yok: Kiko ipucu vermeden "neden?" diye sorar (PR #10 incelemesi).
             State.density_transfer,
             "Tuzlu su daha fazla, basınç daha yüksek.",
             State.density_transfer,
-            ReplyIntent.hint_density,
+            ReplyIntent.ask_density_reason,
         ),
         (
             State.density_transfer,
