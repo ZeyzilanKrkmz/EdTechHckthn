@@ -14,7 +14,7 @@ export function studentRecommendations(
   attentionSpanMin: number,
 ): Recommendation[] {
   return recs
-    .filter((r) => r.content.duration_min <= attentionSpanMin)
+    .filter((r) => r.content.duration_min <= attentionSpanMin && isHttpsUrl(r.content.url))
     .toSorted((a, b) => b.score - a.score)
     .slice(0, STUDENT_MAX_CARDS);
 }
@@ -34,6 +34,8 @@ export function teacherChecks(
 ): TeacherCheck[] {
   const { content } = rec;
   const durationOk = content.duration_min <= attentionSpanMin;
+  const target = content.target_misconception;
+  const targetsActive = target !== null && activeMisconceptions.includes(target);
   return [
     {
       id: "duration",
@@ -54,12 +56,31 @@ export function teacherChecks(
     {
       id: "misconception",
       label: "Yanılgı eşleşmesi",
-      ok: activeMisconceptions.includes(content.target_misconception),
-      detail: activeMisconceptions.includes(content.target_misconception)
+      ok: targetsActive,
+      detail: targetsActive
         ? "Öğrencinin aktif yanılgısını hedefliyor"
         : "Öğrencinin şu an aktif bir yanılgısını hedeflemiyor",
     },
   ];
+}
+
+/** Only https links may reach a student (blocks javascript:, data:, http:). */
+export function isHttpsUrl(url: string): boolean {
+  try {
+    return new URL(url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const PLACEHOLDER_HOSTS = /(^|\.)(example\.(org|com|net)|localhost|invalid|test)$/i;
+
+/**
+ * The contract has no "verified" flag, so a link counts as verified only when it is https and not a
+ * placeholder host. Unverified content is shown as demo content and is never offered as a live link.
+ */
+export function isVerifiedSource(url: string): boolean {
+  return isHttpsUrl(url) && !PLACEHOLDER_HOSTS.test(new URL(url).hostname);
 }
 
 export function hostOf(url: string): string {

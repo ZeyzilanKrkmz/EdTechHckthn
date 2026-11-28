@@ -1,4 +1,6 @@
 import type { KikoMood } from "../api/types";
+
+export type { KikoMood };
 import { MOOD_LABEL } from "../features/kiko/moods";
 import kikoImage from "../assets/mascot/kiko.jpeg";
 import "./KikoMascot.css";
@@ -11,7 +13,7 @@ function MoodBadge({ mood }: { mood: KikoMood }) {
   switch (mood) {
     case "thinking":
       return (
-        <g className="kiko__badge kiko__dots" fill="#2a1f4d">
+        <g className="kiko__badge kiko__dots">
           <circle cx="78" cy="30" r="3" />
           <circle cx="88" cy="20" r="4" />
           <circle cx="100" cy="8" r="6" />
@@ -19,20 +21,20 @@ function MoodBadge({ mood }: { mood: KikoMood }) {
       );
     case "curious":
       return (
-        <text className="kiko__badge" x="86" y="30" fontSize="30" fontWeight="800" fill="#ffc83d" stroke="#2a1f4d" strokeWidth="1.5">
+        <text className="kiko__badge kiko__qmark" x="86" y="30" fontSize="30" fontWeight="800">
           ?
         </text>
       );
     case "happy":
       return (
-        <g className="kiko__badge kiko__sparkle" fill="#ffc83d" stroke="#2a1f4d" strokeWidth="1">
+        <g className="kiko__badge kiko__sparkle">
           <path d="M88 8 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" />
           <path d="M16 20 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2z" />
         </g>
       );
     case "concerned":
       return (
-        <path className="kiko__badge kiko__drop" d="M92 18 q8 12 0 18 q-8 -6 0 -18z" fill="#8ecbff" />
+        <path className="kiko__badge kiko__drop" d="M92 18 q8 12 0 18 q-8 -6 0 -18z" />
       );
   }
 }

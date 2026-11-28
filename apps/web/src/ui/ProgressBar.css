@@ -1,3 +1,7 @@
+.ui-progress__head strong {
+  font-variant-numeric: tabular-nums;
+}
+
 .ui-progress__head {
   display: flex;
   justify-content: space-between;
@@ -7,28 +11,26 @@
 }
 
 .ui-progress__track {
-  height: 16px;
-  border: var(--border-w) solid var(--color-line);
+  height: 10px;
   border-radius: 999px;
-  background: var(--color-surface);
+  background: var(--color-canvas);
   overflow: hidden;
 }
 
 .ui-progress__fill {
   height: 100%;
-  border-right: var(--border-w) solid var(--color-line);
+  border-radius: inherit;
   transition: width var(--motion-slow) var(--ease-out);
 }
 
-/* pencil shading: diagonal hatching instead of a flat fill */
 .ui-progress__fill--brand {
-  background: repeating-linear-gradient(-45deg, var(--color-primary) 0 6px, var(--color-primary-strong) 6px 9px);
+  background: var(--color-primary);
 }
 
 .ui-progress__fill--success {
-  background: repeating-linear-gradient(-45deg, var(--color-success) 0 6px, #0f5a3b 6px 9px);
+  background: var(--color-success);
 }
 
 .ui-progress__fill--accent {
-  background: repeating-linear-gradient(-45deg, var(--color-accent) 0 6px, #e0a800 6px 9px);
+  background: var(--color-warning);
 }

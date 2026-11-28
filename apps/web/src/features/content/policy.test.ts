@@ -42,3 +42,14 @@ describe("teacherChecks", () => {
     expect(teacherChecks(mockRecommendations[0], 6, []).find((c) => c.id === "misconception")!.ok).toBe(false);
   });
 });
+
+describe("student link safety", () => {
+  it("never lets a non-https url (javascript:, data:, http:) reach a student", () => {
+    const first = mockRecommendations[0];
+    const withUrl = (url: string) => ({ ...first, content: { ...first.content, url } });
+    for (const url of ["javascript:alert(1)", "data:text/html,x", "http://example.org/a", "not a url"]) {
+      expect(studentRecommendations([withUrl(url)], 6)).toEqual([]);
+    }
+    expect(studentRecommendations([withUrl("https://example.org/a")], 6)).toHaveLength(1);
+  });
+});

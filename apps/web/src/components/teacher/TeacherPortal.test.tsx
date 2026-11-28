@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import type { LearningEvidence, TeacherDashboardResponse } from "../../api/types";
 import { evidenceState } from "../../features/teacher/evidence";
+import { ToastProvider } from "../../ui";
 import { TeacherPortal } from "./TeacherPortal";
 
 afterEach(() => {
@@ -26,15 +27,20 @@ const evidence: LearningEvidence = {
 };
 
 const dashboard = (evidences: LearningEvidence[], independent = 35): TeacherDashboardResponse => ({
+  generated_at: "2026-11-28T10:15:00Z",
   students: [
     {
       student_id: "stu_ece_8a",
       name: "Ece",
-      topic: "sivi_basinci",
-      assisted_score: 70,
-      independent_score: independent,
-      status: independent >= 70 ? "mastered" : "needs_simulation",
-      active_misconceptions: [],
+      grade: 8,
+      topic_mastery: {
+        sivi_basinci: {
+          assisted_score: 70,
+          independent_score: independent,
+          status: independent >= 70 ? "mastered" : "needs_simulation",
+          active_misconceptions: [],
+        },
+      },
       evidences,
     },
   ],
@@ -44,7 +50,9 @@ function renderView(path = "/ogretmen/kanitlar") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <TeacherPortal path={path} />
+      <ToastProvider>
+        <TeacherPortal path={path} />
+      </ToastProvider>
     </QueryClientProvider>,
   );
 }
@@ -54,7 +62,7 @@ describe("evidenceState", () => {
     expect(evidenceState(evidence)).toBe("suggests_resolved");
     expect(evidenceState({ ...evidence, performance_type: "assisted" })).toBe("needs_review");
     expect(evidenceState({ ...evidence, misconception_resolved: false })).toBe("needs_review");
-    expect(evidenceState({ ...evidence, teacher_flag: "needs_review" })).toBe("needs_review");
+    expect(evidenceState({ ...evidence, teacher_flag: "needs_teacher_review" })).toBe("needs_review");
   });
 });
 
@@ -69,8 +77,8 @@ describe("TeacherView", () => {
     vi.spyOn(api, "getTeacherDashboard").mockResolvedValue(dashboard([]));
     renderView("/ogretmen/genel-bakis");
     const independent = await screen.findByTestId("score-independent");
-    expect(within(independent).getByText("35")).toBeTruthy();
-    expect(within(screen.getByTestId("score-assisted")).getByText("70")).toBeTruthy();
+    expect(independent.textContent).toContain("35/100");
+    expect(screen.getByTestId("score-assisted").textContent).toContain("70/100");
   });
 
   it("presents quote and AI reasoning together and labels AI as a suggestion", async () => {
@@ -86,7 +94,7 @@ describe("TeacherView", () => {
 
   it("marks evidence that needs review", async () => {
     vi.spyOn(api, "getTeacherDashboard").mockResolvedValue(
-      dashboard([{ ...evidence, misconception_resolved: false, teacher_flag: "needs_review" }]),
+      dashboard([{ ...evidence, misconception_resolved: false, teacher_flag: "needs_teacher_review" }]),
     );
     renderView();
     const card = await screen.findByTestId("evidence-ev_9021");
@@ -111,5 +119,21 @@ describe("TeacherView", () => {
     vi.spyOn(api, "getTeacherDashboard").mockRejectedValue(new Error("boom"));
     renderView();
     expect(await screen.findByRole("button", { name: "Tekrar dene" })).toBeTruthy();
+  });
+
+  it("requires confirmation before resetting demo data", async () => {
+    const reset = vi.spyOn(api, "resetDemo").mockResolvedValue({
+      status: "reset",
+      student_id: "stu_ece_8a",
+      independent_score: 35,
+      evidence_count: 0,
+    });
+    renderView("/ogretmen/demo");
+    fireEvent.click(screen.getByRole("button", { name: "Demoyu sıfırlamayı başlat" }));
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(reset).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Demoyu şimdi sıfırla" }));
+    await waitFor(() => expect(reset).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText("Demo başlangıç durumuna döndü.")).toBeTruthy();
   });
 });

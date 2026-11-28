@@ -1,62 +1,115 @@
 /*
- * Design tokens: "Kiko's world" drawn like an Excalidraw board.
- *  - default                 = student board: white canvas, violet pen, yellow highlighter
- *  - [data-theme="teacher"]  = observation board: same tools, blue pen, calmer wobble
- * Pen colors follow Excalidraw's own palette (ink, violet, blue, green, red, yellow).
- * Components only read these variables, never raw colors.
+ * Kiko Kum Atlası: the single token set (OKLCH). Student and teacher screens share it.
+ *
+ * Layers, darkest to lightest: canvas (the page behind everything) -> shell (the side panel)
+ * -> surface (the reading sheet) -> surface-raised (a focused, lifted object such as a dialog).
+ * Ocean teal is the action color; coral is a small accent only; the rest carry meaning.
+ *
+ * Rule: components read semantic tokens (--color-text, --color-primary, ...), never raw colors.
+ * The "legacy" block at the bottom maps older component names onto the semantic tokens,
+ * so there is exactly one palette and no parallel color groups.
+ *
+ * WCAG AA: the palette colors below are fills. Where a palette color is too light to be read as
+ * text on sand (muted, subtle, success, warning, info, danger, accent), a hue-matched "-ink"
+ * variant is used for text and icons, and --color-control-border gives form controls a 3:1 edge.
  */
-@font-face {
-  font-family: "Virgil";
-  src: url("../assets/fonts/Virgil-Regular.woff2") format("woff2");
-  font-display: swap;
-}
-
 :root {
-  /* canvas and paper */
-  --color-bg: #ffffff;
-  --color-surface: #ffffff;
-  --color-surface-2: #f1f3f5;
-  --color-surface-sunk: #fff9db;
+  /* layers (sand) */
+  --color-canvas: oklch(0.902 0.022 77); /* #E7DDCF */
+  --color-shell: oklch(0.937 0.018 78); /* #F1E9DD */
+  --color-surface: oklch(0.977 0.009 85); /* #FAF7F1 */
+  --color-surface-raised: oklch(0.994 0.006 85); /* #FFFDF9 */
 
-  /* ink */
-  --color-ink: #1e1e1e;
-  --color-text: #1e1e1e;
-  --color-text-muted: #495057;
-  --color-line: #1e1e1e;
-  --color-line-soft: #ced4da;
+  /* borders: low contrast hairlines; controls get a darker edge (3:1) */
+  --color-border: oklch(0.793 0.028 73); /* #C7B9A8 */
+  --color-border-subtle: oklch(0.869 0.023 74); /* #DDD2C4 */
+  --color-control-border: oklch(0.6 0.03 73);
 
-  /* violet pen = Kiko */
-  --color-primary: #6741d9;
-  --color-primary-strong: #5f3dc4;
-  --color-primary-contrast: #ffffff;
-  --color-primary-tint: #e5dbff;
-  /* yellow highlighter */
-  --color-accent: #ffd43b;
-  --color-accent-contrast: #1e1e1e;
+  /* ink: palette #24313C; muted and subtle are darkened to keep 4.5:1 even on the canvas */
+  --color-text: oklch(0.306 0.027 244); /* #24313C */
+  --color-text-muted: oklch(0.46 0.02 243); /* palette #66717A, darkened for AA */
+  --color-text-subtle: oklch(0.49 0.018 243); /* palette #7D858B, darkened for AA */
 
-  /* meaning (always paired with an icon or text) */
-  --color-success: #1f6f31;
-  --color-success-tint: #d3f9d8;
-  --color-warning: #8a4b00;
-  --color-warning-tint: #ffec99;
-  --color-danger: #c92a2a;
-  --color-danger-tint: #ffe3e3;
-  --color-info: #1864ab;
-  --color-info-tint: #d0ebff;
+  /* main action: ocean teal */
+  --color-primary: oklch(0.484 0.062 212); /* #2F6873 */
+  --color-primary-hover: oklch(0.438 0.056 213); /* #285A64 */
+  --color-primary-soft: oklch(0.92 0.016 197); /* #D9E8E8 */
+  --color-on-primary: var(--color-surface-raised);
 
-  --color-focus: #1e1e1e;
-  --color-focus-ring: #ffd43b;
+  /* accent: coral, used sparingly (never as a background of a page) */
+  --color-accent: oklch(0.65 0.111 36); /* #C9755F */
+  --color-accent-soft: oklch(0.902 0.028 40); /* #F0D9D1 */
+  --color-accent-ink: oklch(0.5 0.11 36);
+  /* dark ink on the palette fills: 4.5:1 or better on accent, secondary, success and warning */
+  --color-on-accent: oklch(0.2 0.02 244);
 
-  /* hand-drawn shape */
-  --border-w: 2px;
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --shadow-card: none;
-  --shadow-press: none;
-  --sketch-filter: url(#sketch);
-  /* wobbly pill: used for tags, chips and bars */
-  --radius-sketch: 255px 18px 225px 18px / 18px 225px 18px 255px;
+  /* secondary: dusty blue */
+  --color-secondary: oklch(0.634 0.049 239); /* #6F8FA5 */
+  --color-secondary-soft: oklch(0.92 0.012 232); /* #DDE6EB */
+  --color-secondary-ink: oklch(0.46 0.05 239);
+  --color-on-secondary: var(--color-on-accent);
+
+  /* meaning: fill colors are the palette; "-ink" is the same hue dark enough for text */
+  --color-success: oklch(0.616 0.069 162); /* #5E9278 */
+  --color-success-soft: oklch(0.93 0.025 162);
+  --color-success-ink: oklch(0.45 0.075 162);
+  --color-warning: oklch(0.656 0.113 77); /* #B88736 */
+  --color-warning-soft: oklch(0.94 0.045 85);
+  --color-warning-ink: oklch(0.45 0.09 77);
+  --color-info: oklch(0.584 0.082 294); /* #7E72A8 */
+  --color-info-soft: oklch(0.935 0.025 294);
+  --color-info-ink: oklch(0.47 0.09 294);
+  --color-danger: oklch(0.574 0.131 25); /* #B95550 */
+  --color-danger-soft: oklch(0.93 0.03 25);
+  --color-danger-ink: oklch(0.47 0.13 25);
+
+  /* seals of the planet doors */
+  --color-seal-silver: oklch(0.8 0.015 253);
+  --color-seal-gold: oklch(0.83 0.15 85);
+  /* seal medals: controlled metallic sweeps (light edge, body, dark rim) */
+  --seal-silver-hi: oklch(0.95 0.02 235);
+  --seal-silver-mid: oklch(0.8 0.03 245);
+  --seal-silver-lo: oklch(0.5 0.04 250);
+  --seal-gold-hi: oklch(0.93 0.12 92);
+  --seal-gold-mid: oklch(0.8 0.14 85);
+  --seal-gold-lo: oklch(0.55 0.12 70);
+
+  /* the deep-sky scene (galaxy map and deep sea only): kept dark as an independent discovery stage */
+  --space-sky: oklch(0.24 0.04 253);
+  --space-sky-2: oklch(0.3 0.045 253);
+  --space-star: oklch(0.96 0.04 85);
+  --space-ink-soft: oklch(0.85 0.03 253);
+  --water-surface: oklch(0.86 0.05 210);
+  --water-deep: oklch(0.42 0.07 230);
+
+  /* gradients: derived from the product palette, warm and editorial. Defined once, reused everywhere. */
+  --gradient-primary: linear-gradient(135deg, oklch(0.53 0.07 205), oklch(0.43 0.06 215));
+  --gradient-coral: linear-gradient(135deg, oklch(0.72 0.11 45), oklch(0.62 0.13 30));
+  --gradient-teal-soft: linear-gradient(135deg, var(--color-primary-soft), oklch(0.95 0.02 225));
+  --gradient-lavender: linear-gradient(135deg, var(--color-info-soft), oklch(0.96 0.02 310));
+  --gradient-gold: linear-gradient(135deg, oklch(0.9 0.1 92), oklch(0.78 0.14 75));
+  --gradient-surface-warm: linear-gradient(180deg, var(--color-surface-raised), color-mix(in oklch, var(--color-accent-soft) 45%, var(--color-surface-raised)));
+  --gradient-navy: linear-gradient(135deg, oklch(0.36 0.05 250), oklch(0.46 0.09 245));
+  /* thin top edge of an important card */
+  --gradient-edge: linear-gradient(90deg, oklch(0.7 0.12 38), oklch(0.8 0.12 85), oklch(0.6 0.08 205));
+  --gradient-edge-teacher: linear-gradient(90deg, oklch(0.36 0.05 250), oklch(0.58 0.09 300), oklch(0.6 0.08 190));
+  /* the visible ring around cards and frames: coral -> amber -> teal, kept soft with partial opacity */
+  --gradient-ring: linear-gradient(135deg, oklch(0.72 0.11 40), oklch(0.82 0.11 88) 50%, oklch(0.62 0.08 205));
+  --gradient-ring-teacher: linear-gradient(135deg, oklch(0.38 0.06 250), oklch(0.6 0.09 295) 55%, oklch(0.62 0.08 190));
+  --gradient-ring-success: linear-gradient(135deg, oklch(0.62 0.09 160), oklch(0.7 0.09 190));
+  --gradient-ring-gold: linear-gradient(135deg, oklch(0.88 0.11 92), oklch(0.7 0.13 70));
+  --gradient-ring-danger: linear-gradient(135deg, oklch(0.6 0.13 25), oklch(0.5 0.14 20));
+  /* one soft highlight that travels along a border on hover */
+  --gradient-sweep: linear-gradient(105deg, transparent 38%, color-mix(in oklch, var(--color-accent) 85%, white) 50%, transparent 62%);
+
+  /* card borders: rest, hover (toward the accent), selected; shadows one step apart */
+  --border-rest: var(--color-border-subtle);
+  --border-hover: color-mix(in oklch, var(--color-primary) 50%, var(--color-border));
+  --border-selected: color-mix(in oklch, var(--color-primary) 85%, var(--color-border));
+  --shadow-soft: 0 2px 10px color-mix(in oklch, var(--color-text) 6%, transparent);
+  --shadow-cta: 0 4px 12px color-mix(in oklch, var(--color-primary) 28%, transparent);
+  --lift: -3px;
+  --fx-ms: 200ms;
 
   /* spacing */
   --space-1: 4px;
@@ -66,58 +119,72 @@
   --space-6: 24px;
   --space-8: 32px;
 
-  /* typography: Virgil for things Kiko "writes", system sans for reading */
-  --font-sans: ui-rounded, "Nunito", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
-  --font-hand: "Virgil", "Segoe Print", "Bradley Hand", "Comic Sans MS", var(--font-sans);
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.25rem;
-  --text-xl: clamp(1.6rem, 1.2rem + 1.8vw, 2.4rem);
-  --weight-bold: 700;
+  /* shape: 1px hairlines, 8-10px small controls, 12-16px large surfaces */
+  --border-w: 1px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  /* static content has no shadow: only raised objects (primary buttons, dialogs) do */
+  --shadow-card: none;
+  --shadow-press: none;
+  --shadow-raised: 0 8px 24px color-mix(in oklch, var(--color-text) 8%, transparent);
+  --shadow-tactile: 0 1px 2px color-mix(in oklch, var(--color-text) 14%, transparent);
 
-  /* motion */
-  --motion-fast: 150ms;
-  --motion-base: 300ms;
-  --motion-slow: 600ms;
+  /* typography: one calm, strong sans (Nunito) for everything */
+  --font-sans: "Nunito", ui-rounded, "Segoe UI", system-ui, sans-serif;
+  --text-xs: 0.8125rem; /* micro labels, 13px */
+  --text-sm: 0.875rem; /* helper text, 14px */
+  --text-md: 1rem; /* body, 16px */
+  --text-lg: 1.25rem; /* component title, 20px */
+  --text-xl: clamp(1.5rem, 1.3rem + 0.7vw, 1.75rem); /* section title, 24-28px */
+  --text-page: clamp(2.25rem, 1.9rem + 1.4vw, 2.625rem); /* page title, 36-42px */
+  --weight-bold: 700;
+  --leading-body: 1.6;
+  --measure: 68ch;
+
+  /* motion: most movement is 160-260ms */
+  --motion-fast: 160ms;
+  --motion-normal: 220ms;
+  --motion-slow: 260ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* canvas extras */
-  --grid-dot: rgb(30 30 30 / 0.16);
-  --note-tilt: -1.2deg;
-  --tape-display: none;
-  --doodle-display: inline-block;
-
   /* layout */
-  --content-max: 1100px;
-}
+  --content-max: 1180px;
 
-[data-theme="teacher"] {
-  --color-bg: #ffffff;
-  --color-surface-2: #f1f3f5;
-  --color-surface-sunk: #e7f5ff;
-
-  --color-primary: #1971c2;
-  --color-primary-strong: #1864ab;
-  --color-primary-tint: #d0ebff;
-
-  --color-focus-ring: #ffd43b;
-
-  --border-w: 1.5px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --sketch-filter: url(#sketch-calm);
-  --radius-sketch: 255px 12px 225px 12px / 12px 225px 12px 255px;
-
-  --grid-dot: rgb(30 30 30 / 0.1);
-  --note-tilt: 0deg;
-  --doodle-display: none;
+  /* ---- legacy names, mapped onto the semantic tokens above ---- */
+  --color-bg: var(--color-canvas);
+  --color-bg-raised: var(--color-shell);
+  --color-surface-elevated: var(--color-surface-raised);
+  --color-border-strong: var(--color-border);
+  --color-ink: var(--color-text);
+  --color-line: var(--color-border);
+  --color-line-soft: var(--color-border-subtle);
+  --color-surface-2: var(--color-shell);
+  --color-surface-sunk: oklch(0.92 0.02 77);
+  --color-primary-strong: var(--color-primary-hover);
+  --color-primary-tint: var(--color-primary-soft);
+  --color-primary-contrast: var(--color-on-primary);
+  --color-accent-strong: var(--color-accent-ink);
+  --color-accent-tint: var(--color-accent-soft);
+  --color-secondary-strong: var(--color-secondary-ink);
+  --color-secondary-tint: var(--color-secondary-soft);
+  --color-success-tint: var(--color-success-soft);
+  --color-warning-tint: var(--color-warning-soft);
+  --color-info-tint: var(--color-info-soft);
+  --color-danger-tint: var(--color-danger-soft);
+  --color-highlight: var(--color-warning);
+  --color-on-highlight: var(--color-on-accent);
+  --color-focus: var(--color-primary);
+  --color-focus-ring: var(--color-surface-raised);
+  --motion-base: var(--motion-normal);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-fast: 0ms;
-    --motion-base: 0ms;
+    --motion-normal: 0ms;
     --motion-slow: 0ms;
+    --motion-base: 0ms;
   }
 
   *,

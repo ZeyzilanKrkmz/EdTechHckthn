@@ -1,3 +1,4 @@
+import { masteryOf } from "../twin/mastery";
 import { describe, expect, it } from "vitest";
 import type { StudentTwin } from "../../api/types";
 import { eceTwin } from "../../mocks/data";
@@ -6,7 +7,8 @@ import { PREVIEW_BADGES, deriveBadges } from "./badges";
 const mastered = (): StudentTwin => ({
   ...eceTwin,
   topic_mastery: {
-    sivi_basinci: { ...eceTwin.topic_mastery.sivi_basinci, status: "mastered", active_misconceptions: [] },
+    ...eceTwin.topic_mastery,
+    sivi_basinci: { ...masteryOf(eceTwin), status: "mastered", active_misconceptions: [] },
   },
 });
 

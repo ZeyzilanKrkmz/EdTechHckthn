@@ -1,4 +1,10 @@
-import type { ContentTwin, Recommendation, StudentTwin } from "../api/types";
+import type { ContentTwin, MatchedSignal, Recommendation, StudentTwin } from "../api/types";
+
+const sig = (signal: MatchedSignal["signal"], points: number, detail: string): MatchedSignal => ({
+  signal,
+  points,
+  detail,
+});
 
 export { SCENARIO_ID } from "../features/chat/scenario";
 
@@ -13,11 +19,23 @@ export const eceTwin: StudentTwin = {
     challenges: ["degisken_kontrolu"],
   },
   topic_mastery: {
+    kati_basinci: {
+      assisted_score: 85,
+      independent_score: 80,
+      status: "mastered",
+      active_misconceptions: [],
+    },
     sivi_basinci: {
       assisted_score: 70,
       independent_score: 35,
       status: "needs_simulation",
       active_misconceptions: ["sivi_basinci_kap_sekline_baglidir"],
+    },
+    gaz_basinci: {
+      assisted_score: 0,
+      independent_score: 0,
+      status: "foggy",
+      active_misconceptions: [],
     },
   },
   kiko_state: {
@@ -29,7 +47,7 @@ export const eceTwin: StudentTwin = {
 
 const base = {
   url: "https://example.org/resource",
-  topic: "sivi_basinci",
+  topic: "sivi_basinci" as const,
   target_misconception: "sivi_basinci_kap_sekline_baglidir",
 } satisfies Partial<ContentTwin>;
 
@@ -47,7 +65,12 @@ export const mockRecommendations: Recommendation[] = [
     },
     score: 90,
     why: "Kap şekli yanılgısını deneyle görünür kılar.",
-    matched_signals: ["aktif_yanilgi_eslesmesi", "format_tercihi", "dikkat_suresi_uyumu"],
+    matched_signals: [
+      sig("base", 10, "Konu eşleşmesi"),
+      sig("misconception_match", 45, "sivi_basinci_kap_sekline_baglidir"),
+      sig("format_preference", 20, "interactive_sim"),
+      sig("attention_span_fit", 15, "4 dk <= 6 dk"),
+    ],
   },
   {
     content: {
@@ -62,7 +85,11 @@ export const mockRecommendations: Recommendation[] = [
     },
     score: 70,
     why: "Derinliğin basıncı nasıl değiştirdiğini kısa videoda gösterir.",
-    matched_signals: ["format_tercihi", "dikkat_suresi_uyumu"],
+    matched_signals: [
+      sig("base", 10, "Konu eşleşmesi"),
+      sig("format_preference", 20, "short_video"),
+      sig("attention_span_fit", 15, "3 dk <= 6 dk"),
+    ],
   },
   {
     content: {
@@ -77,7 +104,11 @@ export const mockRecommendations: Recommendation[] = [
     },
     score: 60,
     why: "Derinlik ve sıvı yoğunluğunu birlikte deneyerek ayırmanı sağlar.",
-    matched_signals: ["aktif_yanilgi_eslesmesi", "format_tercihi"],
+    matched_signals: [
+      sig("base", 10, "Konu eşleşmesi"),
+      sig("misconception_match", 45, "sivi_basinci_kap_sekline_baglidir"),
+      sig("format_preference", 20, "interactive_sim"),
+    ],
   },
   {
     content: {
@@ -93,6 +124,10 @@ export const mockRecommendations: Recommendation[] = [
     },
     score: 40,
     why: "Konunun tamamını tek metinde toplar.",
-    matched_signals: ["aktif_yanilgi_eslesmesi"],
+    matched_signals: [
+      sig("base", 10, "Konu eşleşmesi"),
+      sig("misconception_match", 45, "sivi_basinci_kap_sekline_baglidir"),
+      sig("duration_penalty", -2, "8 dk > 6 dk"),
+    ],
   },
 ];

@@ -1,0 +1,108 @@
+.scene {
+  min-width: 0;
+}
+
+.scene__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.scene__sky {
+  fill: var(--color-surface-elevated);
+}
+
+.scene__ground {
+  fill: var(--color-bg-raised);
+}
+
+.scene__surface {
+  stroke: var(--color-border);
+  stroke-width: 2;
+}
+
+/* three flat bands: shallow to deep (no gradient) */
+.scene__band-1 {
+  fill: var(--water-surface);
+}
+
+.scene__band-2 {
+  fill: color-mix(in oklch, var(--water-surface) 55%, var(--water-deep));
+}
+
+.scene__band-3 {
+  fill: var(--water-deep);
+}
+
+.scene__water-edge {
+  fill: none;
+  stroke: var(--color-border);
+  stroke-width: 2;
+}
+
+.scene__dot {
+  fill: var(--space-star);
+  opacity: 0.55;
+}
+
+.scene__salt {
+  fill: var(--color-warning);
+  stroke: var(--color-text);
+  stroke-width: 0.6;
+}
+
+.scene__sub {
+  fill: var(--color-warning);
+  stroke: var(--color-text);
+  stroke-width: 2;
+}
+
+.scene__sub-window {
+  fill: var(--color-surface-elevated);
+}
+
+.scene__label {
+  fill: var(--color-text);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.scene__hint {
+  fill: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.scene__question {
+  fill: var(--color-text);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.scene__marks path {
+  fill: none;
+  stroke: var(--color-secondary-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.scene__marks text,
+.scene__readout text {
+  fill: var(--color-text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.scene__readout .scene__density {
+  fill: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.scene__arrows path {
+  fill: none;
+  stroke: var(--color-warning);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

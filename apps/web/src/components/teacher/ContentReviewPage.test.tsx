@@ -12,7 +12,11 @@ afterEach(() => {
 
 describe("teacher content review", () => {
   it("shows full metadata and explains who sees what", async () => {
-    vi.spyOn(api, "recommend").mockResolvedValue({ recommendations: mockRecommendations });
+    vi.spyOn(api, "recommend").mockResolvedValue({
+      student_id: "stu_ece_8a",
+      topic: "sivi_basinci",
+      recommendations: mockRecommendations,
+    });
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>

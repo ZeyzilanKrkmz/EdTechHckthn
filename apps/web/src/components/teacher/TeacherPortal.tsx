@@ -1,7 +1,9 @@
 import { useTeacherDashboard, evidenceState } from "../../features/teacher/evidence";
 import { useTwin } from "../../features/twin/useTwin";
-import { StatusMessage } from "../../ui";
-import { AppShell, type NavItem } from "../layout/AppShell";
+import { LoadingSkeleton, PageTransition, ProfileMenu, StatusMessage, useToast } from "../../ui";
+import { profileItems } from "../layout/profileItems";
+import { AppShell } from "../layout/AppShell";
+import { Sidebar, type NavItem } from "../layout/Sidebar";
 import { ContentReviewPage } from "./ContentReviewPage";
 import { DemoPage } from "./DemoPage";
 import { EvidencePage } from "./EvidencePage";
@@ -14,7 +16,11 @@ const EVIDENCE = "/ogretmen/kanitlar";
 const CONTENT = "/ogretmen/icerikler";
 const DEMO = "/ogretmen/demo";
 
+/** Demo persona: the build has no sign-in, so the teacher identity is a fixed sample. */
+const TEACHER = { name: "Demo Öğretmen", initials: "DÖ", role: "Fen Bilimleri Öğretmeni", school: "8-A · Demo Okulu" };
+
 export function TeacherPortal({ path }: { path: string }) {
+  const toast = useToast();
   const { data, isPending, isError, refetch, isFetching } = useTeacherDashboard();
   const { data: twin } = useTwin();
   const waiting =
@@ -40,7 +46,7 @@ export function TeacherPortal({ path }: { path: string }) {
   } else if (current.path === CONTENT) {
     page = <ContentReviewPage twin={twin} />;
   } else if (isPending) {
-    page = <StatusMessage kind="loading">Panel yükleniyor...</StatusMessage>;
+    page = <LoadingSkeleton label="Öğretmen paneli yükleniyor" />;
   } else if (isError) {
     page = (
       <StatusMessage kind="error" onRetry={() => refetch()} retryDisabled={isFetching}>
@@ -55,15 +61,28 @@ export function TeacherPortal({ path }: { path: string }) {
 
   return (
     <AppShell
-      portalName="Öğretmen Portalı"
-      notebookName="Gözlem Tahtası"
-      menuLabel="Öğretmen menüsü"
-      items={items}
-      currentPath={current.path}
       theme="teacher"
-      switchLink={{ href: "#/ogrenci/ana-sayfa", label: "Öğrenci portalına geç (demo)" }}
+      sidebar={
+        <Sidebar
+          portalName="Öğretmen Portalı"
+          atlasName="Gözlem Atlası"
+          menuLabel="Öğretmen menüsü"
+          items={items}
+          currentPath={current.path}
+          profile={
+            <ProfileMenu
+              triggerLabel={`${TEACHER.name} profil menüsü`}
+              avatar={<span aria-hidden="true">{TEACHER.initials}</span>}
+              name={TEACHER.name}
+              subtitle={`${TEACHER.role} · ${TEACHER.school}`}
+              items={profileItems("teacher", (m) => toast.show("info", m))}
+            />
+          }
+          switchLink={{ href: "#/ogrenci/ana-sayfa", label: "Öğrenci portalına geç (demo)" }}
+        />
+      }
     >
-      {page}
+      <PageTransition routeKey={path}>{page}</PageTransition>
     </AppShell>
   );
 }

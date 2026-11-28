@@ -1,3 +1,4 @@
+import { masteryOf } from "../../features/twin/mastery";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { eceTwin } from "../../mocks/data";
@@ -16,7 +17,8 @@ describe("BarosMap", () => {
         twin={{
           ...eceTwin,
           topic_mastery: {
-            sivi_basinci: { ...eceTwin.topic_mastery.sivi_basinci, status: "mastered" },
+            ...eceTwin.topic_mastery,
+            sivi_basinci: { ...masteryOf(eceTwin), status: "mastered" },
           },
         }}
       />,

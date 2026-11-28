@@ -72,3 +72,18 @@ The notebook/cover look was replaced by a hand-drawn whiteboard look in the styl
 - Tests: theme e2e now checks different pen colors and the Virgil/dotted-canvas look
 
 Known: overflow:hidden/auto containers cannot host the wobbly ::before border (it gets clipped); the chat log keeps a plain border and the Baros station cards no longer clip their fog.
+
+## Theme and product change: Kiko's universe (product owner request)
+
+Decisions (confirmed): either key opens a planet door and the seal records how (silver = guided, gold = independent); treasure = one simulation question, reward = discovery card; content completion = Kiko-guided 3 steps + mini check; other units shown as locked "yakında" planets.
+
+- Theme: the Excalidraw look was dropped. Warm "Masal" palette taken from the mascot (purple, peach, wing blue), Baloo 2 + Nunito (SIL OFL, bundled, full Turkish glyphs). The deep-space look exists only on the universe map. Removed: sketch layer, Virgil, temporary look switcher
+- New student IA: Ana Sayfa, Evren, Görevlerim, Koleksiyonum, Sana Önerilenler. Routes: `#/ogrenci/evren`, `#/ogrenci/gezegen/baros`, `#/ogrenci/gezegen/baros/rehber` (pure resolver in `features/navigation/studentRoutes.ts`)
+- Domain (pure, tested): `features/universe/{planets,state,treasures,guide,guideProgress}.ts`
+- UI: UniversePage, PlanetPage (door, keys, chests, zones), GuidedPath, SealBadge, Collection page, "Sandık açıldı!" completion
+- Spec: `apps/web/design/universe-spec.md`
+- AGENTS.md rule kept and tested: the guide key never raises the independent score
+
+CROSS_TEAM_REQUESTs: unit catalog and completion rule, guided-progress endpoint (teacher cannot see silver seals yet), chest scenarios per misconception, guide scripts and mini questions as content data.
+
+Verification: `npm test` 99 passed, `npx tsc -b` and `npm run lint` clean, `npm run test:e2e` 62 passed (all pages of both portals at 360/768/1024/1440 px: axe, overflow, console; new universe flows).

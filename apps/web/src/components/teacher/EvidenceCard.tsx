@@ -6,7 +6,7 @@ import {
   TEACHER_FLAG_LABEL,
   evidenceState,
 } from "../../features/teacher/evidence";
-import { Button, Tag } from "../../ui";
+import { Button, Icon, Tag } from "../../ui";
 import "./EvidenceCard.css";
 
 /** Vision: the teacher's own decision. Disabled on purpose until a decision endpoint exists. */
@@ -16,7 +16,7 @@ function ReviewActions() {
       <Tag tone="warning" icon="clock">
         Önizleme · yakında
       </Tag>
-      <Button variant="ghost" icon="check" disabled>
+      <Button variant="secondary" icon="check" disabled>
         Kanıtı onayla
       </Button>
       <Button variant="ghost" icon="refresh" disabled>
@@ -33,7 +33,7 @@ export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
 
   return (
     <li
-      className={`evidence evidence--${state}`}
+      className={`evidence evidence--${state} fx-soft`}
       data-testid={`evidence-${evidence.evidence_id}`}
       data-state={state}
       aria-labelledby={titleId}
@@ -54,8 +54,17 @@ export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
           <blockquote>“{evidence.student_quote}”</blockquote>
         </figure>
         <div className="evidence__ai">
-          <h4>Yapay zekâ çıkarımı (öneri)</h4>
+          <h4>
+            <Icon name="bolt" /> <span>Yapay zekâ çıkarımı (öneri)</span> <Tag tone="info">Karar değil</Tag>
+          </h4>
           <p>{evidence.ai_reasoning}</p>
+        </div>
+        <div className="evidence__decision">
+          <h4>
+            <Icon name="user" /> Öğretmen kararı
+          </h4>
+          <p>Karar henüz verilmedi. Onay veya ek kanıt talebi yalnızca sizin elinizde.</p>
+          <ReviewActions />
         </div>
       </div>
 
@@ -74,7 +83,6 @@ export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
         </div>
       </dl>
 
-      <ReviewActions />
     </li>
   );
 }

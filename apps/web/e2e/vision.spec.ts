@@ -9,7 +9,7 @@ test.describe("gamification flow", () => {
     await expect(steps.nth(0)).toHaveAttribute("data-state", "current");
 
     await page.getByLabel("Cevabını yaz").fill(ANSWERS[0]);
-    await page.getByRole("button", { name: "Gönder" }).click();
+    await page.getByRole("button", { name: "Yanıtı gönder" }).click();
     await expect(page.locator("[data-role=kiko]")).toHaveCount(2);
     await expect(steps.nth(0)).toHaveAttribute("data-state", "done");
     await expect(steps.nth(1)).toHaveAttribute("data-state", "current");
@@ -20,25 +20,26 @@ test.describe("gamification flow", () => {
   test("completing the mission shows score change, a new badge and next steps", async ({ page }) => {
     await completeChat(page);
     const done = page.getByTestId("mission-complete");
-    await expect(done.getByRole("heading", { name: "Görev tamamlandı!" })).toBeVisible();
+    await expect(done.getByRole("heading", { name: "Sandık açıldı!" })).toBeVisible();
     await expect(page.getByTestId("score-change")).toContainText("70/100");
     await expect(page.getByTestId("new-badge")).toContainText("Derin Deniz Kaşifi");
     const steps = page.getByRole("list", { name: "Keşif yolu" }).getByRole("listitem");
     for (let i = 0; i < 4; i++) await expect(steps.nth(i)).toHaveAttribute("data-state", "done");
 
-    await done.getByRole("link", { name: "Rozetlerimi gör" }).click();
+    await done.getByRole("link", { name: "Koleksiyonumu gör" }).click();
     await expect(page.getByTestId("badge-derin_deniz_kasifi")).toHaveAttribute("data-state", "earned");
   });
 
   test("badges come from progress: earned, locked and clearly marked previews", async ({ page }) => {
     await page.goto(STUDENT.badges);
     await expect(page.getByTestId("badge-bataklik_kasifi")).toHaveAttribute("data-state", "earned");
-    await expect(page.getByTestId("badge-derin_deniz_kasifi")).toHaveAttribute("data-state", "locked");
+    // the first badge that is not earned yet is the open slot on the route
+    await expect(page.getByTestId("badge-derin_deniz_kasifi")).toHaveAttribute("data-state", "active");
     await expect(page.getByTestId("badge-zirve_tirmanicisi")).toHaveAttribute("data-state", "locked");
     for (const id of ["soru_avcisi", "seri_ustasi"]) {
       const badge = page.getByTestId(`badge-${id}`);
       await expect(badge).toHaveAttribute("data-state", "preview");
-      await expect(badge).toContainText("Önizleme");
+      await expect(badge).toContainText(/\d\d/);
     }
   });
 
@@ -47,33 +48,35 @@ test.describe("gamification flow", () => {
     await expect(page.getByTestId("bar-independent")).toContainText("35/100");
     await expect(page.getByTestId("bar-assisted")).toContainText("70/100");
     await expect(page.getByTestId("bar-energy")).toContainText("62/100");
-    for (const id of ["preview-streak", "preview-costume"]) {
-      await expect(page.getByTestId(`preview-${id}`)).toContainText("Önizleme · yakında");
-    }
+    const upcoming = page.getByTestId("upcoming");
+    await expect(upcoming).toContainText("Önizleme: bu özellikler henüz açık değil");
+    await expect(upcoming).toContainText("Günlük seri");
+    await expect(upcoming).toContainText("Kiko kostümleri");
   });
 });
 
-test.describe("themes", () => {
-  test("student and teacher boards share components but use different pen colors", async ({ page }) => {
-    const pen = () =>
-      page.locator(".shell").evaluate((el) => getComputedStyle(el).getPropertyValue("--color-primary").trim());
+test.describe("Kiko Keşif Atlası theme", () => {
+  test("student and teacher screens share one token set", async ({ page }) => {
+    const accent = () =>
+      page.locator(".shell").evaluate((el) => getComputedStyle(el).getPropertyValue("--color-accent").trim());
 
     await page.goto(STUDENT.home);
     await expect(page.locator(".shell")).toHaveAttribute("data-theme", "student");
-    const studentPen = await pen();
+    const studentAccent = await accent();
+    expect(studentAccent).toContain("oklch");
 
     await page.goto(TEACHER.overview);
     await expect(page.locator(".shell")).toHaveAttribute("data-theme", "teacher");
-    expect(await pen()).not.toBe(studentPen);
+    expect(await accent()).toBe(studentAccent);
   });
 
-  test("the board is hand-drawn: Virgil font and a dotted canvas", async ({ page }) => {
+  test("atlas look: one calm sans and a flat page", async ({ page }) => {
     await page.goto(STUDENT.home);
     const title = page.getByRole("heading", { level: 1 });
     await expect(title).toBeVisible();
-    expect(await title.evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Virgil");
+    expect(await title.evaluate((el) => getComputedStyle(el).fontFamily)).toContain("Nunito");
     const canvas = await page.locator(".shell__main").evaluate((el) => getComputedStyle(el).backgroundImage);
-    expect(canvas).toContain("radial-gradient");
+    expect(canvas).toBe("none");
   });
 });
 

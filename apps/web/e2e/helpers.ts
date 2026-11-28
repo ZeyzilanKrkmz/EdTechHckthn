@@ -8,9 +8,11 @@ export const ANSWERS = [
 
 export const STUDENT = {
   home: "/#/ogrenci/ana-sayfa",
-  planet: "/#/ogrenci/gezegenim",
+  universe: "/#/ogrenci/evren",
+  planet: "/#/ogrenci/gezegen/baros",
+  guide: "/#/ogrenci/gezegen/baros/rehber",
   tasks: "/#/ogrenci/gorevlerim",
-  badges: "/#/ogrenci/rozetlerim",
+  badges: "/#/ogrenci/koleksiyonum",
   recommended: "/#/ogrenci/oneriler",
 };
 
@@ -35,10 +37,12 @@ export async function completeChat(page: Page) {
   await page.goto(STUDENT.tasks);
   for (const [i, a] of ANSWERS.entries()) {
     await page.getByLabel("Cevabını yaz").fill(a);
-    await page.getByRole("button", { name: "Gönder" }).click();
+    await page.getByRole("button", { name: "Yanıtı gönder" }).click();
     await expect(page.getByText(a, { exact: true })).toBeVisible();
     await expect(page.locator("[data-role=kiko]")).toHaveCount(i + 2);
   }
+  // the evidence is only created when the student asks for it
+  await page.getByTestId("evaluate-button").click();
   await expect(page.getByText(/Kanıtın öğretmenine gönderildi/)).toBeVisible();
 }
 

@@ -5,7 +5,7 @@ test.describe("student portal sidebar", () => {
   test("shows student-facing tabs and opens Ana Sayfa by default", async ({ page }) => {
     await page.goto("/");
     const nav = studentNav(page);
-    for (const name of ["Ana Sayfa", "Gezegenim", "Görevlerim", "Rozetlerim", "Sana Önerilenler"]) {
+    for (const name of ["Ana Sayfa", "Evren", "Görevlerim", "Koleksiyonum", "Sana Önerilenler"]) {
       await expect(nav.getByRole("link", { name })).toBeVisible();
     }
     await expect(nav.getByRole("link", { name: "Ana Sayfa" })).toHaveAttribute("aria-current", "page");
@@ -14,9 +14,9 @@ test.describe("student portal sidebar", () => {
   });
 
   const tabs: [string, string, string][] = [
-    ["Gezegenim", "Baros Gezegeni", "#/ogrenci/gezegenim"],
-    ["Görevlerim", "Derin Deniz Görevi", "#/ogrenci/gorevlerim"],
-    ["Rozetlerim", "Rozetlerim", "#/ogrenci/rozetlerim"],
+    ["Evren", "Evren", "#/ogrenci/evren"],
+    ["Görevlerim", "A Kuyusu mu, B Gölü mü?", "#/ogrenci/gorevlerim"],
+    ["Koleksiyonum", "Koleksiyonum", "#/ogrenci/koleksiyonum"],
     ["Sana Önerilenler", "Sana Önerilenler", "#/ogrenci/oneriler"],
   ];
   for (const [link, heading, hash] of tabs) {
@@ -46,9 +46,9 @@ test.describe("student portal sidebar", () => {
   test("the conversation survives switching tabs", async ({ page }) => {
     await page.goto(STUDENT.tasks);
     await page.getByLabel("Cevabını yaz").fill(ANSWERS[0]);
-    await page.getByRole("button", { name: "Gönder" }).click();
+    await page.getByRole("button", { name: "Yanıtı gönder" }).click();
     await expect(page.locator("[data-role=kiko]")).toHaveCount(2);
-    await studentNav(page).getByRole("link", { name: "Gezegenim" }).click();
+    await studentNav(page).getByRole("link", { name: "Evren" }).click();
     await studentNav(page).getByRole("link", { name: "Görevlerim" }).click();
     await expect(page.getByText(ANSWERS[0], { exact: true })).toBeVisible();
     await expect(page.locator("[data-role=kiko]")).toHaveCount(2);

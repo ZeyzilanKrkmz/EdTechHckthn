@@ -1,7 +1,8 @@
 import { useState } from "react";
 import type { StudentTwin } from "../../api/types";
 import { CHALLENGE_OPTIONS, FORMAT_OPTIONS, STRENGTH_OPTIONS, type ValidProfile } from "../../features/teacher/profileForm";
-import { Card, PageHeader, PreviewCard, StatusMessage, Tag } from "../../ui";
+import { PageHeader, StatusMessage, Tag, useToast } from "../../ui";
+import { initialsOf } from "../../features/twin/level";
 import { StudentProfileForm } from "./StudentProfileForm";
 import "./TeacherPages.css";
 
@@ -63,6 +64,11 @@ function ProfileFacts({
 
 export function StudentProfilesPage({ twin }: { twin: StudentTwin | undefined }) {
   const [draft, setDraft] = useState<ValidProfile | null>(null);
+  const toast = useToast();
+  const onDraft = (next: ValidProfile | null) => {
+    setDraft(next);
+    if (next) toast.show("success", `${next.name} için taslak hazır. Henüz kaydedilmedi.`);
+  };
 
   return (
     <div className="stack">
@@ -74,30 +80,42 @@ export function StudentProfilesPage({ twin }: { twin: StudentTwin | undefined })
       />
 
       {twin && (
-        <Card labelledBy="current-profile">
-          <h2 id="current-profile">
-            {twin.name} · mevcut profil
-          </h2>
+        <section className="teacher-section" aria-labelledby="current-profile">
+          <div className="profile-summary">
+            <span className="profile-summary__avatar" aria-hidden="true">
+              {initialsOf(twin.name)}
+            </span>
+            <h2 id="current-profile">
+              {twin.name} · mevcut profil
+            </h2>
+          </div>
           <ProfileFacts grade={twin.grade} profile={twin.learning_profile} />
-        </Card>
+        </section>
       )}
 
-      <PreviewCard title="Yeni öğrenci profili" headingId="new-profile">
+      <section className="teacher-section" aria-labelledby="new-profile">
+        <div className="section-heading">
+          <div>
+            <p className="section-heading__eyebrow">Yeni kayıt</p>
+            <h2 id="new-profile">Yeni öğrenci profili</h2>
+          </div>
+          <Tag tone="info" icon="clock">Taslak modu</Tag>
+        </div>
         <p>
           Formu doldurup taslağı kontrol edebilirsiniz. Kaydetme, öğrenci oluşturma servisi hazır
           olunca açılacak.
         </p>
-        <StudentProfileForm onDraft={setDraft} />
-      </PreviewCard>
+        <StudentProfileForm onDraft={onDraft} />
+      </section>
 
       {draft && (
-        <Card tone="success" labelledBy="draft-title" testId="profile-draft">
+        <section className="teacher-section teacher-section--success" aria-labelledby="draft-title" data-testid="profile-draft">
           <h2 id="draft-title">Taslak hazır: {draft.name}</h2>
           <ProfileFacts grade={draft.grade} profile={draft.learning_profile} />
           <StatusMessage kind="info">
             Bu taslak henüz kaydedilmedi. Kayıt için backend kontratı bekleniyor.
           </StatusMessage>
-        </Card>
+        </section>
       )}
     </div>
   );

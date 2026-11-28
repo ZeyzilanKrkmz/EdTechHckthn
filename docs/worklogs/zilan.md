@@ -183,3 +183,106 @@ Teacher portal (`#/ogretmen/...`, nav "Öğretmen menüsü"):
 - `npm test`: 24 passed
 - `npm run test:e2e`: 38 passed (rewritten specs: portals, student, teacher, quality). Every page of both portals at 360/768/1024/1440 px: one h1, no overflow, axe 0 violations, no console errors; keyboard-only task; reduced motion; 44 px targets; no auto-scroll; tab-switch keeps the chat
 - Screenshot review at 1200 and 360 px
+
+## Contract migration + demo content label (after ZILAN-GAM-06)
+
+- Copied `packages/contracts/generated/contracts.ts` (origin/dev) to `apps/web/src/types/generated.ts`; `src/api/types.ts` now only re-exports it. Hand-written types removed.
+- Adapted to real shapes: chat `reply.text` / `kiko_mood` / server-assigned `session_id`, evaluate request without `scenario_id`, `matched_signals` objects, dashboard `topic_mastery` per student (+ `?student_id=`), `teacher_flag` values, `in_progress` status, Partial `topic_mastery` (via `masteryOf`). MSW now returns contract-shaped bodies and `ErrorResponse` errors.
+- Zones now read kati/gaz from the twin (earlier CROSS_TEAM_REQUEST for kati_basinci/gaz_basinci is resolved).
+- Content links: placeholder/non-https URLs are shown as "Demo içeriği - doğrulanmadı" and not offered as a live link (student and teacher). Heuristic only, the contract has no verified flag.
+- CROSS_TEAM_REQUEST (Gizem/Zeynep): real resources (video / simulation / experiment) with URL, duration_min, format are needed for the seed; UI switches to live links automatically once the URL is https and not a placeholder host. Optional: a `link_verified` field on ContentTwin.
+- Verification: tsc, lint, vitest 71, playwright 51 passed.
+
+## Kiko Keşif Atlası refactor (product owner request, frontend only)
+
+The pasted brief named files that do not exist in this repo (`styles.css`, `StudentExperience.tsx`, `PlanetArtwork.tsx` ...). The product owner chose "adapt and apply all", so every item was mapped onto the current structure; nothing was rewritten from scratch.
+
+### Done
+- Tokens: one OKLCH semantic set in `apps/web/src/styles/tokens.css` (student and teacher share it; the old `data-theme` overrides are gone). Legacy names are aliases of the semantic tokens, no parallel palettes. Palette from the product owner (#FFF2E8 / #FFFBF7 / #F26F63 / #5FB3C2 / #6EB58E / #E9B949 / #A58AD0 / #263547) written as OKLCH; dark "-ink" variants and `--color-on-accent` keep text at 4.5:1. No raw hex outside the token file (a unit test scans css and tsx)
+- Mission FSM: `features/mission/fsm.ts` (`MissionStage`, `toMissionStage`, `deriveMission`) maps the backend `state` and is the only source for stepper, scene emphasis and the evaluate action. Kiko mood: `features/kiko/mood.ts` (evidence > busy > error > twin > curious)
+- Scenario: A Kuyusu (50 m, narrow) vs B Gölü (10 m, wide) in the title, brief, Kiko's opening, mock replies, labels. Scenario id `derin_deniz_baraj_01` is unchanged (contract)
+- Sentence starters only fill the textarea and focus it; the note under the box says so. Evaluation is now an explicit student action (no auto-evaluate)
+- Split stage: `DeepSeaPressureScene` (SVG, relative model P ~ density x depth, labelled as relative) + chat; the scene stacks first on phones
+- `GalaxyMap` (SVG route, 7 nodes, mouse/focus/Enter/Space, info panel, only the map scrolls on phones) above the planet cards; `PlanetArtwork` draws 7 original planets as code-based SVG
+- `TactileButton` (3 variants, spring, 44 px, no motion when disabled or reduced motion)
+- Component split under `components/student/`: `StudentExperience` (orchestration, recommendations loaded here), `StudentSidebar`, `PageHeading`, `pages/{Home,Universe,Mission,Collection,Recommendations,Planet,GuidedPath}Page`, `GalaxyMap`, `DeepSeaPressureScene`, `planetCatalog.ts`, `studentConstants.ts`, `studentTypes.ts`. `layout/Sidebar` is shared with the teacher portal
+
+### Not done / differences from the brief
+- `.claude/ui-profile.md` and the named source files do not exist here
+- No `refreshKey` remount existed; the success card stays visible (tested)
+- No dependency added; no backend, contract or generated file touched
+
+### Verification
+- `npx tsc -b`, `npm run lint`: clean
+- `npm test`: 137 passed; `npm run build`: ok
+- `npm run test:e2e` (Playwright + axe): 84 passed; every page of both portals at 320/375/768/1024/1440 px: no horizontal overflow, axe clean, no console errors; keyboard-only task, reduced motion, 44 px targets, FSM-driven scene, starters, galaxy map keyboard use
+- Screenshots (`artifacts/ui/`): universe-1440, universe-375, mission-1440, mission-375 (+ home-1440, teacher-1440); fonts ready, no loading state, no horizontal scroll at 375
+- Not done: no manual screen-reader pass, no real backend run (MSW mock only)
+
+## Learning-stage redesign (2026-11-28)
+
+Student UI moved from a card dashboard to a learning-stage layout (context, observation, thinking, experiment, evidence, reward).
+
+### Done
+- Palette "Mercan Gunlugu" in OKLCH tokens; flat UI (no gradients, no dashed borders, radii 6-14px, no static shadows); Nunito only
+- New `src/ui/stage/`: LearningCanvas, EditorialFrame, AnnotationRail, ExperimentStage, EvidenceRail, CollectionShelf/SpecimenSlot/Catalog/AtlasEmpty; Stepper doubles as ProgressSpine
+- Home: one active-mission frame, one primary CTA, single evidence line (independent/assisted/Kiko energy), Baros spine, upcoming timeline, Kiko note as annotation rail
+- Mission: brief, spine, scene + GuidanceRail (replaces KikoChat), EvidenceComposer, sober completion
+- Collection: shelf with earned/active/locked slots, catalog, empty atlas page; Universe: map plus open info strip, no planet card grid
+- Guard tests in `tokens.test.ts` (no gradients, no dashed, radius scale, no heavy shadows, no bubble fonts)
+
+### Verification
+- tsc, lint clean; 169 unit tests; build ok; 84 e2e (axe, 320/375/768/1024/1440 overflow) passed
+- Screenshots in `artifacts/ui/after/` (home, mission, collection, universe at 1440 and 375), reviewed by eye
+
+### Not done
+- No 768/320 screenshots reviewed by eye; no manual screen-reader pass
+- Nothing committed; CHANGELOG.md not found in repo root
+
+## Product UI/UX completion pass (2026-11-28)
+
+Status: done locally on `feat/zilan-gamification`; not committed or pushed.
+
+### Implemented
+- Removed the remaining hand-drawn/wireframe layer, corner ticks, Virgil asset, hard offset button treatment and the unused legacy `StudentPortal` screen set.
+- Kept one shared OKLCH token system for student and teacher views; strengthened muted, danger and button text contrast to WCAG AA.
+- Added/reused `MetricStrip`, `EmptyState`, `LoadingSkeleton`, `ConfirmDialog`, `PageTransition` and learning-stage components. Motion is 150-260 ms, layout-safe and reduced-motion aware.
+- Student: active mission is the home focus; Kiko is an annotation rail; progress and Baros use rails/spines; universe keeps one controlled dark map; mission is scene-first with guidance second; collection uses shelf/slots; recommendations use three equal desktop items and compact metadata.
+- Teacher: compact metric strip and one insight area; independent/assisted comparison; profile definition grid and grouped form; explanatory evidence empty state; content recommendations are compact responsive accordion rows; demo reset has an explicit impact statement, focus-trapped confirmation and `aria-live` result.
+- Responsive navigation is a keyboard-usable compact horizontal rail on narrow screens. Turkish text wraps without page-level horizontal overflow.
+
+### Verification (all green)
+- `npm run build`: pass (Vite reports only the existing >500 kB bundle advisory)
+- `npm run lint`: pass
+- `npm test`: 23 files, 170 tests passed
+- `npm run test:e2e`: 87 tests passed
+  - every student and teacher route at 320, 390, 768, 1024, 1280 and 1440 px
+  - no page-level horizontal overflow, axe violations or browser console/page errors
+  - keyboard-only mission flow, visible focus, approximately 44 px touch targets, reduced motion
+  - demo confirmation/reset, retry/busy/error states, student-to-teacher evidence flow
+
+### Visual artifacts
+- 18 reviewed PNGs under `artifacts/ui/final/`
+- 1440: student home, universe, mission, collection, recommendations; teacher overview, profiles, evidence, content, demo and reset confirmation
+- 390: student home, universe, mission, collection; teacher overview, content and demo
+
+### Follow-up
+- Real backend and a manual screen-reader pass were not available; browser verification used the contract-shaped MSW environment.
+- Production bundle is about 516 kB before gzip; code splitting can be handled separately without changing this UI pass.
+
+## Kum Atlası UI dönüşümü (2026-11-28)
+- Kapsam: tek OKLCH token seti (canvas/shell/surface/raised, teal primary, coral sınırlı accent), 1px yumuşak border, offset gölge kaldırma, kaydırmalı ana sayfa yüzeyi, sidebar aktif durumu (soft fill + 3px çizgi, Motion layoutId), Button varyantları (primary/secondary/ghost/destructive + loading).
+- Varsayım: palet renkleri dolgu rengidir; metin için AA uyumlu "-ink" varyantları ve `--color-control-border` (3:1) eklendi. muted/subtle metin rengi AA için palet değerinden koyulaştırıldı.
+- Test: tsc, oxlint, vitest 173/173, playwright 87/87 (axe 390-1440), build başarılı.
+- Ekranlar: artifacts/ui/sand/ (1440, 390, 320; `-before` dosyaları önceki hâl).
+
+## Portal polish: sidebar, profile, dashboard cards, planets, seals (2026-11-29)
+- Yeni bağımlılık yok: Sheet, ProfileMenu, Toast, SectionCard, SealMedal kendi CSS + Motion + focus-trap hook ile yazıldı.
+- Gradient yalnızca gezegen (PlanetArtwork) ve mühür (SealMedal) dosyalarında serbest (ürün kararı); test buna göre güncellendi.
+- Mobil: sidebar drawer (Sheet), Evren dikey rota. Profil menüleri demo sürümünde sayfa yok: seçim açık bir bildirim gösterir.
+- Test: tsc, oxlint, vitest 173/173, playwright 87/87, build başarılı.
+
+## Micro-interaction katmanı, dijital ikiz Kiko (2026-11-29)
+- `styles/interactions.css`: fx-card / fx-soft / fx-border / fx-selected / fx-edge / fx-icon / fx-cta ortak varyantları; gradient ve border tokenları `tokens.css` içinde.
+- KikoTwin (Evren haritası), KikoWelcome (ilk giriş balonu, `kiko:welcome:v1:<studentId>` localStorage anahtarı), profil menüsünde "Kiko'yu tanı".
+- Test: tsc, oxlint, vitest 173/173, playwright 93/93, build başarılı.

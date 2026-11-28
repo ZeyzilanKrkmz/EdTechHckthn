@@ -1,0 +1,315 @@
+.galaxy {
+  display: grid;
+  gap: 0;
+}
+
+/* on phones only the map scrolls sideways, never the page */
+.galaxy__scroll {
+  overflow-x: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--space-sky);
+}
+
+.galaxy__svg {
+  display: block;
+  width: 100%;
+  min-width: 640px;
+  height: auto;
+}
+
+.galaxy__stars circle {
+  fill: var(--space-star);
+  opacity: 0.7;
+}
+
+.galaxy__route {
+  fill: none;
+  stroke: var(--space-ink-soft);
+  stroke-width: 2;
+  stroke-dasharray: 3 7;
+  stroke-linecap: round;
+}
+
+/* the active route: solid and coral */
+.galaxy__route--active {
+  stroke: var(--color-accent);
+  stroke-width: 4;
+  stroke-dasharray: none;
+}
+
+.gnode {
+  cursor: pointer;
+  outline: none;
+}
+
+.gnode__hit {
+  fill: transparent;
+  pointer-events: all;
+}
+
+.gnode__halo {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 3;
+}
+
+.gnode:hover .gnode__halo {
+  stroke: var(--space-ink-soft);
+}
+
+.gnode:focus-visible .gnode__halo {
+  stroke: var(--color-warning);
+  stroke-width: 4;
+}
+
+.gnode--selected .gnode__halo {
+  stroke: var(--space-star);
+  stroke-dasharray: 5 4;
+}
+
+/* the active planet carries a slowly turning coral ring */
+.gnode--current .gnode__halo {
+  stroke: var(--color-accent);
+  stroke-width: 3;
+  stroke-dasharray: 8 6;
+  animation: halo-turn 24s linear infinite;
+}
+
+@keyframes halo-turn {
+  to {
+    stroke-dashoffset: -280;
+  }
+}
+
+.gnode__kiko {
+  clip-path: circle(50%);
+}
+
+.gnode__name {
+  fill: var(--space-star);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.gnode__state {
+  fill: var(--space-ink-soft);
+  font-size: 13px;
+}
+
+/* the information strip is the continuation of the map: open, ruled, no box */
+.galaxy__info {
+  display: grid;
+  gap: var(--space-4) var(--space-8);
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+@media (min-width: 900px) {
+  .galaxy__info {
+    grid-template-columns: 200px 240px minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.galaxy__col {
+  min-width: 0;
+}
+
+.galaxy__info-name {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: 800;
+}
+
+.galaxy__status {
+  margin: 0 0 var(--space-2);
+}
+
+.galaxy__here {
+  margin: var(--space-2) 0 0;
+  font-weight: var(--weight-bold);
+}
+
+.galaxy__facts {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.galaxy__facts dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.galaxy__facts dd {
+  margin: 0;
+  font-weight: var(--weight-bold);
+}
+
+.galaxy__desc,
+.galaxy__locked {
+  margin: 0 0 var(--space-3);
+}
+
+.galaxy__locked {
+  color: var(--color-text-muted);
+}
+
+.galaxy__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* the whole map is one dark discovery stage with a soft atmosphere layer behind the stars */
+.galaxy__scroll {
+  border-radius: var(--radius-lg);
+  border-color: transparent;
+}
+
+.galaxy__stars circle {
+  animation: star-twinkle 5s ease-in-out infinite;
+}
+
+.galaxy__stars circle:nth-child(3n) {
+  animation-delay: 1.6s;
+}
+
+.galaxy__stars circle:nth-child(3n + 1) {
+  animation-delay: 3.1s;
+  animation-duration: 6.5s;
+}
+
+@keyframes star-twinkle {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 0.3; }
+}
+
+/* the active planet: a soft focus ring pulse on top of the turning dashed ring */
+.gnode--current .gnode__halo {
+  filter: drop-shadow(0 0 6px var(--color-accent));
+}
+
+/* locked planets sit back: dimmer name, no hover ring */
+.gnode--locked .gnode__name {
+  fill: var(--space-ink-soft);
+  font-weight: 700;
+}
+
+/* ---- phone: vertical route ---- */
+.galaxy__vertical {
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--space-sky);
+}
+
+.vroute {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+  position: relative;
+}
+
+.vroute::before {
+  content: "";
+  position: absolute;
+  left: 27px;
+  top: 28px;
+  bottom: 28px;
+  width: 2px;
+  background: var(--space-ink-soft);
+  opacity: 0.4;
+}
+
+.vroute__item--current::before,
+.vroute__item--cleared::before {
+  content: none;
+}
+
+.vroute__btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--space-star);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.vroute__btn:hover {
+  background: var(--space-sky-2);
+}
+
+.vroute__btn[aria-pressed="true"] {
+  border-color: var(--space-star);
+  background: var(--space-sky-2);
+}
+
+.vroute__btn:focus-visible {
+  outline-color: var(--color-warning);
+}
+
+.vroute__btn .planet-art {
+  flex: none;
+  margin: 0;
+}
+
+.vroute__text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+
+.vroute__name {
+  font-weight: 800;
+}
+
+.vroute__state {
+  font-size: var(--text-sm);
+  color: var(--space-ink-soft);
+}
+
+.vroute__kiko {
+  flex: none;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .galaxy__stars circle,
+  .gnode--current .gnode__halo {
+    animation: none;
+  }
+}
+
+/* the stage wraps the svg so Kiko can be positioned in map percentages */
+.galaxy__stage {
+  position: relative;
+  min-width: 640px;
+}
+
+.galaxy__stage .galaxy__svg {
+  min-width: 0;
+}
+
+/* the active planet's information is a card (one light sweep on hover), not a loose strip */
+.galaxy__info {
+  margin-top: var(--space-4);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.galaxy__info.fx-border {
+  border-left: 4px solid var(--color-accent);
+}

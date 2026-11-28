@@ -3,21 +3,24 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import App from "./App";
+import { ToastProvider } from "./ui";
+import "./styles/fonts.css";
 import "./styles/base.css";
-import "./styles/sketch.css";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 
 async function enableMocking() {
-  // Mock is the default until the real API is wired; VITE_USE_MOCK=false disables it.
+  // Opt-in only: a build without VITE_USE_MOCK="true" always talks to the real API.
+  if (import.meta.env.VITE_USE_MOCK !== "true" && !import.meta.env.DEV) return;
   if (import.meta.env.VITE_USE_MOCK === "false") return;
   try {
     const { worker } = await import("./mocks/browser");
     await worker.start({ quiet: true });
-  } catch {
-    // A failed mock worker must never block the app from rendering.
+  } catch (error) {
+    // A failed mock worker must never block the app from rendering, but it must not be silent.
+    console.error("MSW mock worker failed to start", error);
   }
 }
 
@@ -26,7 +29,9 @@ enableMocking().then(() => {
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <MotionConfig reducedMotion="user">
-          <App />
+          <ToastProvider>
+            <App />
+          </ToastProvider>
         </MotionConfig>
       </QueryClientProvider>
     </StrictMode>,
