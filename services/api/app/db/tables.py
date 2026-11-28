@@ -78,12 +78,7 @@ class StudentTwin(Base):
     __table_args__ = (
         *_not_blank("student_id", "name"),
         _one_of("current_zone", ZONES),
-        CheckConstraint(
-            f"preferred_formats <@ ARRAY[{_quoted(CONTENT_FORMATS)}]::text[]",
-            name="preferred_formats_allowed",
-        ),
         _between("grade", 1, 12),
-        CheckConstraint("attention_span_min > 0", name="attention_span_min_positive"),
         _between("energy_level", 0, 100),
         _one_of("mood", KIKO_MOODS),
     )
@@ -91,10 +86,6 @@ class StudentTwin(Base):
     student_id: Mapped[str] = mapped_column(primary_key=True)
     name: Mapped[str]
     grade: Mapped[int] = mapped_column(SmallInteger)
-    preferred_formats: Mapped[list[str]] = _text_list()
-    attention_span_min: Mapped[int] = mapped_column(SmallInteger)
-    strengths: Mapped[list[str]] = _text_list()
-    challenges: Mapped[list[str]] = _text_list()
     energy_level: Mapped[int] = mapped_column(SmallInteger)
     current_zone: Mapped[str]
     mood: Mapped[str]
@@ -129,7 +120,6 @@ class ContentTwin(Base):
         _one_of("topic", TOPICS),
         _one_of("format", CONTENT_FORMATS),
         CheckConstraint("url ~ '^https?://[^[:space:]]+$'", name="url_http"),
-        CheckConstraint("duration_min > 0", name="duration_min_positive"),
         _one_of("difficulty", DIFFICULTIES),
         Index(None, "topic", "target_misconception"),
     )
@@ -141,11 +131,9 @@ class ContentTwin(Base):
     topic: Mapped[str]
     target_misconception: Mapped[str | None]
     format: Mapped[str]
-    duration_min: Mapped[int] = mapped_column(SmallInteger)
     difficulty: Mapped[str]
     why_template: Mapped[str]
     url_verified_on: Mapped[date | None]
-    duration_verified: Mapped[bool] = mapped_column(server_default=text("false"))
     needs_human_review: Mapped[bool] = mapped_column(server_default=text("true"))
 
 

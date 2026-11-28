@@ -7,11 +7,9 @@
     "topic": "kati_basinci",
     "target_misconception": null,
     "format": "short_video",
-    "duration_min": 4,
     "difficulty": "easy",
     "why_template": "Katı basıncını konu anlatımıyla tanıtır.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -22,11 +20,9 @@
     "topic": "kati_basinci",
     "target_misconception": "kati_basinci_sadece_agirliga_baglidir",
     "format": "experiment",
-    "duration_min": 6,
     "difficulty": "easy",
     "why_template": "Yüzey alanının basınca etkisini deneyle gösterir.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -37,11 +33,9 @@
     "topic": "kati_basinci",
     "target_misconception": "kati_basinci_sadece_agirliga_baglidir",
     "format": "short_video",
-    "duration_min": 5,
     "difficulty": "medium",
     "why_template": "Katı basıncını örnek sorularla pekiştirir.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -52,11 +46,9 @@
     "topic": "kati_basinci",
     "target_misconception": "kati_basinci_sadece_agirliga_baglidir",
     "format": "experiment",
-    "duration_min": 3,
     "difficulty": "easy",
     "why_template": "Temas yüzeyi arttığında basıncın azaldığını gösterir.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -67,11 +59,9 @@
     "topic": "kati_basinci",
     "target_misconception": "kati_basinci_sadece_agirliga_baglidir",
     "format": "experiment",
-    "duration_min": 8,
     "difficulty": "medium",
     "why_template": "Katı basıncını etkileyen değişkenleri deneyle gösterir.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -82,11 +72,9 @@
     "topic": "kati_basinci",
     "target_misconception": "kati_basinci_sadece_agirliga_baglidir",
     "format": "reading",
-    "duration_min": 7,
     "difficulty": "medium",
     "why_template": "Kayak örneğiyle yüzey alanı ve basınç ilişkisini anlatır.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -97,11 +85,9 @@
     "topic": "kati_basinci",
     "target_misconception": null,
     "format": "quiz",
-    "duration_min": 4,
     "difficulty": "medium",
     "why_template": "Katı basıncını etkinliklerle yoklar.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -112,11 +98,9 @@
     "topic": "kati_basinci",
     "target_misconception": "kati_basinci_sadece_agirliga_baglidir",
     "format": "experiment",
-    "duration_min": 9,
     "difficulty": "hard",
     "why_template": "Temas noktası sayısının basınca etkisini gösterir.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -127,11 +111,9 @@
     "topic": "sivi_basinci",
     "target_misconception": null,
     "format": "short_video",
-    "duration_min": 5,
     "difficulty": "easy",
     "why_template": "Derinlik ile basınç ilişkisini deneyle anlatır.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -142,11 +124,9 @@
     "topic": "sivi_basinci",
     "target_misconception": "sivi_basinci_sivi_miktarina_baglidir",
     "format": "experiment",
-    "duration_min": 7,
     "difficulty": "easy",
     "why_template": "Sıvı basıncını deneyle gözlemletir.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -157,11 +137,9 @@
     "topic": "sivi_basinci",
     "target_misconception": "sivi_basinci_sivi_miktarina_baglidir",
     "format": "interactive_sim",
-    "duration_min": 6,
     "difficulty": "medium",
     "why_template": "Derinlik, yoğunluk ve kap değiştirilerek basınç ölçülür.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -172,11 +150,9 @@
     "topic": "sivi_basinci",
     "target_misconception": "sivi_basinci_kap_sekline_baglidir",
     "format": "short_video",
-    "duration_min": 4,
     "difficulty": "medium",
     "why_template": "Basıncın derinlikle ilişkisini U borusuyla gösterir.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -187,11 +163,9 @@
     "topic": "sivi_basinci",
     "target_misconception": null,
     "format": "experiment",
-    "duration_min": 6,
     "difficulty": "medium",
     "why_template": "Yoğunluğun sıvı basıncına etkisini gösterir.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -202,11 +176,9 @@
     "topic": "sivi_basinci",
     "target_misconception": "sivi_basinci_kap_sekline_baglidir",
     "format": "quiz",
-    "duration_min": 4,
     "difficulty": "medium",
     "why_template": "Basınç bilgisini sorularla yoklar.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -217,11 +189,9 @@
     "topic": "sivi_basinci",
     "target_misconception": "sivi_basinci_kap_sekline_baglidir",
     "format": "short_video",
-    "duration_min": 12,
     "difficulty": "hard",
     "why_template": "Su deposu örneğiyle sıvı yüksekliğinin etkisini gösterir.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -232,11 +202,9 @@
     "topic": "sivi_basinci",
     "target_misconception": "sivi_basinci_kap_sekline_baglidir",
     "format": "short_video",
-    "duration_min": 5,
     "difficulty": "hard",
     "why_template": "Bileşik kapları konu anlatımıyla inceler.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -247,11 +215,9 @@
     "topic": "gaz_basinci",
     "target_misconception": null,
     "format": "experiment",
-    "duration_min": 4,
     "difficulty": "easy",
     "why_template": "Havanın ağırlığı olduğunu deneyle gösterir.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -262,11 +228,9 @@
     "topic": "gaz_basinci",
     "target_misconception": "gaz_basinci_sadece_yukari_etki_eder",
     "format": "experiment",
-    "duration_min": 5,
     "difficulty": "easy",
     "why_template": "Açık hava basıncının etkisini bardak deneyiyle gösterir.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -277,11 +241,9 @@
     "topic": "gaz_basinci",
     "target_misconception": "gaz_basinci_sadece_yukari_etki_eder",
     "format": "experiment",
-    "duration_min": 5,
     "difficulty": "medium",
     "why_template": "Gaz basıncını deneyle gösterir.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -292,11 +254,9 @@
     "topic": "gaz_basinci",
     "target_misconception": null,
     "format": "experiment",
-    "duration_min": 3,
     "difficulty": "medium",
     "why_template": "Basınç farkını fıskiye deneyiyle gösterir.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -307,11 +267,9 @@
     "topic": "gaz_basinci",
     "target_misconception": "gaz_basinci_sadece_yukari_etki_eder",
     "format": "experiment",
-    "duration_min": 8,
     "difficulty": "medium",
     "why_template": "Dış basıncın etkisini görünür kılar.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -322,11 +280,9 @@
     "topic": "gaz_basinci",
     "target_misconception": null,
     "format": "reading",
-    "duration_min": 6,
     "difficulty": "medium",
     "why_template": "Basınç farkını kulak tıkanması örneğiyle anlatır.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -337,11 +293,9 @@
     "topic": "gaz_basinci",
     "target_misconception": "gaz_basinci_sadece_yukari_etki_eder",
     "format": "quiz",
-    "duration_min": 4,
     "difficulty": "medium",
     "why_template": "Gaz basıncını etkinliklerle yoklar.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   },
   {
@@ -352,11 +306,9 @@
     "topic": "gaz_basinci",
     "target_misconception": "gaz_basinci_sadece_yukari_etki_eder",
     "format": "reading",
-    "duration_min": 9,
     "difficulty": "hard",
     "why_template": "Açık hava basıncının etkilerini deney anlatımıyla açıklar.",
     "url_verified_on": "2026-11-28",
-    "duration_verified": false,
     "needs_human_review": false
   }
 ]

@@ -5,7 +5,7 @@ Sahibi: Gizem (Database & Data). Durum: **öneri**; ekip onayı bekliyor.
 ## Bugünkü durum
 
 - 24 içerik gerçek kaynak adresi taşır; Gizem inceleyip onayladı (2026-11-28).
-- **`duration_min` değerleri ölçülmedi** (eski yer tutucular); `duration_verified=false`. Gerçek süre gibi gösterilmemeli.
+- İçerik süresi tutulmuyor (ölçülmediği için kontrat v2 ile kaldırıldı).
 - `cnt_kati_07` ve `cnt_gaz_07` tek bir test değil, Wordwall liste sayfasıdır.
 - 24 bir alt sınırdır (GIZEM-DB-03), seçim ölçütü değildir.
 
@@ -34,17 +34,13 @@ Denge: her konu ve yanılgı için mümkünse farklı türler (video, simülasyo
 3. Yalnız onaylananlar seed'e işlenir: `url_verified_on` dolu, `needs_human_review=false`.
 4. Bağlantılar demo öncesi ve düzenli olarak yeniden kontrol edilir. Araç yalnız erişilebilirliği söyler, uygunluğu değil.
 
-Not: `cnt_sivi_04`'ün konu ve yanılgı alanları kontrat fixture'ıyla aynıdır; fixture'ın başlık ve adresi örnektir.
-
-## Süreler
-
-Süre ölçülmüyor ve toplanmıyor. `duration_min`, kontratta zorunlu olduğu için eski yer tutucu değerlerle duruyor (`duration_verified=false`); kontrattan kaldırılınca veritabanından da kaldırılacak.
+Not: kontrat fixture'ları örnek veridir; seed ile birebir aynı olmak zorunda değildir.
 
 ## Mevcut öneri algoritması (`services/api/app/recommender.py`)
 
-Yalnız istenen konu aday olur. Puan: taban 10, aktif yanılgı eşleşmesi 45, format tercihi 20, dikkat süresine uyum 15, zorluk uyumu 10, aşan her dakika −1 (en fazla −10). Sıralama: puan, sonra süre (kısa önce), sonra ID. Süreye uyan aday varsa ilk sıraya o gelir.
+Yalnız istenen konu aday olur. Puan: taban 10, aktif yanılgı eşleşmesi 50, zorluk uyumu 25, deneyerek öğrenme formatı (simülasyon/deney) 15. Yanılgıyı hedefleyen içerik hedeflemeyenin önüne geçer.
 
-Güçlü yanı: açıklanabilir ve aynı girdiye aynı sonuç.
+Güçlü yanı: açıklanabilir, aynı girdiye aynı sonuç ve yalnız ölçülmüş veriye dayanır.
 
 ## Zayıflıklar ve öneriler (öncelik sırasıyla)
 
@@ -57,4 +53,4 @@ Güçlü yanı: açıklanabilir ve aynı girdiye aynı sonuç.
 | 5 | İlk öneriler tek türden olabilir | Tür çeşitliliği kuralı | Zeynep |
 | 6 | Alt beceri ayrımı yok ("birleşik kaplarda takıldı") | İçerik parçaları (alt beceri, başlangıç saniyesi, `?t=`) | Sonraya: Gizem, Semra, Zeynep |
 
-1–5 yeni migration (`0002`) ve bazıları kontrat değişikliği gerektirir; `0001` değiştirilmez. 6 bilinçli olarak ertelendi.
+1–5 yeni migration (`0003` ve sonrası) ve bazıları kontrat değişikliği gerektirir; `0001` değiştirilmez. 6 bilinçli olarak ertelendi.

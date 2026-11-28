@@ -53,8 +53,6 @@ def test_content_is_balanced_real_and_verification_is_honest():
         assert content.target_misconception in models.KNOWN_MISCONCEPTIONS | {None}
         assert "example.org" not in content.url
         assert meta["url_verified_on"] is not None and meta["needs_human_review"] is False
-        # Süreler ölçülmedi: doğrulanmış gibi işaretlenmez.
-        assert meta["duration_verified"] is False
 
 
 def test_seed_is_idempotent_and_keeps_student_progress(empty_db):
@@ -71,7 +69,7 @@ def test_seed_is_idempotent_and_keeps_student_progress(empty_db):
     assert all(c.title != "eski" for c in repos.contents.list_by_topic(models.Topic.sivi_basinci))
 
 
-def test_fresh_seed_gives_initial_ece_and_short_first_recommendation(empty_db):
+def test_fresh_seed_gives_initial_ece_and_targets_active_misconception(empty_db):
     seed(empty_db)
     repos = postgres_repositories(empty_db)
     twin = repos.twins.get(ECE)
@@ -79,7 +77,6 @@ def test_fresh_seed_gives_initial_ece_and_short_first_recommendation(empty_db):
 
     topic = models.Topic.sivi_basinci
     first = recommender.recommend(twin, topic, repos.contents.list_by_topic(topic), 3)[0]
-    assert first.content.duration_min <= 6
     assert first.content.target_misconception in twin.topic_mastery[topic].active_misconceptions
 
 
@@ -87,7 +84,7 @@ def test_invalid_seed_writes_nothing(empty_db, tmp_path):
     shutil.copytree(SEED_DIR, tmp_path, dirs_exist_ok=True)
     path = tmp_path / "content_twins.json"
     records = _json(path)
-    records[-1]["duration_min"] = 0
+    records[-1]["difficulty"] = "imkansiz"
     path.write_text(json.dumps(records), encoding="utf-8")
 
     with pytest.raises(ValueError):

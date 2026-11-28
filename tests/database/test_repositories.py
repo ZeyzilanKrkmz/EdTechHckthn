@@ -51,7 +51,7 @@ def _seed(engine):
         conn.execute(
             insert(tables.StudentTwin).values(
                 student_id=ECE, name=twin["name"], grade=twin["grade"],
-                **twin["learning_profile"], **twin["kiko_state"],
+                **twin["kiko_state"],
             )
         )
         for topic, mastery in twin["topic_mastery"].items():

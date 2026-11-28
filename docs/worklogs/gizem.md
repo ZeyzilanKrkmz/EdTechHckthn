@@ -117,6 +117,20 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 - Neden: `cnt_sivi_04` gerçek kayıtla değişti; `recommend.response.json` eski örnek değerleri bekliyor. Yukarıdaki "API 95 passed" bu birleşmeden önceydi.
 - Zeynep: örnek dosyaların güncellenmesi bekleniyor; PR o zamana kadar taslak.
 
+## Kontrat v2 veritabanı uyarlaması (2026-11-28)
+
+- `feat/zeynep-backend` (#8, e270f28) bu dala yerelde merge edildi; #8 ve bu değişiklik `dev`'e birlikte girmeli.
+- Migration `0002`: `student_twins` profil sütunları ile `content_twins.duration_min` ve `duration_verified` kaldırıldı. Seed, `tables.py`, `seed.py`, `postgres.py`, testler ve `data/seeds/README.md` uyarlandı.
+- Upgrade bu sütunların verisini siler; downgrade sütunları yer tutucu değerlerle geri açar. Satırlar iki yönde de korunuyor (testli).
+- Test: DB 90 passed, 2 skipped; API 97 passed; `alembic check` fark bulmadı. Lint/type-check çalıştırılmadı (yapılandırma yok).
+- Ece akışı, 0001 verisi olan PostgreSQL yükseltilerek denendi: 35 → 70, reset 35. API container'ı bu makinede DNS yüzünden derlenemediği için API doğrudan çalıştırıldı.
+- Yukarıdaki süre kaldırma isteği ve `cnt_sivi_04` testi bu değişiklikle kapanıyor.
+
+### CROSS_TEAM_REQUEST
+
+- Zeynep / Semra: sahte değerlendirici yalnız anahtar kelimeye bakıyor; "Derinlik hiç önemli değil" + "Yoğunluk da önemsiz" cevapları 35 → 70 ve `mastered` veriyor.
+- Zeynep: geçiş kodu (`LearningProfile`, eski anahtarları atan doğrulayıcı) artık kaldırılabilir.
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
