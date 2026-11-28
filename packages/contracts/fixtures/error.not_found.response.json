@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "not_found",
+    "message": "Öğrenci bulunamadı.",
+    "request_id": "req_0001",
+    "details": null
+  }
+}

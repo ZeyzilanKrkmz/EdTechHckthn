@@ -1,0 +1,1370 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Kiko API",
+    "description": "Kiko MVP — 8. sınıf Fen Bilimleri, Basınç ünitesi. Human-in-the-loop.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/twin/{studentId}": {
+      "get": {
+        "tags": [
+          "twin"
+        ],
+        "summary": "Get Twin",
+        "operationId": "get_twin_api_twin__studentId__get",
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Studentid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentTwin"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recommend": {
+      "post": {
+        "tags": [
+          "recommend"
+        ],
+        "summary": "Recommend",
+        "operationId": "recommend_api_recommend_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/simulation/chat": {
+      "post": {
+        "tags": [
+          "simulation"
+        ],
+        "summary": "Chat",
+        "operationId": "chat_api_simulation_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationChatResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Çakışma",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "AI çıktısı geçersiz",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "AI/DB erişilemiyor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "AI zaman aşımı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/simulation/evaluate": {
+      "post": {
+        "tags": [
+          "simulation"
+        ],
+        "summary": "Evaluate",
+        "operationId": "evaluate_api_simulation_evaluate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationEvaluateResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Çakışma",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "AI çıktısı geçersiz",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "AI/DB erişilemiyor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "AI zaman aşımı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teacher/dashboard": {
+      "get": {
+        "tags": [
+          "teacher"
+        ],
+        "summary": "Dashboard",
+        "operationId": "dashboard_api_teacher_dashboard_get",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^stu_[a-z0-9_]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeacherDashboardResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/reset": {
+      "post": {
+        "tags": [
+          "demo"
+        ],
+        "summary": "Reset",
+        "operationId": "reset_api_demo_reset_post",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^stu_[a-z0-9_]+$",
+              "default": "stu_ece_8a",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemoResetResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ChatMessage": {
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/ChatRole"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "text"
+        ],
+        "title": "ChatMessage"
+      },
+      "ChatRole": {
+        "type": "string",
+        "enum": [
+          "student",
+          "kiko"
+        ],
+        "title": "ChatRole"
+      },
+      "ComponentHealth": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "degraded",
+          "unavailable",
+          "mock"
+        ],
+        "title": "ComponentHealth"
+      },
+      "ContentFormat": {
+        "type": "string",
+        "enum": [
+          "short_video",
+          "interactive_sim",
+          "reading",
+          "quiz",
+          "experiment"
+        ],
+        "title": "ContentFormat"
+      },
+      "ContentTwin": {
+        "properties": {
+          "content_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^cnt_[a-z0-9_]+$",
+            "title": "Content Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "source_platform": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Source Platform"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "pattern": "^https?://\\S+$",
+            "title": "Url"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/Topic"
+          },
+          "target_misconception": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+                "description": "snake_case yanılgı etiketi; izinli liste KNOWN_MISCONCEPTIONS"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Misconception"
+          },
+          "format": {
+            "$ref": "#/components/schemas/ContentFormat"
+          },
+          "duration_min": {
+            "type": "integer",
+            "maximum": 120.0,
+            "minimum": 1.0,
+            "title": "Duration Min"
+          },
+          "difficulty": {
+            "$ref": "#/components/schemas/Difficulty"
+          },
+          "why_template": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Why Template"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "content_id",
+          "title",
+          "source_platform",
+          "url",
+          "topic",
+          "target_misconception",
+          "format",
+          "duration_min",
+          "difficulty",
+          "why_template"
+        ],
+        "title": "ContentTwin"
+      },
+      "DemoResetResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "reset",
+            "title": "Status"
+          },
+          "student_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id"
+          },
+          "independent_score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Independent Score",
+            "description": "Puan, 0..100"
+          },
+          "evidence_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Evidence Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "student_id",
+          "independent_score",
+          "evidence_count"
+        ],
+        "title": "DemoResetResponse"
+      },
+      "Difficulty": {
+        "type": "string",
+        "enum": [
+          "easy",
+          "medium",
+          "hard"
+        ],
+        "title": "Difficulty"
+      },
+      "ErrorBody": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Message"
+          },
+          "request_id": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Request Id"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "request_id"
+        ],
+        "title": "ErrorBody"
+      },
+      "ErrorCode": {
+        "type": "string",
+        "enum": [
+          "validation_error",
+          "not_found",
+          "conflict",
+          "ai_timeout",
+          "ai_invalid_output",
+          "ai_unavailable",
+          "db_unavailable",
+          "evidence_rejected",
+          "internal_error"
+        ],
+        "title": "ErrorCode"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "title": "Status"
+          },
+          "contract_version": {
+            "type": "string",
+            "title": "Contract Version"
+          },
+          "components": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ComponentHealth"
+            },
+            "type": "object",
+            "title": "Components"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "contract_version",
+          "components"
+        ],
+        "title": "HealthResponse"
+      },
+      "KikoMood": {
+        "type": "string",
+        "enum": [
+          "curious",
+          "thinking",
+          "happy",
+          "concerned"
+        ],
+        "title": "KikoMood"
+      },
+      "KikoState": {
+        "properties": {
+          "energy_level": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Energy Level",
+            "description": "Puan, 0..100"
+          },
+          "current_zone": {
+            "$ref": "#/components/schemas/Zone"
+          },
+          "mood": {
+            "$ref": "#/components/schemas/KikoMood"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "energy_level",
+          "current_zone",
+          "mood"
+        ],
+        "title": "KikoState"
+      },
+      "LearningEvidence": {
+        "properties": {
+          "evidence_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^ev_[a-z0-9_]+$",
+            "title": "Evidence Id"
+          },
+          "student_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/Topic"
+          },
+          "scenario_id": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+            "title": "Scenario Id"
+          },
+          "performance_type": {
+            "$ref": "#/components/schemas/PerformanceType"
+          },
+          "misconception_resolved": {
+            "type": "boolean",
+            "title": "Misconception Resolved"
+          },
+          "resolved_tag": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80,
+                "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+                "description": "snake_case yanılgı etiketi; izinli liste KNOWN_MISCONCEPTIONS"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved Tag"
+          },
+          "confidence_delta": {
+            "type": "integer",
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Confidence Delta",
+            "description": "Güven artışı, 0..50"
+          },
+          "student_quote": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Student Quote"
+          },
+          "ai_reasoning": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Ai Reasoning"
+          },
+          "teacher_flag": {
+            "$ref": "#/components/schemas/TeacherFlag"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "evidence_id",
+          "student_id",
+          "topic",
+          "scenario_id",
+          "performance_type",
+          "misconception_resolved",
+          "resolved_tag",
+          "confidence_delta",
+          "student_quote",
+          "ai_reasoning",
+          "teacher_flag"
+        ],
+        "title": "LearningEvidence"
+      },
+      "LearningProfile": {
+        "properties": {
+          "preferred_formats": {
+            "items": {
+              "$ref": "#/components/schemas/ContentFormat"
+            },
+            "type": "array",
+            "maxItems": 5,
+            "title": "Preferred Formats"
+          },
+          "attention_span_min": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Attention Span Min"
+          },
+          "strengths": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Strengths"
+          },
+          "challenges": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Challenges"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "preferred_formats",
+          "attention_span_min",
+          "strengths",
+          "challenges"
+        ],
+        "title": "LearningProfile"
+      },
+      "MasteryStatus": {
+        "type": "string",
+        "enum": [
+          "foggy",
+          "needs_simulation",
+          "in_progress",
+          "mastered"
+        ],
+        "title": "MasteryStatus",
+        "description": "Konu durum makinesi. Baros harita bölgeleri bu değerden hesaplanır."
+      },
+      "MatchedSignal": {
+        "properties": {
+          "signal": {
+            "$ref": "#/components/schemas/SignalType"
+          },
+          "points": {
+            "type": "integer",
+            "maximum": 45.0,
+            "minimum": -10.0,
+            "title": "Points"
+          },
+          "detail": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Detail"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "signal",
+          "points",
+          "detail"
+        ],
+        "title": "MatchedSignal"
+      },
+      "PerformanceType": {
+        "type": "string",
+        "enum": [
+          "assisted",
+          "independent"
+        ],
+        "title": "PerformanceType"
+      },
+      "RecommendRequest": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/Topic"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 3
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_id",
+          "topic"
+        ],
+        "title": "RecommendRequest"
+      },
+      "RecommendResponse": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/Topic"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/Recommendation"
+            },
+            "type": "array",
+            "title": "Recommendations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_id",
+          "topic",
+          "recommendations"
+        ],
+        "title": "RecommendResponse"
+      },
+      "Recommendation": {
+        "properties": {
+          "content": {
+            "$ref": "#/components/schemas/ContentTwin"
+          },
+          "score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": -10.0,
+            "title": "Score"
+          },
+          "why": {
+            "type": "string",
+            "maxLength": 400,
+            "minLength": 1,
+            "title": "Why"
+          },
+          "matched_signals": {
+            "items": {
+              "$ref": "#/components/schemas/MatchedSignal"
+            },
+            "type": "array",
+            "title": "Matched Signals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "content",
+          "score",
+          "why",
+          "matched_signals"
+        ],
+        "title": "Recommendation"
+      },
+      "SignalType": {
+        "type": "string",
+        "enum": [
+          "base",
+          "misconception_match",
+          "format_preference",
+          "attention_span_fit",
+          "difficulty_fit",
+          "duration_penalty"
+        ],
+        "title": "SignalType",
+        "description": "Recommendation skor bileşenleri (AGENTS.md ZEYNEP-BE-03)."
+      },
+      "SimulationChatRequest": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id"
+          },
+          "scenario_id": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+            "title": "Scenario Id"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^ses_[a-z0-9_]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id",
+            "description": "Boş gelirse yeni oturum açılır."
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "performance_type": {
+            "$ref": "#/components/schemas/PerformanceType",
+            "default": "assisted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_id",
+          "scenario_id",
+          "message"
+        ],
+        "title": "SimulationChatRequest"
+      },
+      "SimulationChatResponse": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^ses_[a-z0-9_]+$",
+            "title": "Session Id"
+          },
+          "reply": {
+            "$ref": "#/components/schemas/ChatMessage"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SimulationState"
+          },
+          "kiko_mood": {
+            "$ref": "#/components/schemas/KikoMood"
+          },
+          "performance_type": {
+            "$ref": "#/components/schemas/PerformanceType"
+          },
+          "turn_index": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Turn Index"
+          },
+          "fallback_used": {
+            "type": "boolean",
+            "title": "Fallback Used"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_id",
+          "reply",
+          "state",
+          "kiko_mood",
+          "performance_type",
+          "turn_index",
+          "fallback_used"
+        ],
+        "title": "SimulationChatResponse"
+      },
+      "SimulationEvaluateRequest": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id"
+          },
+          "session_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^ses_[a-z0-9_]+$",
+            "title": "Session Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_id",
+          "session_id"
+        ],
+        "title": "SimulationEvaluateRequest"
+      },
+      "SimulationEvaluateResponse": {
+        "properties": {
+          "evidence": {
+            "$ref": "#/components/schemas/LearningEvidence"
+          },
+          "twin": {
+            "$ref": "#/components/schemas/StudentTwin"
+          },
+          "duplicate": {
+            "type": "boolean",
+            "title": "Duplicate",
+            "description": "Aynı session+transcript daha önce işlendiyse true."
+          },
+          "fallback_used": {
+            "type": "boolean",
+            "title": "Fallback Used"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "evidence",
+          "twin",
+          "duplicate",
+          "fallback_used"
+        ],
+        "title": "SimulationEvaluateResponse"
+      },
+      "SimulationState": {
+        "type": "string",
+        "enum": [
+          "misconception_present",
+          "depth_probe",
+          "density_transfer",
+          "ready_to_evaluate",
+          "completed"
+        ],
+        "title": "SimulationState"
+      },
+      "StudentTwin": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "grade": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Grade"
+          },
+          "learning_profile": {
+            "$ref": "#/components/schemas/LearningProfile"
+          },
+          "topic_mastery": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TopicMastery"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Topic"
+            },
+            "type": "object",
+            "title": "Topic Mastery"
+          },
+          "kiko_state": {
+            "$ref": "#/components/schemas/KikoState"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_id",
+          "name",
+          "grade",
+          "learning_profile",
+          "topic_mastery",
+          "kiko_state"
+        ],
+        "title": "StudentTwin"
+      },
+      "TeacherDashboardResponse": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "ai_disclaimer": {
+            "type": "string",
+            "title": "Ai Disclaimer",
+            "default": "AI çıkarımları öneridir; kesin öğrenme kararı öğretmen incelemesinden sonra verilir."
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/TeacherStudentCard"
+            },
+            "type": "array",
+            "title": "Students"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "generated_at",
+          "students"
+        ],
+        "title": "TeacherDashboardResponse"
+      },
+      "TeacherFlag": {
+        "type": "string",
+        "enum": [
+          "ready_for_gaz_basinci",
+          "needs_more_practice",
+          "needs_teacher_review"
+        ],
+        "title": "TeacherFlag",
+        "description": "AI önerisi; öğretmen onayı olmadan kesin karar değildir."
+      },
+      "TeacherStudentCard": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "grade": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Grade"
+          },
+          "topic_mastery": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/TopicMastery"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Topic"
+            },
+            "type": "object",
+            "title": "Topic Mastery"
+          },
+          "evidences": {
+            "items": {
+              "$ref": "#/components/schemas/LearningEvidence"
+            },
+            "type": "array",
+            "title": "Evidences"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_id",
+          "name",
+          "grade",
+          "topic_mastery",
+          "evidences"
+        ],
+        "title": "TeacherStudentCard"
+      },
+      "Topic": {
+        "type": "string",
+        "enum": [
+          "kati_basinci",
+          "sivi_basinci",
+          "gaz_basinci"
+        ],
+        "title": "Topic"
+      },
+      "TopicMastery": {
+        "properties": {
+          "assisted_score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Assisted Score",
+            "description": "Puan, 0..100"
+          },
+          "independent_score": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Independent Score",
+            "description": "Puan, 0..100"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MasteryStatus"
+          },
+          "active_misconceptions": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+              "description": "snake_case yanılgı etiketi; izinli liste KNOWN_MISCONCEPTIONS"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Active Misconceptions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "assisted_score",
+          "independent_score",
+          "status",
+          "active_misconceptions"
+        ],
+        "title": "TopicMastery"
+      },
+      "Zone": {
+        "type": "string",
+        "enum": [
+          "bataklik_gecidi",
+          "derin_deniz_ussu",
+          "zirve_kampi"
+        ],
+        "title": "Zone"
+      }
+    }
+  }
+}
