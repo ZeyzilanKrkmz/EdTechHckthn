@@ -200,7 +200,10 @@ def test_evaluate_success_updates_twin(client: TestClient) -> None:
     assert r.status_code == 200, r.text
     body = SimulationEvaluateResponse.model_validate(r.json())
     assert body.duplicate is False
-    assert body.evidence.student_quote == "Kap şekli değil, derinlik ve yoğunluk önemlidir."
+    # Which sentence is quoted is the evaluator's choice; it must be the student's own words.
+    said = ["Aslında derinlik aynı olduğu için basınç aynı.", "Kap şekli değil, derinlik ve yoğunluk önemlidir."]
+    assert any(body.evidence.student_quote in s for s in said)
+    assert len(body.evidence.student_quote) >= 8
     sivi = body.twin.topic_mastery["sivi_basinci"]
     assert sivi.independent_score == 70
     assert sivi.active_misconceptions == []

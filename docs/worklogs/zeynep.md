@@ -280,3 +280,30 @@ ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olar
 - PR #8 (kontrat v2) ve PR #7 (Gizem: migration 0002, gerçek içerik, seed) birlikte merge edildi. Birleşik hâl: backend 97, DB 90 passed / 2 skipped (Postgres), kontrat dosyaları güncel.
 - Docker (mevcut volume): `alembic upgrade head` → 0002, eski 6 kolon kalktı, 24 gerçek içerik; HTTP Ece akışı 11/11. Ece'nin ilk önerisi: `cnt_sivi_04` "Sıvı Basıncı ve Derinlik: U Borusu" (YouTube), aktif yanılgıyı hedefliyor.
 - Geçiş kodu kaldırıldı (`_drop_legacy`, `LearningProfile`): `learning_profile` / `duration_min` artık her bilinmeyen alan gibi reddediliyor (yeni test). Backend 98 passed, DB testleri exit 0.
+
+## ZEYNEP-BE-04 (AI yarısı) — gerçek Kiko bağlantısı + K-013 (2026-11-29)
+
+Semra'nın PR #11 notu (P2, sağlık, K-013) ve entegrasyon yorumundaki Zeynep maddeleri 1–4.
+
+### Ne değişti
+- `app/dependencies.py`: `FakeKikoChat`/`FakeEvidenceEvaluator` yerine `build_chat_service(ai)` ve `build_evidence_evaluator(ai)`; ayarlar `AISettings.from_env()`. Eksik AI ayarında uygulama açılmaz (`AIConfigError`, Semra'nın kuralı). `orchestration/fakes.py` silinmedi: `tests/database` (Gizem) kullanıyor.
+- `app/orchestration/ai_health.py` (yeni): `/api/health` → `ai`: MOCK_MODE → `mock`; model `GET /models` cevap veriyor → `ok`; model kapalı + yedek açık → `degraded` (genel durum `ok`); model kapalı + STRICT_AI → `unavailable` (genel durum `degraded`). 1,5 sn zaman aşımı, 5 sn önbellek; öğrenci verisi gönderilmez.
+- `app/errors.py`: `AIError` ailesi → `ai_unavailable` 503, `ai_timeout` 504, `ai_invalid_output` 502 (yalnız STRICT_AI'da istemciye ulaşır). Önce 500 `internal_error` dönüyordu.
+- `app/orchestration/services.py` `_ground_evidence`: **K-013** — değerlendirici türü yalnız **düşürebilir** (independent → assisted); yükseltme hâlâ `evidence_rejected`. `apply_evidence` assisted kanıtta yalnız destekli skoru artırır, bağımsız skoru ve yanılgı etiketini değiştirmez.
+- `docker-compose.yml` `api` + `.env.example`: `LLM_BASE_URL` (varsayılan `http://host.docker.internal:11434/v1`, Ollama sunum makinesinde), `LLM_MODEL=qwen3:8b`, `LLM_EXTRA_BODY`, `LLM_TIMEOUT_S=12`, `MOCK_MODE=false`, `DEMO_FALLBACK=true`, `STRICT_AI=false`, `EVALUATOR_LLM=false`, **`EVIDENCE_HINT_DOWNGRADE=true`**, `extra_hosts: host.docker.internal:host-gateway`. Bulut yedeği (`LLM_FALLBACK_*`) `.env.example`'da kapalı.
+- Testler: `tests/conftest.py` (ortak; AI ayarı yoksa `MOCK_MODE=true` varsayılanı — yalnız `setdefault`), `tests/{integration,contract}/conftest.py` (bellek deposu), `packages/contracts/scripts/export_contracts.py` OpenAPI üretirken `MOCK_MODE` varsayılanı. Yeni `tests/integration/test_ai_wiring.py` (13 test): gerçek Kiko bağlı, ayar eksikse açılmama, sağlık 4 durum, STRICT_AI 503/504/502 (öğrenci metni yankılanmaz), DEMO_FALLBACK görevi sürdürür, K-013 düşürme kabul / yükseltme red, compose varsayılanları geçerli. `test_evaluate_success_updates_twin` artık alıntının öğrencinin kendi cümlesi olduğunu kontrol ediyor (hangi cümle seçildiği değerlendiricinin işi).
+
+### Doğrulama
+- Backend `pytest` → **110 passed**. DB testleri (Postgres) → geçti. Kontratlar güncel.
+- `tests/ai` → 426 passed, **2 beklenen başarısız**: (1) `test_hinted_session_through_backend_keeps_independent_score` **XPASS(strict)** — K-013 artık çalışıyor; Semra'nın notuna göre xfail işaretini o kaldırır. (2) `test_refused_connection_maps_to_ai_unavailable` (Windows; PR #11'de düzeliyor).
+- Docker (`docker compose up --build`, Ollama yok): container healthy, `/api/health` → `ai: degraded`; HTTP Ece akışı **11/11**; ipuçlu oturum → `assisted`, bağımsız 35 kalır, destekli 100; tur süresi ~0,03 sn; loglarda öğrenci metni yok.
+
+### CROSS_TEAM_REQUEST → Semra
+- PR #11'de `test_hinted_session_through_backend_keeps_independent_score` üzerindeki `xfail(strict=True)` kaldırılmalı (K-013 backend izni bu PR'da).
+- `tests/ai`'yi varsayılan `testpaths`'e ekleme isteğin: xfail işareti kalkınca ekleyeceğim (şimdi eklenirse varsayılan komut kırmızı olur).
+- Testlerin `build_backend()`'i yalnız depolar için çağırıyor; ileride `build_repositories()` kullanırsan AI ayarına bağımlılık kalkar (zorunlu değil, `tests/conftest.py` bunu karşılıyor).
+
+### Açık kalanlar (benim alanım, bu PR'da yok)
+- Evaluate ile eşzamanlı chat yarışı (evidence yazılıp 409 dönmesi; oturumun `completed` olmaması).
+- Veritabanı kapalıyken Docker healthcheck'in "healthy" görmesi (status `degraded` iken 200).
+- Compose'a `web` servisi (Zilan'ın `apps/web/Dockerfile`'ı gelince).

@@ -10,7 +10,7 @@ Rules enforced here (AGENTS.md §11):
 from __future__ import annotations
 
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 
 from pydantic import ValidationError
@@ -42,6 +42,7 @@ from app.models import (
     DemoResetResponse,
     PerformanceType,
 )
+from app.orchestration.ai_health import StaticHealth
 from app.orchestration.ports import (
     ContentTwinRepository,
     DemoResetService,
@@ -92,7 +93,7 @@ class Ports:
     db_health: HealthProbe
     chat: KikoChatService
     evaluator: EvidenceEvaluator
-    ai_health: ComponentHealth = ComponentHealth.mock
+    ai_health: HealthProbe = field(default_factory=lambda: StaticHealth(ComponentHealth.mock))
 
 
 class KikoBackend:
@@ -105,7 +106,11 @@ class KikoBackend:
             db = self.p.db_health.health()
         except Exception:  # health must never raise
             db = ComponentHealth.unavailable
-        components = {"api": ComponentHealth.ok, "database": db, "ai": self.p.ai_health}
+        try:
+            ai = self.p.ai_health.health()
+        except Exception:
+            ai = ComponentHealth.unavailable
+        components = {"api": ComponentHealth.ok, "database": db, "ai": ai}
         degraded = any(c is ComponentHealth.unavailable for c in components.values())
         return HealthResponse(
             status="degraded" if degraded else "ok",
@@ -253,7 +258,13 @@ class KikoBackend:
             problems.append("student_id")
         if ev.topic != session.topic or ev.scenario_id != session.scenario_id:
             problems.append("topic/scenario")
-        if ev.performance_type != session.performance_type:
+        # K-013: the evaluator may only DOWNGRADE (hinted independent task -> assisted).
+        # Never upgrade: assisted work must not raise the independent score.
+        downgrade = (
+            session.performance_type is PerformanceType.independent
+            and ev.performance_type is PerformanceType.assisted
+        )
+        if ev.performance_type != session.performance_type and not downgrade:
             problems.append("performance_type")
         if not any(ev.student_quote in t for t in student_texts):
             problems.append("student_quote")
