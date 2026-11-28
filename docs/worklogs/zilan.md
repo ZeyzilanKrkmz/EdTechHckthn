@@ -286,3 +286,27 @@ Status: done locally on `feat/zilan-gamification`; not committed or pushed.
 - `styles/interactions.css`: fx-card / fx-soft / fx-border / fx-selected / fx-edge / fx-icon / fx-cta ortak varyantları; gradient ve border tokenları `tokens.css` içinde.
 - KikoTwin (Evren haritası), KikoWelcome (ilk giriş balonu, `kiko:welcome:v1:<studentId>` localStorage anahtarı), profil menüsünde "Kiko'yu tanı".
 - Test: tsc, oxlint, vitest 173/173, playwright 93/93, build başarılı.
+
+## Kontrat v2.0.0 geçişi (2026-11-29)
+- `src/types/generated.ts` origin/dev v2.0.0 ile değiştirildi (kaynak: packages/contracts/generated/contracts.ts).
+- v2'de kalkanlar: `ContentTwin.duration_min`, `StudentTwin.learning_profile`, sinyaller `format_preference` / `attention_span_fit` / `duration_penalty`. Yeni sinyal: `active_format`.
+- Öğrenci önerileri artık dikkat süresine göre değil, yalnızca https + skor sırasına göre süzülüyor (`studentRecommendations(recs)`); öğretmen kontrolünden "süre" kaldırıldı.
+- Öğretmen profil formu (öğrenme tercihleri girişi) kaldırıldı; "Öğrenci Profilleri" sayfası ölçülen veriyi gösteren salt okunur kart oldu (kontratta kaydedilecek profil alanı yok).
+- Mock veri kilitli fixture'larla hizalandı (skorlar, sinyaller).
+- Test: tsc, oxlint, vitest 158/158, playwright 94/94, build başarılı. Gerçek backend ile uçtan uca denenmedi.
+
+## E2E gerçek backend'e karşı (2026-11-29)
+- `playwright.live.config.ts` + `e2e/live.spec.ts` + `npm run test:e2e:live`. Mock suite (`npm run test:e2e`) `live.spec.ts` dosyasını çalıştırmaz.
+- Ön koşul: API ayakta olmalı ve `CORS_ORIGINS` içinde `http://localhost:4175` bulunmalı (adres `E2E_API_URL`, varsayılan 127.0.0.1:8765). Her test başında `POST /api/demo/reset` çağrılır: yalnızca demo backend'e karşı çalıştırın.
+- Gerçek durum makinesi 3 turda bitmiyor; helper evaluate düğmesi çıkana kadar cevap verir. Sonuç: 5/5 geçti (MOCK_MODE=true, in-memory depolama).
+- Bilinen sınır: gerçek Ollama modeliyle denenmedi.
+
+## Kiko presence mekanizması (2026-11-29)
+- features/kiko/presence.ts (saf reducer), usePresence.ts (sohbet olaylarına bağlar), KikoPresence.tsx (canlı dinleyici + SpokenText daktilo).
+- İstemci yalnızca etkileşim sinyallerine (odak, yazma, duraklama, gönderme, cevap) tepki verir; içerik yargısı backend kiko_mood/state ile gelir.
+- Semra metinleri (P4/H1/H3/H5/H7/P5) uygulandı; test: vitest 170, playwright 96.
+
+## Simülasyon sekmesi: karar ve ilk dilim (2026-11-29)
+- Ürün kararları: apps/web/design/simulation-spec.md. Senaryo yapılandırması, onaylı ifadeler, ses kanalı soyutlaması ve Kiko-odaklı düzen uygulandı.
+- CROSS_TEAM_REQUEST: Zeynep (senaryo listesi, onaylı konu bayrağı, değişken adım), Semra (gezegen başına problem/akış), Gizem (senaryo+onay saklama), ses sağlayıcısı kararı.
+- Test: vitest 170, playwright 96, tsc ve oxlint temiz.
