@@ -4,7 +4,7 @@ Branch: `feat/gizem-database`
 
 ## Aktif task: GIZEM-DB-01 — PostgreSQL ve pgvector şeması
 
-Durum: tamamlandı, PR incelemede (2026-11-28)
+Durum: tamamlandı, merge edildi (2026-11-28)
 
 ### Beklenen çıktı
 
@@ -130,6 +130,14 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 
 - Zeynep / Semra: sahte değerlendirici yalnız anahtar kelimeye bakıyor; "Derinlik hiç önemli değil" + "Yoğunluk da önemsiz" cevapları 35 → 70 ve `mastered` veriyor.
 - Zeynep: geçiş kodu (`LearningProfile`, eski anahtarları atan doğrulayıcı) artık kaldırılabilir.
+
+## Kapanış durumu (2026-11-28)
+
+- GIZEM-DB-01..05 ve kontrat v2 uyarlaması `dev`'de (#7, #8 merge edildi). Dal `dev` ile eşitlendi (d604b4a).
+- API container testi: geçici host eşlemesiyle derlendi, boş veritabanında Ece akışı 35 → 70, restart sonrası skor korundu, reset 35.
+- Bu makinede Docker DNS ayarı değiştirildi; Docker Desktop yeniden başlatılamadığı için doğrulanmadı.
+- #9 (geçiş kodunun silinmesi) `dev` üzerinde denendi: API 98 passed; DB testlerinin yalnız veritabanı gerektirmeyen kısmı 38 passed, 2 skipped. PostgreSQL testleri çalıştırılmadı.
+- #10 incelemesi PR yorumu olarak yazıldı.
 
 ## Plan ve PR noktaları
 
