@@ -9,7 +9,6 @@ Bozuk bağlantı varsa çıkış kodu 1'dir.
 
 from __future__ import annotations
 
-import csv
 import json
 import sys
 from collections.abc import Callable
@@ -17,6 +16,8 @@ from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
 from urllib.request import Request, urlopen
+
+from app.db.csv_list import read_rows
 
 DEFAULT = Path(__file__).resolve().parents[4] / "data" / "seeds" / "content_twins.json"
 _YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
@@ -56,8 +57,7 @@ def read_links(path: Path) -> list[tuple[str, str]]:
     if path.suffix == ".json":
         rows = json.loads(path.read_text(encoding="utf-8"))
     else:
-        with path.open(encoding="utf-8-sig", newline="") as file:
-            rows = list(csv.DictReader(file, delimiter=";"))
+        rows = read_rows(path)[0]
     pairs = ((r["content_id"], (r.get("gercek_url") if "gercek_url" in r else r["url"])) for r in rows)
     return [(content_id, url.strip()) for content_id, url in pairs if url and url.strip()]
 

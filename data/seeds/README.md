@@ -35,6 +35,20 @@ Denge: her konu ve yanılgı için mümkünse farklı türler (video, simülasyo
 
 Not: `cnt_sivi_04`, `packages/contracts/fixtures/content_twin.example.json` ile aynı olmak zorunda; değişirse fixture da güncellenmeli.
 
+## Süreler
+
+`sure_dk` sentetik yer tutucudur. Gerçek süre için (`services/api` içinden):
+
+```
+python -m app.db.fetch_durations ../../data/seeds/dogrulama_listesi.csv
+```
+
+- Videolar: YouTube Data API v3. Google Cloud'da API etkinleştirilip anahtar `YOUTUBE_API_KEY` ortam değişkenine konur. Anahtar commit edilmez.
+- Okuma yazıları: kelime sayısından tahmin (150 kelime/dk).
+- Simülasyon, quiz, deney yazısı: elle.
+
+Sonuç `otomatik_sure_dk` ve `sure_kaynagi` sütunlarına yazılır; onaylanan değer `gercek_sure_dk`'dır. Boş bırakılırsa seed'e işlerken otomatik değer kullanılır.
+
 ## Mevcut öneri algoritması (`services/api/app/recommender.py`)
 
 Yalnız istenen konu aday olur. Puan: taban 10, aktif yanılgı eşleşmesi 45, format tercihi 20, dikkat süresine uyum 15, zorluk uyumu 10, aşan her dakika −1 (en fazla −10). Sıralama: puan, sonra süre (kısa önce), sonra ID. Süreye uyan aday varsa ilk sıraya o gelir.
