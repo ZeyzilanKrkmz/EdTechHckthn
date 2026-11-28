@@ -1,11 +1,10 @@
-"""Export canonical contracts: JSON Schema, OpenAPI and TypeScript.
+"""Export canonical contracts: OpenAPI and TypeScript.
 
 Usage (repo root):
     services/api/.venv/Scripts/python packages/contracts/scripts/export_contracts.py
     ... --check   # exit 1 if generated files are stale (CI)
 
 Outputs (generated — never edit by hand):
-    packages/contracts/schemas/contracts.schema.json
     packages/contracts/openapi.json          (only if app.main is importable)
     packages/contracts/generated/contracts.ts
 """
@@ -132,7 +131,6 @@ def main() -> int:
 
     schema = build_schema()
     targets: dict[Path, str] = {
-        OUT / "schemas" / "contracts.schema.json": dump(schema),
         OUT / "generated" / "contracts.ts": build_ts(schema),
     }
     openapi = build_openapi()

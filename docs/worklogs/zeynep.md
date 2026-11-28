@@ -85,3 +85,37 @@ Env: `CORS_ORIGINS` (virgüllü liste), `KIKO_FIXTURES_DIR` (fake store seed kla
 - **Semra:** `KikoChatService.reply(session, student_message) -> KikoTurn(text, next_state, mood, fallback_used)` ve `EvidenceEvaluator.evaluate(session) -> EvaluationResult(evidence, fallback_used)`. `SimulationSession` dataclass'ı transcript (`list[ChatMessage]`) ve `state` taşır. Backend evaluator çıktısını tekrar doğrular: student_id/topic/scenario/performance_type eşleşmesi, quote'un transcript'te birebir geçmesi, `resolved_tag ∈ KNOWN_MISCONCEPTIONS`; aksi halde `evidence_rejected`. Hata sınıfları için önerim: timeout → `DomainError(ai_timeout)`, bozuk çıktı → `DomainError(ai_invalid_output)` (ya da kendi exception'larınız, ben çeviririm).
 - **Zilan:** Hata gövdesi her zaman `ErrorResponse` (`error.code`, `error.message`, `error.request_id`). `X-Request-ID` header'ı expose edildi. Chat'te ilk mesajda `session_id` göndermeyin; dönen `session_id` ile devam edin. `state === "ready_to_evaluate"` olunca `/api/simulation/evaluate` çağrılır.
 - Fake chat keyword tabanlıdır ve yalnızca geçici; gerçek state machine SEMRA-AI-03.
+
+## Kapsam kararı — öğretmen görünümü (2026-11-28)
+
+Ürün sahibi kararı: **ayrı login sayfası yok.** Öğrenci ↔ öğretmen geçişi ekrandaki bir switch ile yapılır. Proje büyütülmez.
+
+- Backend: auth/login/rol endpoint'i eklenmez. `GET /api/teacher/dashboard` auth'suz çalışır (demo verisi sentetik).
+- Temizlik: `packages/contracts/schemas/` (openapi.json ile aynı şemalar) ve kullanılmayan request fixture'ları kaldırıldı. Semra structured output şemasını `LearningEvidence.model_json_schema()` ile alır.
+
+### CROSS_TEAM_REQUEST → Zilan
+ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olarak yapılsın (route veya login yok). Öğretmen görünümü `GET /api/teacher/dashboard?student_id=stu_ece_8a` kullanır; switch'e geçildiğinde yeniden fetch edilirse yeni evidence sayfa yenilemeden görünür (ZILAN-GAM-05 kabul kriteri).
+
+## ZEYNEP-BE-03 — Açıklanabilir recommendation motoru
+
+**Durum:** done (2026-11-28)
+
+### Varsayımlar
+- Saf fonksiyon: `app/recommender.py` → `recommend(twin, topic, contents, limit, similarity=None)`. DB/AI erişimi yok.
+- Puan: +10 taban, +45 aktif yanılgı eşleşmesi, +20 format tercihi, +15 süre ≤ dikkat süresi, +10 zorluk uyumu, dikkat süresini aşan her dakika −1 (en fazla −10).
+- Hedef zorluk bağımsız skordan: `<30 easy`, `30–69 medium`, `≥70 hard` (Ece 35 → medium).
+- Sıralama: skor ↓, similarity ↓ (yalnız eşit skorlarda), süre ↑, content_id ↑.
+- Pedagojik hard kurallar: konu eşleşmesi zorunlu (similarity bunu aşamaz); dikkat süresine uyan bir içerik varsa ilk öneri ona uyar.
+- `why` = `why_template` + format/süre gerekçesi (öğrenci adı kullanılmaz; Türkçe ek uyumu sorunu olmasın diye).
+
+### Test sonucu
+- `cd services/api && .venv/Scripts/python -m pytest` → **82 passed** (9 yeni recommender testi: tam puan dökümü, −10 tavanı, Ece ilk öneri ≤ 6 dk, ilk öneri dikkat süresine terfi, girdi sırasından bağımsız determinizm, hard filter > similarity, similarity yalnız eşitlik bozar, limit, API çıktısı = `recommend.response.json` fixture).
+
+### Değişen dosyalar
+- `services/api/app/recommender.py` (yeni), `app/orchestration/services.py` (stub → motor)
+- `packages/contracts/fixtures/recommend.response.json` (gerçek motor çıktısı)
+- `tests/integration/test_recommender.py`
+
+### Entegrasyon notları
+- **Gizem:** pgvector benzerlik skoru gelirse `similarity: dict[content_id, float]` olarak verilir; yalnız tie-breaker. ContentTwin seed'lerinde `duration_min`, `format`, `difficulty`, `target_misconception` doğru doldurulmalı; skor tamamen bunlara dayanıyor.
+- **Zilan:** "Neden bu içerik?" için `why`; sinyal rozetleri için `matched_signals[].signal/points/detail`.

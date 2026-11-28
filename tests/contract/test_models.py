@@ -21,13 +21,9 @@ FIXTURE_MODELS: dict[str, type[BaseModel]] = {
     "content_twin.example.json": m.ContentTwin,
     "learning_evidence.example.json": m.LearningEvidence,
     "health.response.json": m.HealthResponse,
-    "recommend.request.json": m.RecommendRequest,
     "recommend.response.json": m.RecommendResponse,
-    "simulation_chat.request.json": m.SimulationChatRequest,
     "simulation_chat.response.json": m.SimulationChatResponse,
-    "simulation_evaluate.request.json": m.SimulationEvaluateRequest,
     "simulation_evaluate.response.json": m.SimulationEvaluateResponse,
-    "teacher_dashboard.empty.response.json": m.TeacherDashboardResponse,
     "teacher_dashboard.after_demo.response.json": m.TeacherDashboardResponse,
     "demo_reset.response.json": m.DemoResetResponse,
     "error.not_found.response.json": m.ErrorResponse,
@@ -70,7 +66,7 @@ def test_ece_demo_scores() -> None:
         ("student_twin.initial.json", m.StudentTwin),
         ("content_twin.example.json", m.ContentTwin),
         ("learning_evidence.example.json", m.LearningEvidence),
-        ("simulation_chat.request.json", m.SimulationChatRequest),
+        ("simulation_chat.response.json", m.SimulationChatResponse),
     ],
 )
 def test_extra_fields_forbidden(fixture: str, model: type[BaseModel]) -> None:

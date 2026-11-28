@@ -8,8 +8,7 @@ Bu klasördeki her şey ondan üretilir veya onunla test edilir.
 | Yol | İçerik | Kim kullanır |
 |---|---|---|
 | `fixtures/*.json` | Kilitli kontrat örnekleri (Ece demo başlangıç/son durum, tüm endpoint request/response'ları) | Zilan mock'ları, Semra test fixture'ları, Gizem seed doğrulaması |
-| `schemas/contracts.schema.json` | Tüm modellerin JSON Schema'sı (`x-known-misconceptions` dahil) | Semra structured output, Gizem validation |
-| `openapi.json` | FastAPI OpenAPI dokümanı | Herkes |
+| `openapi.json` | FastAPI OpenAPI dokümanı (tüm şemalar `components.schemas` altında) | Herkes |
 | `generated/contracts.ts` | Frontend TypeScript tipleri | Zilan (`apps/web/src/types/generated.ts` buradan kopyalanır/üretilir) |
 
 **Generated dosyaları elle düzenlemeyin.** Yeniden üretim (repo kökünden):
@@ -24,4 +23,5 @@ Python'dan kullanım:
 ```python
 from app.models import StudentTwin, LearningEvidence, KNOWN_MISCONCEPTIONS
 twin = StudentTwin.model_validate_json(raw)  # bilinmeyen alan -> ValidationError
+schema = LearningEvidence.model_json_schema()  # Semra: structured output şeması
 ```
