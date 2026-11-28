@@ -119,3 +119,5 @@ export function useKikoChat(studentId: string) {
     },
   };
 }
+
+export type KikoChatApi = ReturnType<typeof useKikoChat>;

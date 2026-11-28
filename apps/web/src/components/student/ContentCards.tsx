@@ -8,7 +8,7 @@ export function RecommendationCard({ rec }: { rec: Recommendation }) {
   const { content } = rec;
   return (
     <li className="content-card" data-testid={`content-${content.content_id}`}>
-      <h3 className="content-card__title">{content.title}</h3>
+      <h2 className="content-card__title">{content.title}</h2>
       <p className="content-card__meta">
         <span className="tag tag--assisted">Destekli görev</span>
         <span>{content.duration_min} dk</span>
@@ -17,7 +17,7 @@ export function RecommendationCard({ rec }: { rec: Recommendation }) {
         <span>Kaynak: {content.source_platform}</span>
       </p>
       <div className="content-card__why">
-        <h4>Neden bu içerik?</h4>
+        <h3>Neden bu içerik?</h3>
         <p>{rec.why}</p>
       </div>
       <ul className="chips" aria-label="Eşleşme sinyalleri">
@@ -39,7 +39,7 @@ export function ContentCards({ studentId, topic }: { studentId: string; topic: s
 
   return (
     <section aria-labelledby="content-title">
-      <h2 id="content-title">Sana önerilenler</h2>
+      <h1 id="content-title">Sana Önerilenler</h1>
       {isPending && <p className="status" role="status">Öneriler hazırlanıyor...</p>}
       {isError && (
         <div className="status status--error" role="alert">

@@ -38,7 +38,7 @@
   background: var(--color-surface-2);
 }
 
-.content-card__why h4 {
+.content-card__why h3 {
   margin: 0 0 var(--space-1);
   font-size: var(--text-sm);
   color: var(--color-primary);

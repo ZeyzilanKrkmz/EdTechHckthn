@@ -1,0 +1,74 @@
+import type { ReactNode } from "react";
+import { Icon, type IconName } from "../Icon";
+import "./AppShell.css";
+
+export interface NavItem {
+  path: string;
+  label: string;
+  icon: IconName;
+  /** Small count next to the label, e.g. items waiting for review. */
+  badge?: number;
+}
+
+interface Props {
+  portalName: string;
+  menuLabel: string;
+  items: readonly NavItem[];
+  currentPath: string;
+  /** Persistent companion shown at the top of the sidebar (student: Kiko). */
+  sidebarTop?: ReactNode;
+  switchLink: { href: string; label: string };
+  children: ReactNode;
+}
+
+export function AppShell({
+  portalName,
+  menuLabel,
+  items,
+  currentPath,
+  sidebarTop,
+  switchLink,
+  children,
+}: Props) {
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="sidebar__brand">
+          <span className="sidebar__logo">Kiko</span>
+          <span className="sidebar__portal">{portalName}</span>
+        </div>
+        {sidebarTop && <div className="sidebar__top">{sidebarTop}</div>}
+        <nav aria-label={menuLabel}>
+          <ul className="nav">
+            {items.map((item) => {
+              const current = item.path === currentPath;
+              return (
+                <li key={item.path}>
+                  <a
+                    className="nav__link"
+                    href={`#${item.path}`}
+                    aria-current={current ? "page" : undefined}
+                  >
+                    <Icon name={item.icon} />
+                    <span className="nav__label">{item.label}</span>{" "}
+                    {item.badge !== undefined && item.badge > 0 && (
+                      <span className="nav__badge">
+                        {item.badge}
+                        <span className="sr-only"> bekliyor</span>
+                      </span>
+                    )}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <a className="sidebar__switch" href={switchLink.href}>
+          <Icon name="swap" />
+          <span>{switchLink.label}</span>
+        </a>
+      </aside>
+      <main className="shell__main">{children}</main>
+    </div>
+  );
+}

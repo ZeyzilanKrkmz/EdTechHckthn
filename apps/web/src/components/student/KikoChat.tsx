@@ -1,21 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import type { KikoMood } from "../../api/types";
-import { useKikoChat } from "../../features/chat/useKikoChat";
+import type { KikoChatApi } from "../../features/chat/useKikoChat";
 import "./KikoChat.css";
 
-interface Props {
-  studentId: string;
-  onMoodChange?: (mood: KikoMood | null) => void;
-}
-
-export function KikoChat({ studentId, onMoodChange }: Props) {
-  const chat = useKikoChat(studentId);
+/** Chat state lives in the portal so the conversation survives tab changes. */
+export function KikoChat({ chat }: { chat: KikoChatApi }) {
   const [draft, setDraft] = useState("");
   const logRef = useRef<HTMLOListElement>(null);
-
-  useEffect(() => {
-    onMoodChange?.(chat.mood);
-  }, [chat.mood, onMoodChange]);
 
   useEffect(() => {
     // Scroll only the log itself; scrollIntoView would also scroll the whole page on load.
@@ -33,7 +23,7 @@ export function KikoChat({ studentId, onMoodChange }: Props) {
   return (
     <section className="chat card" aria-labelledby="chat-title">
       <header className="chat__header">
-        <h2 id="chat-title">Kiko ile Derin Deniz görevi</h2>
+        <h1 id="chat-title">Derin Deniz Görevi</h1>
         <span className={`tag tag--${chat.performance}`} data-testid="task-label">
           {taskLabel}
         </span>

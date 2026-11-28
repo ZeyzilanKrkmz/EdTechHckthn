@@ -154,3 +154,32 @@ Status: done (pending PR; PR/push waits for the user's go-ahead)
 - To use the real backend: `VITE_USE_MOCK=false` and `VITE_API_BASE_URL=<url>`; chat/evaluate timeout via `VITE_CHAT_TIMEOUT_MS`
 - Mascot license must be confirmed before a public demo (see GAM-03 addendum)
 - Playwright specs live in `apps/web/e2e` (module resolution), not `tests/frontend`
+
+## ZILAN-GAM-06 addendum - separate portals with sidebars (user request)
+
+Status: done (pending PR)
+
+### Change
+The single page with a top Öğrenci/Öğretmen switch was replaced by two portals, each with a left sidebar. Hash routes keep tabs deep-linkable without a router dependency.
+
+Student portal (`#/ogrenci/...`, nav "Öğrenci menüsü"):
+- Ana Sayfa (greeting, scores, "Sıradaki görevin") - `ana-sayfa`
+- Gezegenim (Baros map) - `gezegenim`
+- Görevlerim (Kiko chat, "Derin Deniz Görevi") - `gorevlerim`
+- Sana Önerilenler (content cards with "Neden bu içerik?") - `oneriler`
+- Kiko stays in the sidebar on every tab; chat state lives in the portal, so the conversation survives tab changes
+
+Teacher portal (`#/ogretmen/...`, nav "Öğretmen menüsü"):
+- Genel Bakış (AI notice, independent vs assisted score, counts) - `genel-bakis`
+- Öğrenme Kanıtları (evidence cards; badge shows items waiting for review) - `kanitlar`
+- Demo Ayarları (demo reset) - `demo`
+
+- Each page has exactly one h1 (heading order fixed: h1 > h2 > h3). Unknown hashes fall back to the portal's first tab.
+- "Öğretmen/Öğrenci portalına geç (demo)" link at the bottom of each sidebar replaces the top switch; a real login/role split is out of MVP scope and would need a contract.
+- Mobile (< 768 px): the sidebar becomes a top block with wrapping nav links.
+
+### Verification
+- `npx tsc -b`, `npm run lint`, `npm run build`: pass
+- `npm test`: 24 passed
+- `npm run test:e2e`: 38 passed (rewritten specs: portals, student, teacher, quality). Every page of both portals at 360/768/1024/1440 px: one h1, no overflow, axe 0 violations, no console errors; keyboard-only task; reduced motion; 44 px targets; no auto-scroll; tab-switch keeps the chat
+- Screenshot review at 1200 and 360 px

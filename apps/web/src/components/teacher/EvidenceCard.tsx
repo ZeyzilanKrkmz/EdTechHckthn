@@ -30,7 +30,7 @@ export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
       data-state={state}
     >
       <header className="evidence__head">
-        <h4>{label(SCENARIO_LABEL, evidence.scenario_id)}</h4>
+        <h3>{label(SCENARIO_LABEL, evidence.scenario_id)}</h3>
         <span className={`tag ${needsReview ? "tag--assisted" : "tag--independent"}`}>
           <StateIcon review={needsReview} />
           {needsReview ? "İnceleme gerekli" : "AI önerisi: yanılgı çözülmüş görünüyor"}
@@ -46,7 +46,7 @@ export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
           <blockquote>“{evidence.student_quote}”</blockquote>
         </figure>
         <div className="evidence__ai">
-          <h5>Yapay zekâ çıkarımı (öneri)</h5>
+          <h4>Yapay zekâ çıkarımı (öneri)</h4>
           <p>{evidence.ai_reasoning}</p>
         </div>
       </div>

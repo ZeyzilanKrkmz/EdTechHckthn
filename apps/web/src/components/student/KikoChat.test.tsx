@@ -3,7 +3,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api } from "../../api/client";
 import type { ChatResponse } from "../../api/types";
+import { useKikoChat } from "../../features/chat/useKikoChat";
 import { KikoChat } from "./KikoChat";
+
+function Harness() {
+  const chat = useKikoChat("stu_ece_8a");
+  return <KikoChat chat={chat} />;
+}
 
 const reply: ChatResponse = {
   session_id: "s",
@@ -18,7 +24,7 @@ function renderChat() {
   const qc = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <KikoChat studentId="stu_ece_8a" />
+      <Harness />
     </QueryClientProvider>,
   );
 }

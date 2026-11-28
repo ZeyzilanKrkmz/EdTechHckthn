@@ -20,7 +20,7 @@ function Zone({ zone }: { zone: ZoneView }) {
       data-status={zone.status}
       aria-current={zone.isCurrent ? "location" : undefined}
     >
-      <h3 className="zone__name">{zone.name}</h3>
+      <h2 className="zone__name">{zone.name}</h2>
       <p className="zone__badge">
         <Icon name={badge.icon} /> {badge.label}
       </p>
@@ -48,7 +48,7 @@ export function BarosMap({ twin }: { twin: StudentTwin }) {
   const zones = deriveZones(twin);
   return (
     <section className="baros" aria-labelledby="baros-title">
-      <h2 id="baros-title">Baros Gezegeni</h2>
+      <h1 id="baros-title">Baros Gezegeni</h1>
       <ol className="baros__zones">
         {zones.map((z) => (
           <Zone key={z.id} zone={z} />

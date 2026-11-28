@@ -34,54 +34,6 @@ h3 {
   outline-offset: 2px;
 }
 
-.app {
-  min-height: 100vh;
-}
-
-.app__header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-}
-
-.app__brand {
-  font-size: var(--text-lg);
-  font-weight: 700;
-  margin: 0;
-}
-
-.app__main {
-  max-width: var(--content-max);
-  margin: 0 auto;
-  padding: var(--space-4);
-}
-
-.tabs {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.tab {
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.tab[aria-pressed="true"] {
-  background: var(--color-primary);
-  color: var(--color-primary-contrast);
-  font-weight: 700;
-}
-
 .card {
   background: var(--color-surface);
   border: 1px solid var(--color-border);

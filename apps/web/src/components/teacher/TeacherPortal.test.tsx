@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../api/client";
 import type { LearningEvidence, TeacherDashboardResponse } from "../../api/types";
 import { evidenceState } from "../../features/teacher/evidence";
-import { TeacherView } from "./TeacherView";
+import { TeacherPortal } from "./TeacherPortal";
 
 afterEach(() => {
   cleanup();
@@ -40,11 +40,11 @@ const dashboard = (evidences: LearningEvidence[], independent = 35): TeacherDash
   ],
 });
 
-function renderView() {
+function renderView(path = "/ogretmen/kanitlar") {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <TeacherView />
+      <TeacherPortal path={path} />
     </QueryClientProvider>,
   );
 }
@@ -65,9 +65,9 @@ describe("TeacherView", () => {
     expect(await screen.findByTestId("evidence-empty")).toBeTruthy();
   });
 
-  it("shows assisted and independent scores separately", async () => {
+  it("shows assisted and independent scores separately on the overview", async () => {
     vi.spyOn(api, "getTeacherDashboard").mockResolvedValue(dashboard([]));
-    renderView();
+    renderView("/ogretmen/genel-bakis");
     const independent = await screen.findByTestId("score-independent");
     expect(within(independent).getByText("35")).toBeTruthy();
     expect(within(screen.getByTestId("score-assisted")).getByText("70")).toBeTruthy();
@@ -92,6 +92,20 @@ describe("TeacherView", () => {
     const card = await screen.findByTestId("evidence-ev_9021");
     expect(card.dataset.state).toBe("needs_review");
     expect(within(card).getByText(/İnceleme gerekli/)).toBeTruthy();
+  });
+
+  it("names the sidebar tabs for teachers and badges items waiting for review", async () => {
+    vi.spyOn(api, "getTeacherDashboard").mockResolvedValue(
+      dashboard([{ ...evidence, misconception_resolved: false }]),
+    );
+    renderView("/ogretmen/genel-bakis");
+    const nav = within(screen.getByRole("navigation", { name: "Öğretmen menüsü" }));
+    expect(nav.getByRole("link", { name: /Genel Bakış/ })).toBeTruthy();
+    expect(nav.getByRole("link", { name: /Demo Ayarları/ })).toBeTruthy();
+    await screen.findByText(/1 öğrenme kanıtı, 1 tanesi/);
+    const evidenceLink = await nav.findByRole("link", { name: /Öğrenme Kanıtları\s*1\s*bekliyor/ });
+    expect(evidenceLink.getAttribute("href")).toBe("#/ogretmen/kanitlar");
+    expect(nav.getByRole("link", { name: /Genel Bakış/ }).getAttribute("aria-current")).toBe("page");
   });
 
   it("shows an error with retry when the dashboard fails", async () => {
