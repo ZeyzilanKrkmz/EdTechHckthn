@@ -40,6 +40,19 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 - Zeynep: `dependencies.py` içinde `InMemoryStore` veri portları yerine bu repository'ler bağlanabilir (reset DB-05'e kadar yok).
 - Zeynep: `record_with_twin` hesaplanmış twin aldığı için aynı öğrencinin iki oturumu aynı anda değerlendirilirse bir skor artışı kaybolabilir. DB-04 için port'un delta uygulayacak şekilde veya sürüm kontrolüyle değişmesini konuşalım.
 
+## GIZEM-DB-03 — Seed verileri (2026-11-28)
+
+- `data/seeds/`: Ece başlangıç twin'i ve 24 ContentTwin (katı, sıvı, gaz 8'er). Yükleme: `services/api` içinden `python -m app.db.seed`.
+- İçerikler sentetik: `example.org` adresleri, `url_verified_on` boş, `duration_verified=false`, `needs_human_review=true`. `cnt_sivi_04` kontrat örneğiyle aynı.
+- Tekrar çalıştırma kopya üretmez; içerik dosyadaki hale döner, öğrencinin ilerlemesi korunur. Reset DB-05'te.
+- Zeynep'in 1. isteği: DB izinli değerlerinin `app/models.py` enum'larıyla eşleştiği testle doğrulanıyor.
+- Test: DB testleri 59 passed, API testleri 85 passed; seed geliştirme DB'sinde iki kez çalıştırıldı (24 içerik, 1 öğrenci). Lint/type-check çalıştırılmadı.
+
+### CROSS_TEAM_REQUEST
+
+- Zeynep: `services/api/Dockerfile` `data/seeds` dizinini kopyalamıyor; container'da seed çalışacaksa gerekli.
+- Zilan / ekip: gerçek ve doğrulanmış kaynak URL'leri sağlanırsa aynı ID'lerle güncellenir.
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
@@ -51,7 +64,7 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 |---|---|---|---|
 | GIZEM-DB-01 | Şema ve migration | PR 1 | incelemede (#2) |
 | GIZEM-DB-02 | Repository katmanı | PR 2 | tamamlandı, PR bekliyor |
-| GIZEM-DB-03 | Seed verileri | PR 3 | bekliyor |
+| GIZEM-DB-03 | Seed verileri | PR 3 | tamamlandı, PR bekliyor |
 | GIZEM-DB-04 | Evidence transaction ve concurrency | PR 4 | bekliyor |
 | GIZEM-DB-05 | Demo reset ve veri doğrulama | PR 5 | bekliyor |
 
