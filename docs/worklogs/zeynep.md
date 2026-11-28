@@ -210,3 +210,27 @@ ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olar
 | **Güvenlik: endpoint'lerde kimlik doğrulama yok** | ⚠️ **Bilinçli kabul edilen risk (ürün kararı: login yok, MVP).** Azaltımlar: tüm portlar yalnız `127.0.0.1`'e bağlı, CORS allow-list, veri sentetik. Production'a çıkmadan önce auth + rol (öğrenci yalnız kendi twin'i, `/demo/reset` ve `/teacher/*` yalnız öğretmen) zorunlu. |
 
 `pytest` → **95 passed**.
+
+## ZEYNEP-BE-04 (veritabanı yarısı) — Postgres entegrasyonu (2026-11-28)
+
+**Durum:** done (DB). AI yarısı Semra'yı bekliyor.
+
+### Yapılanlar
+- PR #5 (Gizem DB-02..05) incelendi ve merge edildi. Benim API test paketi Gizem'in `postgres_repositories()` ile çalıştırıldı: 65/66 (tek fark `health.database == "ok"`, doğru davranış).
+- `app/dependencies.py`: `DATABASE_URL` varsa `postgres_repositories()`, yoksa `memory_repositories()` (aynı `data/seeds`). Benim `InMemoryStore`/`SessionRepoView` fake'leri ve fixture yükleyicisi **silindi**; `fakes.py` artık yalnız sahte AI (260 → 109 satır). `KIKO_FIXTURES_DIR` kaldırıldı.
+- `services/api/Dockerfile`: `data/seeds` → `/data/seeds`, `docker-entrypoint.sh` (DATABASE_URL varsa `alembic upgrade head` + `python -m app.db.seed`, sonra uvicorn), healthcheck `start-period=30s`.
+- `docker-compose.yml`: `postgres` artık varsayılan servis (profil yok); `api` → `DATABASE_URL` (iç ağ `postgres:5432`) + `depends_on: service_healthy`. `POSTGRES_PASSWORD` zorunlu: **ilk kurulumda `cp .env.example .env` ve şifre gir** (harf/rakam; URL içine gömülüyor).
+- `.gitattributes`: `*.sh` ve `Dockerfile` LF (Windows checkout'ta entrypoint bozulmasın).
+
+### Doğrulama
+- `pytest` → **95 passed** (memory repository ile).
+- `docker compose up --build -d` → postgres healthy → api: `alembic upgrade head` → `seed` → healthy; `/api/health` → `database: ok`.
+- HTTP Ece akışı container'a karşı: **11/11 PASS**.
+- Postgres satırları: `learning_evidences` 1 kayıt (independent, +35, transcript_hash dolu), `topic_mastery` sıvı 70/mastered, `content_twins` 24.
+- **Kalıcılık:** evaluate → `docker compose restart api` → skor 70, enerji 80, dashboard'da 1 evidence (seed tekrar çalıştı, ilerlemeyi ezmedi).
+- API ve Postgres loglarında öğrenci metni: 0.
+
+### Ekip için not
+- Docker ile çalışan herkes (Zilan, Semra) bir kez `cp .env.example .env` yapıp `POSTGRES_PASSWORD` doldurmalı; yoksa compose açık bir hata mesajıyla durur.
+- Docker'sız geliştirme değişmedi: `cd services/api && .venv/Scripts/python -m uvicorn app.main:app --reload` → memory repository.
+- **Gizem:** `infra/postgres/docker-compose.yml` artık kök compose'a taşındı; istersen kaldırabilirsin (ya da yalnız DB testleri için tut).
