@@ -19,6 +19,8 @@ export interface KikoApi {
   chat(body: ChatRequest, signal?: AbortSignal): Promise<ChatResponse>;
   evaluate(body: EvaluateRequest, signal?: AbortSignal): Promise<EvaluateResponse>;
   getTeacherDashboard(studentId: string, signal?: AbortSignal): Promise<TeacherDashboardResponse>;
+  /** Every student of the class (no student_id filter). */
+  getClassDashboard(signal?: AbortSignal): Promise<TeacherDashboardResponse>;
   resetDemo(studentId: string, signal?: AbortSignal): Promise<DemoResetResponse>;
 }
 
@@ -98,6 +100,7 @@ export const api: KikoApi = {
       `/api/teacher/dashboard?student_id=${encodeURIComponent(studentId)}`,
       { signal },
     ),
+  getClassDashboard: (signal) => request<TeacherDashboardResponse>("/api/teacher/dashboard", { signal }),
   resetDemo: (studentId, signal) =>
     request<DemoResetResponse>(`/api/demo/reset?student_id=${encodeURIComponent(studentId)}`, {
       method: "POST",
