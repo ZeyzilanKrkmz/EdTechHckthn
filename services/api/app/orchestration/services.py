@@ -35,6 +35,7 @@ from app.models import (
     PerformanceType,
     RecommendRequest,
     RecommendResponse,
+    ScenarioSummary,
     SimulationChatRequest,
     SimulationChatResponse,
     SimulationEvaluateRequest,
@@ -342,6 +343,12 @@ class KikoBackend:
                 "Kanıt doğrulanamadı: " + ", ".join(problems),
             )
         return ev
+
+    # -------------------------------------------------------------- scenarios
+    def scenarios(self) -> list[ScenarioSummary]:
+        from app.orchestration.scenario_catalog import list_scenarios
+
+        return list_scenarios({sid: sc.performance_type for sid, sc in SCENARIOS.items()})
 
     # ---------------------------------------------------------------- teacher
     def dashboard(self, student_id: str | None) -> TeacherDashboardResponse:

@@ -647,3 +647,26 @@ Etki: gerekçeyi "çünkü …" ile uzatan doğru cevap ipucu basamağına düş
 
 ### Merge sırası
 1. PR #19 (Gizem) → 2. bu PR → 3. PR #21 (Zilan) ve PR #16 (Semra; yeni senaryolar backend'de kayıtlı olunca uçtan uca çalışır).
+
+## GET /api/scenarios — görev kataloğu (kontrat 2.2.0) (2026-11-29)
+
+**Durum:** done. Branch `feat/zeynep-scenarios-api` = dev + PR #16 (Semra, senaryo kaydı) + PR #23 (backend kaydı). **Önce #16 ve #23 merge edilmeli.**
+
+### Ne değişti
+- Kontrat 2.2.0 (yalnız ekleme): `ScenarioStage {state, title}`, `ScenarioSummary {scenario_id, assisted_ids, title, topic, zone, setting, opening, stages, misconception}`.
+  Fixture `scenario_summary.example.json`; OpenAPI + TS yeniden üretildi.
+- `app/orchestration/scenario_catalog.py`: alanlar kayıttan üretilir — içerik Semra'nın `app.simulation.scenarios.SCENARIOS`'u (`title`, `setting`,
+  `first/second.title`, `target_misconception`, açılış `reply_options(opening_misconception)`), açılabilirlik backend `SCENARIOS`'u; `zone` = `ZONE_TOPIC`'in tersi.
+  Yalnız ikisinin de bildiği bağımsız görevler listelenir; destekli sürümler (`other_ids` ∩ backend'de assisted) `assisted_ids`'te.
+- `misconception` alanı **hedef yanılgı etiketi** (`target_misconception`); spec'teki `misconception` bir denetleyici adı, arayüze anlamsız.
+- `GET /api/scenarios` → `list[ScenarioSummary]` (kayıt sırası: Derin Deniz, dalgıç, bataklık, zirve).
+
+### Doğrulama
+- `tests/integration/test_scenarios_api.py` (4): dört görev sırayla; Derin Deniz'in destekli sürümü; konu/bölge eşleşmesi; aşama durumları
+  `depth_probe`/`density_transfer`; yanılgı etiketi izinli listede; **`opening` = görev başlarken Kiko'nun gerçek ilk cümlesi** (her görev);
+  destekli sürüm destekli başlıyor; spec'i olmayan ya da yalnız destekli kayıt listelenmiyor.
+- Backend 166 passed; `tests/ai` 1550 passed (UTF-8 modunda; tek kırmızı bilinen Windows 503/504); ruff + mypy temiz; kontratlar güncel.
+
+### Zilan için
+- Tipler `packages/contracts/generated/contracts.ts` (`ScenarioSummary`), örnek `fixtures/scenario_summary.example.json`. Görev kartı başlığı `title`,
+  bölge `zone`, aşama adları `stages[].title`; yardım/destekli başlatma için `assisted_ids[0]`.
