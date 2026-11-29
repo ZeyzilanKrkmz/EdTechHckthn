@@ -26,7 +26,7 @@ class FakeTts:
 
 
 class FakeStt:
-    result = ("Basınç derinliğe bağlıdır.", 0.9)
+    result = ("Basınç derinliğe bağlıdır.", 0.9, "ok")
 
     def warm_up(self):
         pass
@@ -81,11 +81,12 @@ def test_stt_accepts_confident_text(client):
         "accepted": True, "text": "Basınç derinliğe bağlıdır.", "confidence": 0.9, "message": None}
 
 
-@pytest.mark.parametrize("result", [("Yanlış olabilir", 0.59), ("", 0.99)])
+@pytest.mark.parametrize("result", [("Yanlış olabilir", 0.59, "ok"), ("", 0.99, "silence"), ("", 0.0, "quiet")])
 def test_stt_never_returns_untrusted_text(client, fakes, result):
     fakes[1].result = result
     body = _upload(client, b"ses").json()
-    assert body["accepted"] is False and body["text"] == "" and body["message"]
+    assert body["accepted"] is False and body["text"] == ""
+    assert body["message"] == speech_app.RETRY_MESSAGES[result[2]]
 
 
 @pytest.mark.parametrize(("data", "status"), [(b"", 422), (b"bozuk", 422),

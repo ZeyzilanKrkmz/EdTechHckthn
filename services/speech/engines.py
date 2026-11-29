@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import io
+import logging
 import math
 import re
 import threading
 import wave
 
+log = logging.getLogger("uvicorn.error")
+
 SAMPLE_RATE_STT = 16000
+QUIET_SPEECH_DB = -40.0  # konuşma seviyesi bunun altındaysa "çok kısık" denir
 MAX_AUDIO_SECONDS = 30
 
 # Whisper'ın sessizlikte/gürültüde ürettiği bilinen uydurma kalıplar.
@@ -48,6 +52,18 @@ def is_hallucination(text: str) -> bool:
     if not re.search(r"[a-zçğıöşü0-9]", lowered):
         return True
     return any(phrase in lowered for phrase in _HALLUCINATIONS)
+
+
+def speech_level_db(audio) -> float:
+    """30 ms'lik pencerelerin 95. yüzdelik seviyesi (dBFS): konuşma ne kadar yüksek?"""
+    import numpy as np
+
+    window = SAMPLE_RATE_STT * 30 // 1000
+    usable = audio[: len(audio) // window * window]
+    if usable.size == 0:
+        return -120.0
+    rms = np.sqrt((usable.reshape(-1, window) ** 2).mean(axis=1))
+    return float(20 * np.log10(max(float(np.percentile(rms, 95)), 1e-6)))
 
 
 def confidence_of(segments) -> float:
@@ -104,7 +120,8 @@ class SpeechToText:
         with self._lock:
             self._load()
 
-    def transcribe(self, data: bytes) -> tuple[str, float]:
+    def transcribe(self, data: bytes) -> tuple[str, float, str]:
+        """(metin, güven, ipucu). ipucu: "ok" | "quiet" | "silence". Metin loglanmaz."""
         from faster_whisper.audio import decode_audio
 
         try:
@@ -121,6 +138,10 @@ class SpeechToText:
                 condition_on_previous_text=False,
             )[0])
         text = " ".join(s.text.strip() for s in segments).strip()
-        if is_hallucination(text):
-            return "", 0.0
-        return text, confidence_of(segments)
+        level = speech_level_db(audio)
+        confidence = 0.0 if is_hallucination(text) else confidence_of(segments)
+        hint = "quiet" if level < QUIET_SPEECH_DB else "silence" if not segments else "ok"
+        # Yalnız sayılar: ses de metin de loglanmaz.
+        log.info("stt seconds=%.1f level_db=%.0f confidence=%.2f hint=%s",
+                 audio.size / SAMPLE_RATE_STT, level, confidence, hint)
+        return ("", 0.0, hint) if confidence == 0.0 else (text, confidence, hint)

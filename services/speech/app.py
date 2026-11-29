@@ -23,7 +23,11 @@ from engines import AudioError, SpeechToText, TextToSpeech
 MAX_TEXT = 500
 MAX_AUDIO_BYTES = 5 * 1024 * 1024
 TTS_CACHE_SIZE = 64  # Kiko cümleleri tekrarlar; anahtar metnin özetidir, metin tutulmaz
-RETRY_MESSAGE = "Seni iyi duyamadım. Mikrofona biraz yaklaşıp tekrar dener misin?"
+RETRY_MESSAGES = {
+    "quiet": "Sesin çok kısık geliyor. Mikrofon seviyesini yükseltip ya da yaklaşıp tekrar dener misin?",
+    "silence": "Konuşma duyamadım. Kayda bastıktan bir an sonra konuşmaya başlar mısın?",
+    "ok": "Dediğinden emin olamadım. Biraz daha yavaş ve net tekrar eder misin?",
+}
 STATIC = Path(__file__).parent / "static"
 
 
@@ -84,11 +88,11 @@ def create_app(tts: TextToSpeech, stt: SpeechToText, min_confidence: float) -> F
         if len(data) > MAX_AUDIO_BYTES:
             raise HTTPException(413, "Ses kaydı çok büyük.")
         try:
-            text, confidence = stt.transcribe(data)
+            text, confidence, hint = stt.transcribe(data)
         except AudioError as exc:
             raise HTTPException(422, str(exc)) from None
         if not text or confidence < min_confidence:
-            return Transcript(accepted=False, text="", confidence=confidence, message=RETRY_MESSAGE)
+            return Transcript(accepted=False, text="", confidence=confidence, message=RETRY_MESSAGES[hint])
         return Transcript(accepted=True, text=text[:MAX_TEXT], confidence=confidence)
 
     @app.get("/")

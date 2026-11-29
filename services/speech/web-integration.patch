@@ -61,33 +61,46 @@ index 3dc1b9f..702f26e 100644
        )}
      </section>
 diff --git a/apps/web/src/components/student/GuidanceRail.css b/apps/web/src/components/student/GuidanceRail.css
-index 3a10a82..9225bf2 100644
+index 3a10a82..b759899 100644
 --- a/apps/web/src/components/student/GuidanceRail.css
 +++ b/apps/web/src/components/student/GuidanceRail.css
-@@ -14,3 +14,10 @@
+@@ -14,3 +14,21 @@
  .gr__who .kiko-token {
    border-color: var(--color-info-ink);
  }
 +
 +.gr__listen {
-+  min-height: 44px;
-+  min-width: 72px;
-+  font: inherit;
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  width: 44px;
++  height: 44px;
++  border: 1px solid currentColor;
++  border-radius: 50%;
++  background: transparent;
++  color: inherit;
 +  cursor: pointer;
 +}
++
++.gr__listen .icon {
++  width: 20px;
++  height: 20px;
++}
 diff --git a/apps/web/src/components/student/GuidanceRail.tsx b/apps/web/src/components/student/GuidanceRail.tsx
-index 172cd65..d98db45 100644
+index 172cd65..546f700 100644
 --- a/apps/web/src/components/student/GuidanceRail.tsx
 +++ b/apps/web/src/components/student/GuidanceRail.tsx
-@@ -3,6 +3,8 @@ import type { KikoMood } from "../../api/types";
+@@ -3,7 +3,9 @@ import type { KikoMood } from "../../api/types";
  import type { KikoChatApi } from "../../features/chat/useKikoChat";
  import { MOOD_LABEL } from "../../features/kiko/moods";
  import type { KikoPresenceApi } from "../../features/kiko/usePresence";
+-import { StatusMessage } from "../../ui";
 +import { useKikoVoice } from "../../features/voice/useKikoVoice";
 +import { TTS_AVAILABLE } from "../../features/voice/voiceChannel";
- import { StatusMessage } from "../../ui";
++import { Icon, StatusMessage } from "../../ui";
  import { KikoPresence, SpokenText } from "./KikoPresence";
  import { KikoToken } from "./KikoToken";
+ import "../../ui/stage/stage.css";
 @@ -24,6 +26,7 @@ export function GuidanceRail({
    presence?: KikoPresenceApi;
  }) {
@@ -96,7 +109,7 @@ index 172cd65..d98db45 100644
  
    useEffect(() => {
      // Scroll only the list itself; scrollIntoView would also scroll the whole page on load.
-@@ -65,6 +68,16 @@ export function GuidanceRail({
+@@ -65,6 +68,18 @@ export function GuidanceRail({
                  {m.role === "kiko" ? "Kiko" : "Sen"}
                </span>
                <SpokenText text={m.text} speaking={presence?.speaking?.id === m.id} ms={presence?.speaking?.ms ?? 0} />
@@ -105,15 +118,17 @@ index 172cd65..d98db45 100644
 +                  type="button"
 +                  className="gr__listen"
 +                  aria-pressed={voice.playingId === m.id}
++                  aria-label={voice.playingId === m.id ? "Durdur" : "Dinle"}
++                  title={voice.playingId === m.id ? "Durdur" : "Kiko'yu dinle"}
 +                  onClick={() => voice.toggle(m.id, m.text)}
 +                >
-+                  {voice.playingId === m.id ? "Durdur" : "Dinle"}
++                  <Icon name={voice.playingId === m.id ? "stop" : "volume"} />
 +                </button>
 +              )}
              </li>
            );
          })}
-@@ -77,6 +90,11 @@ export function GuidanceRail({
+@@ -77,6 +92,11 @@ export function GuidanceRail({
            </li>
          )}
        </ol>
@@ -440,3 +455,27 @@ index 2823314..6884f17 100644
 +/** The microphone is shown (so the plan is visible) but stays off until STT is configured. */
  export const STT_AVAILABLE = CURRENT_VOICE.input === "stt";
 +export const TTS_AVAILABLE = CURRENT_VOICE.output === "tts";
+diff --git a/apps/web/src/ui/Icon.tsx b/apps/web/src/ui/Icon.tsx
+index c99476e..fa6096c 100644
+--- a/apps/web/src/ui/Icon.tsx
++++ b/apps/web/src/ui/Icon.tsx
+@@ -32,7 +32,9 @@ export type IconName =
+   | "search"
+   | "send"
+   | "image"
+-  | "mic";
++  | "mic"
++  | "volume"
++  | "stop";
+ 
+ const PATHS: Record<IconName, string> = {
+   check: "m3 8.5 3.2 3L13 4.5",
+@@ -68,6 +70,8 @@ const PATHS: Record<IconName, string> = {
+   search: "M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm3.5 0 3 3",
+   send: "M14 2 7 9m7-7-4.5 12L7 9 2 6.5 14 2Z",
+   mic: "M8 10a2 2 0 0 0 2-2V4a2 2 0 1 0-4 0v4a2 2 0 0 0 2 2Zm-4-2a4 4 0 0 0 8 0M8 12v2",
++  volume: "M2.5 6h2.5L8.5 3v10L5 10H2.5V6Zm8.5-.5a3.5 3.5 0 0 1 0 5M12.5 3.5a6.5 6.5 0 0 1 0 9",
++  stop: "M4.5 4.5h7v7h-7v-7Z",
+   image: "M2.5 3h11v10h-11V3Zm0 8 3.5-3.5 3 3 2-2 2.5 2.5M10.5 6.2h.01",
+ };
+ 
