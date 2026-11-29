@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "scenario_id": "derin_deniz_baraj_01",
+  "other_ids": [
+    "derin_deniz_destekli_01"
+  ],
+  "title": "Derin Deniz: İki tank, bir tahmin",
+  "topic": "sivi_basinci",
+  "target_misconception": "sivi_basinci_kap_sekline_baglidir",
+  "setting": "Derin Deniz Üssü'nde biri geniş, biri dar iki su tankı var; ikisinde de su aynı yükseklikte.",
+  "first": {
+    "explains": "depth_equal",
+    "partial": "depth_partial",
+    "predicts": "never",
+    "mentions": "never",
+    "restates": "never",
+    "blockers": [],
+    "leak": "never",
+    "conclusion": "never",
+    "title": "Derinlik",
+    "with_phrase": "derinlikle",
+    "at_phrase": "Derinlikte",
+    "for_phrase": "derinlik için",
+    "question_phrase": "",
+    "hint_phrase": ""
+  },
+  "second": {
+    "explains": "density_salt",
+    "partial": "never",
+    "predicts": "density_salt_direction",
+    "mentions": "density_mentioned",
+    "restates": "depth_equal_restated",
+    "blockers": [],
+    "leak": "never",
+    "conclusion": "never",
+    "title": "Yoğunluk",
+    "with_phrase": "",
+    "at_phrase": "",
+    "for_phrase": "",
+    "question_phrase": "yoğunluk sorusunu",
+    "hint_phrase": "yoğunluk ipucu sorusundan"
+  },
+  "misconception": "tank_shape_misconception",
+  "guard_profile": "tank",
+  "suggests_gas_next": true,
+  "required_topics": {},
+  "goals": {},
+  "replies": {},
+  "next_steps": {},
+  "liquid_places": []
+}

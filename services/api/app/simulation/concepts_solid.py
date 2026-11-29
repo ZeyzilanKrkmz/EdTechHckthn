@@ -49,10 +49,10 @@ _DEPENDS = re.compile(
 )
 # Yayılma: "ağırlık daha geniş alana yayılır".
 _SPREAD = re.compile(
-    r"\b(agirli\w*|kuvvet\w*|yuk\w*)\s+(\w+\s+){0,3}(alan\w*|yuzey\w*)\s+yayil\w*|"
-    r"\b(genis|buyuk)\s+(bir\s+)?(alan\w*|yuzey\w*)\s+yayil\w*|"
+    r"\b(agirli\w*|kuvvet\w*|yuk\w*)\s+(\w+\s+){0,3}(alan\w*|yuzey\w*)\s+(yayil|dagil)\w*|"
+    r"\b(genis|buyuk)\s+(bir\s+)?(alan\w*|yuzey\w*)\s+(yayil|dagil)\w*|"
     # "Ayakkabısı geniş olduğu için ağırlığı yayılır" (denetci-31, doğal doğru cevap)
-    r"\b(agirli\w*|kuvvet\w*|yuk\w*)\s+(\w+\s+)?yayil\w*|"
+    r"\b(agirli\w*|kuvvet\w*|yuk\w*)\s+(\w+\s+)?(yayil|dagil)\w*|"
     # "Geniş yüzey basıncı azaltır", "dar alan basıncı artırır"
     r"\b(genis|buyuk)\s+(yuzey\w*|alan\w*|taban\w*)\s+(\w+\s+)?basinc\w*\s+(azalt|dusur)\w*|"
     r"\b(dar|kucuk)\s+(yuzey\w*|alan\w*|taban\w*)\s+(\w+\s+)?basinc\w*\s+(artir|yukselt)\w*"
@@ -64,7 +64,7 @@ _WIDE_MORE = re.compile(rf"\b{_WIDE}{_GAP}{_MORE}\s+(\w+\s+)?{_SINK_OR_PRESSURE}
 _NARROW_LESS = re.compile(rf"\b{_NARROW}{_GAP}{_LESS}\s+(\w+\s+)?{_SINK_OR_PRESSURE}")
 # Gerekçede alan: karşılaştırma tek başına tahmindir. "Kar ayakkabısı" adı gerekçe değildir
 # (denetci-31: "Kar ayakkabısıyla daha az batar."); alan/genişlik/yayılma sözü gerekir.
-_AREA_REASON = re.compile(r"\b(yuzey\w*|alan\w*|taban\w*|genis\w*|dar\b|darl\w*|yayil\w*)")
+_AREA_REASON = re.compile(r"\b(yuzey\w*|alan\w*|taban\w*|genis\w*|dar\b|darl\w*|(yayil|dagil)\w*)")
 # Ağırlık gerekçesi senaryonun yanılgısıdır (ağırlıklar aynı): "daha hafif olduğu için".
 _WEIGHT_REASON = re.compile(
     r"\b(daha\s+)?(hafif|agir)\w*\s+(oldug\w*|old\w*|diye|icin)|"
@@ -97,7 +97,8 @@ def _clean(text: str) -> str:
 
 
 def _negated(t: str) -> bool:
-    return bool(_NEGATED.search(_CORRECTION.sub(" ", t)))
+    # "Emin değilim" çekincedir, olumsuzlama değil.
+    return bool(_NEGATED.search(_CORRECTION.sub(" ", re.sub(r"\bemin\s+degil\w*", " ", t))))
 
 
 def _rejected(t: str) -> bool:
@@ -237,8 +238,13 @@ def restates_area(text: str) -> bool:
 
 
 def weight_misconception(text: str) -> bool:
-    """Öğrenci "yalnız ağırlık" yanılgısını savunuyor mu (eşitlik ya da ters yön)?"""
+    """Öğrenci "yalnız ağırlık" yanılgısını savunuyor mu (eşitlik ya da ters yön)?
+
+    Olumsuzu yanılgı değildir: "yalnız ağırlığa bağlı değildir" doğru fikirdir.
+    """
     t = _clean(text)
+    if _negated(t):
+        return False
     return bool(_EQUAL.search(t) or _WEIGHT_ONLY.search(t) or _WIDE_MORE.search(t))
 
 
@@ -257,15 +263,28 @@ def area_leak(sentence: str) -> bool:
         or _LAW_REVERSED.search(t)
         or _DEPENDS.search(t)
         or _SPREAD.search(t)
-        or re.search(r"\byayil\w*", t)
+        or re.search(r"\b(yayil|dagil)\w*", t)
         or _WIDE_LESS.search(t)
         or _NARROW_MORE.search(t)
         or _WIDE_MORE.search(t)
         or _NARROW_LESS.search(t)
+        or _AREA_CAUSE.search(t)
+        or _NOT_ONLY_WEIGHT.search(t)
         # Sıradan bağımsız: alan sözü + batma/basınç karşılaştırması aynı cümlede ("botlar daha
         # fazla yüzey alanı oluşturur, bu yüzden çamura daha az batar", canlı ölçüm 2).
         or (re.search(rf"\b{_AREA}", t) and _COMPARED_SINK.search(t))
     )
+
+
+# Alanı sebep gösteren her biçim, soru da olsa: "Yüzey alanı farkı mı bunu etkiler?" (canlı
+# taslak). "Alan önemli değil" yanılgının sözüdür, sızıntı değildir.
+_AREA_CAUSE = re.compile(
+    rf"\b{_AREA}(\s+\w+){{0,3}}\s+(etkile\w*|bagli\w*|belirle\w*|onemli\w*)(?!\s+degil)"
+)
+# "Yalnız ağırlığa bağlı değil", "ağırlıktan başka": yanılgının tersi = cevap.
+_NOT_ONLY_WEIGHT = re.compile(
+    r"\b(sadece|yalniz\w*)\s+(\w+\s+)?agirli\w*\s+(\w+\s+)?degil|\bagirlik\w*\s+(tan|dan)?\s*baska"
+)
 
 
 def area_conclusion(sentence: str) -> bool:

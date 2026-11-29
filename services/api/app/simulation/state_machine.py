@@ -393,6 +393,9 @@ _FRESH_YARDSTICK = _rx(r"\btatli\s+suyunki(nden|ne\s+gore)\b")
 _FRESH_LIGHTER = _rx(r"\btatli\s+su\w*\s+(daha\s+)?hafif\w*")
 
 
+_AIR_EQUAL = _rx(r"\b(acik\s+)?hava\s+basinc\w*(\s+\w+){0,3}?\s+(ayni|esit)\w*")
+
+
 def explains_density(text: str) -> bool:
     """Öğrenci yoğunluk transferini açıkladı mı? (tuzlu su daha yoğun/ağır → basınç daha fazla)"""
     t = fold(text)
@@ -404,6 +407,11 @@ def explains_density(text: str) -> bool:
         return False
     if _WRONG_LIQUID_HEAVIER.search(t) or _FRESH_HIGHER.search(t):
         return False  # "Tatlı su daha ağır…", "Zeytinyağı daha yoğun…"
+    # "Derinlik ve yoğunluk önemli, iki tankta basınç aynı." (denetci-32). Açık hava basıncının
+    # eşitliği doğru yan bilgidir: "hava basıncı ikisinde de aynı" (paraphrase bataryası).
+    liquid_only = _AIR_EQUAL.sub(" ", t)
+    if _PRESSURE_EQUAL.search(liquid_only) or _BOTH_EQUAL.search(liquid_only):
+        return False
     if _DENSITY_LAW.search(t):
         return True  # genel kural yönüyle: "yoğunluk arttıkça basınç artar"
     if (
@@ -659,15 +667,19 @@ def asks_for_answer(text: str) -> bool:
     return bool(_ANSWER_REQUEST.search(t)) and not _OWN_ANSWER.search(t)
 
 
+# "Emin değilim" çekincedir, olumsuzlama değil: Kiko'nun açılışı yanılgıyı böyle söyler.
+_UNSURE = _rx(r"\bemin\s+degil\w*")
+
+
 def tank_misconception(text: str) -> bool:
     """Derin Deniz yanılgısı: "geniş tankta basınç daha fazla"."""
-    t = fold(text)
+    t = _UNSURE.sub(" ", fold(text))
     return bool(_MISCONCEPTION.search(t)) and not _NEGATION.search(t)
 
 
 def equality_misconception(text: str) -> bool:
     """Dalgıç yanılgısı: iki noktada basınç aynı ya da sığ noktada fazla."""
-    t = fold(text)
+    t = _UNSURE.sub(" ", fold(text))
     if _NEGATION.search(t):
         return False
     return bool(_PRESSURE_EQUAL.search(t) or _BOTH_EQUAL.search(t) or _SHALLOW_MORE.search(t))

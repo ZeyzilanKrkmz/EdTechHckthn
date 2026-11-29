@@ -2325,3 +2325,22 @@ Reddedilen cevaplar bugünkü gibi deterministik yedeğe düşer (`fallback_used
 - **PR #16 gerilemesi (Zeynep'in CROSS_TEAM_REQUEST'i):** "Tuzlu su daha yoğun olduğu için dipteki basınç daha büyük olur, çünkü basınç derinlik ve yoğunlukla artar" ipucuna düşüyordu (Y2 gerekçe kuralı "derin" sözünü kusur sayıyordu). Doğru genel yasa ("derinlik ve yoğunlukla artar/bağlı", "derinlik ve yoğunluk belirler") gerekçede kusur sayılmıyor; "azalır", "derinlik farklı" hâlâ ret. Eski ve yeni `live.spec` cümleleri Derin Deniz'de değerlendirmeye ulaşıyor.
 - Kapı GEÇTİ: 1499 test.
 - denetci-32 GEÇTİ (YÜKSEK yok). Açık ORTA: (1) Derin Deniz yoğunlukta "Derinlik ve yoğunluk önemli, iki tankta basınç aynı." ilerliyor (HEAD'den kalan, kural yolu sonucu denetlemiyor); (2) gazda "Hava her yöne çarpmaz." ilerliyor (yeni "çarp" fiilinin olumsuzu). DÜŞÜK: "yukarı, aşağı ve yanlara doğru iter" ve "ağırlığı … yüzeye dağılır" takılıyor. Sonraki turda.
+
+## K-033 — Senaryo belgesi: JSON şeması, içerik denetimi ve taslak servisi (K-032 4. iş) (2026-11-29)
+
+**Görev:** Semra "hiç açık kalmasın": denetci-32'nin açık bulguları ve öğretmenin senaryo yazabilmesi için AI/Simülasyon payı. Varsayım: ekran (Zilan), saklama (Gizem) ve uç (Zeynep) CROSS_TEAM_REQUEST; kontrat değişmez.
+
+### Ne değişti
+- denetci-32 açıkları kapandı: Derin Deniz yoğunlukta "derinlik ve yoğunluk önemli, iki tankta basınç aynı" artık ilerlemiyor (açık hava basıncı eşitliği doğru yan bilgi olarak serbest); gazda "her yöne çarpmaz/hareket etmez" ret, "yukarı, aşağı ve yanlara doğru iter" kabul; katıda "ağırlığı … yüzeye dağılır" kabul.
+- **Senaryolar artık veri dosyası:** `app/simulation/scenario_data/*.json` (4 dosya). `scenarios.py` yalnız yükler; `scenario_model.py` değişmez biçim, `scenario_schema.py` katı şema (`extra="forbid"`, uzunluk sınırları, 64 KB, bilinmeyen kavram ve KNOWN_MISCONCEPTIONS dışı etiket reddi). Öğretmen girdisinden regex derlenmez: konu kelimeleri ve yer→sıvı eşleri düz kelime (ReDoS yok). Dosya adı = kimlik, yinelenen kimlik açılışta hata.
+- `app/ai/scenario_review.py`: yayın öncesi içerik denetimi (her Kiko cümlesi senaryonun kendi denetiminden geçer; katı/gaz gibi "concepts" profilinde eksik cümle, model hedefi, konu kelimesi, sonraki adım).
+- `app/ai/scenario_drafter.py`: öğretmene Kiko cümlesi taslağı. Her aday senaryonun denetiminden geçer; geçmeyen ihlal koduyla ayrılır; model yoksa yedek metin üretilmez (hata kodu görünür). Öğretmen metni prompt'a etiketli veri olarak girer.
+
+### Doğrulama
+- Kapı GEÇTİ: 1540 test. JSON → spec → JSON kayıpsız ve dosyalar kararlı; mevcut 1507 davranış testi JSON'dan yüklenen senaryolarla yeşil. Yeni `tests/ai/test_scenario_documents.py` (29): ret yolları (bilinmeyen alan/kavram/etiket, regex kelime, büyük belge, eksik ifade, dosya adı, yinelenen kimlik), kodsuz yeni görev, yayımlanan 4 senaryo içerik denetiminde temiz, taslak denetimi/hata/yedeksizlik.
+
+### CROSS_TEAM_REQUEST → Zeynep
+- `GET /api/scenarios` (öğrenci ve öğretmen ekranı için liste: kimlik, başlık, konu, bölge) ve öğretmen için `POST /api/teacher/scenarios/review` (belge → `review_scenario` sorunları) ile `POST /api/teacher/scenarios/draft` (`build_scenario_drafter().draft`). Backend `SCENARIOS` sözlüğü bu kayıttan beslenebilir (`app.simulation.scenarios.SCENARIOS`: konu ve kimlikler); `performance_type` destekli sürüm için `other_ids`.
+
+### CROSS_TEAM_REQUEST → Gizem
+- Öğretmenin yazdığı belgeler için saklama (taslak/yayında durumu, sürüm); şema `ScenarioDocument` (JSON). Bugün dosya tabanlı.

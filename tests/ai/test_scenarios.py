@@ -60,7 +60,7 @@ def test_derin_deniz_uses_shared_texts_unchanged() -> None:
     assert DERIN_DENIZ.setting == DEFAULT_SETTING
     assert not DERIN_DENIZ.replies
     assert not DERIN_DENIZ.goals
-    assert not DERIN_DENIZ.liquid_aliases
+    assert not DERIN_DENIZ.liquid_places
     for intent in ReplyIntent:
         assert system_prompt(intent, DERIN_DENIZ) == system_prompt(intent)
 
@@ -448,3 +448,15 @@ def test_open_choice_question_stays_allowed_after_clause_join() -> None:
 def test_sound_law_in_reason_clause_finishes_density(text: str, finished: bool) -> None:
     state = _classify(S.density_transfer, text).state
     assert (state is S.ready_to_evaluate) is finished
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Derinlik ve yoğunluk önemli, iki tankta basınç aynı.",
+        "İki tankta basınç aynı çünkü derinlik ve yoğunluk basıncı belirler.",
+    ],
+)
+def test_density_law_with_equal_pressure_conclusion_does_not_finish(text: str) -> None:
+    """denetci-32: aynı derinlikte tatlı/tuzlu suda "basınç aynı" yanlış sonuçtur."""
+    assert _classify(S.density_transfer, text).state is S.density_transfer

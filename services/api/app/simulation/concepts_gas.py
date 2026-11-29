@@ -21,7 +21,8 @@ from app.simulation.state_machine import clear_statement, fold
 _ALL_DIRECTIONS = (
     r"(her\s+yon\w*|butun\s+yon\w*|tum\s+yon\w*|her\s+taraf\w*|her\s+yer\w*|"
     r"dort\s+bir\s+yan\w*|her\s+bir\s+yon\w*|tum\s+yuzey\w*|butun\s+yuzey\w*|"
-    r"her\s+yuzey\w*|butun\s+duvar\w*|tum\s+duvar\w*)"
+    r"her\s+yuzey\w*|butun\s+duvar\w*|tum\s+duvar\w*|(dort\s+bir\s+)?etraf\w*|her\s+yan\w*|"
+    r"cevre\w*)"
 )
 _PUSH = (
     r"(iter\w*|itiyor\w*|bastir\w*|basin\w*|etki\w*|yapar\w*|uygula\w*|siser\w*|"
@@ -34,13 +35,17 @@ _ALL_WAYS = re.compile(
 # "Yanlara ve aşağıya da iter", "sadece yukarı değil, yanlara da".
 _SIDES_TOO = re.compile(
     r"\b(yan\w*|asagi\w*)\s+(ve\s+\w+\s+)?(de|da)\s+(\w+\s+)?(iter|itiyor|bastir|etki|basin|siser)\w*|"
-    r"\bsadece\s+yukari\w*\s+degil"
+    r"\bsadece\s+yukari\w*\s+degil|"
+    # Yön listesi: "yukarı, aşağı ve yanlara doğru iter" (en az biri yukarı dışında; denetci-32)
+    r"\b(yukari|asagi|yan)\w*\s+(ve\s+)?(asagi|yan)\w*(\s+(ve\s+)?(yukari|asagi|yan)\w*)?\s+"
+    r"(dogru\s+)?(iter|itiyor|bastir|etki|basin|siser|genisle)\w*"
 )
 _ONLY_UP = re.compile(
     r"\b(sadece|yalniz\w*|hep)\s+(\w+\s+)?yukari\w*|\byukari\s+(dogru\s+)?(iter|itiyor|uzar|siser)\w*"
 )
 _DIRECTION_NEG = re.compile(
-    rf"\b{_ALL_DIRECTIONS}{_GAP}(itmez|bastirmaz|etki\s+etmez|sismez|degil)\b"
+    # Her olumsuz fiil: "itmez", "çarpmaz", "hareket etmez", "basmıyor" (denetci-32).
+    rf"\b{_ALL_DIRECTIONS}{_GAP}(\w+m[ae]z|\w+\s+etmez|degil\w*|\w+m[iu]yor\w*)\b"
 )
 
 
@@ -157,11 +162,18 @@ def upward_misconception(text: str) -> bool:
 
 
 # --- Kiko sızıntısı (kiko_guard) --------------------------------------------------------------
+_NOT_UP = re.compile(r"\byukari\w*\s+(dogru\s+)?degil\w*")
+
+
 def directions_leak(sentence: str) -> bool:
-    t = _clean(sentence)
-    if _DIRECTION_NEG.search(fold(sentence)):
+    """1. aşamanın cevabını söyleyen Kiko cümlesi: her yöne / yanlara da / "yukarı doğru değil"
+    (canlı taslak: "yukarı doğru değil, dördün etrafında hissedilen basınç")."""
+    raw = fold(sentence)
+    if _NOT_UP.search(raw):
+        return True
+    if _DIRECTION_NEG.search(raw):
         return False
-    return bool(_ALL_WAYS.search(t) or _SIDES_TOO.search(fold(sentence)))
+    return bool(_ALL_WAYS.search(_clean(sentence)) or _SIDES_TOO.search(raw))
 
 
 def summit_leak(sentence: str) -> bool:

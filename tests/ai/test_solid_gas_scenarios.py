@@ -512,3 +512,24 @@ def test_solid_natural_area_answers_advance(text: str) -> None:
 def test_solid_nail_reasons(text: str, finished: bool) -> None:
     state = _classify(S.density_transfer, text, BATAKLIK).state
     assert (state is S.ready_to_evaluate) is finished
+
+
+# --- denetci-32 ------------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("text", "advances"),
+    [
+        ("Hava her yöne çarpmaz.", False),
+        ("Hava her yöne hareket etmez.", False),
+        ("Hava yukarı, aşağı ve yanlara doğru iter.", True),
+        ("Hava yanlara ve aşağıya doğru iter.", True),
+        ("Hava yukarı doğru iter.", False),
+    ],
+)
+def test_gas_direction_negation_and_lists(text: str, advances: bool) -> None:
+    state = _classify(S.depth_probe, text, ZIRVE).state
+    assert (state is S.density_transfer) is advances
+
+
+def test_solid_spread_synonym_advances() -> None:
+    text = "Efe'nin ağırlığı daha geniş bir yüzeye dağılır, o yüzden daha az batar."
+    assert _classify(S.depth_probe, text, BATAKLIK).state is S.density_transfer

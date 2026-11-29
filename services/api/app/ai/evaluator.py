@@ -297,14 +297,19 @@ _NEXT_NO_DENSITY = (
 )
 
 
+def _sentence_step(g: _Grounding, key: str, default: str) -> str:
+    """Senaryonun tam cümlelik "Sonraki adım"ı; olgu metnine bir boşlukla eklenir."""
+    return " " + g.scenario.next_steps.get(key, default).strip()
+
+
 def _next_step(g: _Grounding, resolved: bool, performance: PerformanceType, by_task: bool) -> str:
     """Öğretmene sınıfta uygulanabilir tek bir sonraki adım (transcript olgusundan seçilir)."""
     if not resolved:
         if g.post_transfer_message:
             return _NEXT_RETRACTED
         if g.answer_at(SimulationState.depth_probe) is None:
-            return g.scenario.next_steps.get("no_depth", _NEXT_NO_DEPTH)
-        return g.scenario.next_steps.get("no_density", _NEXT_NO_DENSITY)
+            return _sentence_step(g, "no_depth", _NEXT_NO_DEPTH)
+        return _sentence_step(g, "no_density", _NEXT_NO_DENSITY)
     if g.hinted:
         # Hangi aşamada destek alındıysa o aşama; kolay ipucu ve kural anlatımı da sayılır
         # (AI-08, denetci-17: yalnız yönlendirici/yoğunluk ipucuna bakınca "Sonraki adım: ;").
@@ -316,7 +321,7 @@ def _next_step(g: _Grounding, resolved: bool, performance: PerformanceType, by_t
         return " Sonraki adım: " + "; ".join(support) + _NEXT_AFTER_SUPPORT
     if by_task or performance is PerformanceType.assisted:
         return _NEXT_BY_TASK
-    return g.scenario.next_steps.get("independent", _NEXT_INDEPENDENT)
+    return _sentence_step(g, "independent", _NEXT_INDEPENDENT)
 
 
 def _reasoning(g: _Grounding, resolved: bool, performance: PerformanceType, by_task: bool) -> str:

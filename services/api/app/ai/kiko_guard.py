@@ -435,8 +435,11 @@ def _concept_leaks(
 
 
 def _scenario_topic(scenario: ScenarioSpec, intent: ReplyIntent) -> re.Pattern[str] | None:
-    pattern = scenario.required_topics.get(intent)
-    return re.compile(pattern) if pattern else None
+    words = scenario.required_topics.get(intent)
+    if not words:
+        return None
+    # Düz kelimeler kaçışlanır: öğretmen girdisinden regex derlenmez (ReDoS yok).
+    return re.compile(r"\b(?:" + "|".join(re.escape(tr_lower(w)) for w in words) + ")")
 
 
 def check_reply(
