@@ -299,3 +299,171 @@ def test_density_answer_with_synonyms_is_caught(text: str, intent: ReplyIntent) 
 )
 def test_open_questions_with_synonyms_are_not_false_positives(text: str) -> None:
     assert check_reply(text, I.probe_depth) == []
+
+
+# ---- S2-01: biçim onarımı (yalnız keser, içerik eklemez) ----------------------------------
+from app.ai.kiko_guard import repair_reply  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    ("text", "intent", "expected"),
+    [
+        (
+            "Aynı miktardaki tatlı su ile tuzlu sudan hangisi daha ağırdır? Düşünelim!",
+            I.hint_density,
+            "Aynı miktardaki tatlı su ile tuzlu sudan hangisi daha ağırdır?",
+        ),
+        (
+            "Peki, aynı miktardaki tatlı su ile tuzlu sudan hangisi daha ağırdır? 🧪",
+            I.hint_density,
+            "Peki, aynı miktardaki tatlı su ile tuzlu sudan hangisi daha ağırdır?",
+        ),
+        (
+            "Harika! Peki nedenini açıklayabilir misin? Ya da bir örnek verebilirsin?",
+            I.defend_misconception,
+            "Peki nedenini açıklayabilir misin?",
+        ),
+        (
+            "Bence geniş tankta daha çok su var. Senin fikrin ne? Neden öyle düşünüyorsun?",
+            I.defend_misconception,
+            "Bence geniş tankta daha çok su var. Neden öyle düşünüyorsun?",
+        ),
+    ],
+)
+def test_repair_cuts_format_errors_from_the_models_own_words(
+    text: str, intent: ReplyIntent, expected: str
+) -> None:
+    repaired = repair_reply(text, intent)
+    assert repaired == expected
+    assert check_reply(repaired, intent) == []
+    assert set(repaired.lower().split()) <= set(text.lower().split()) | {
+        w.capitalize().lower() for w in text.split()
+    }
+
+
+def test_repair_does_not_rescue_a_direct_answer() -> None:
+    """Onarım yalnız biçimi düzeltir; cevabı veren metin yine reddedilir."""
+    text = "Harika! Basınç derinliğe bağlı. Sence neden?"
+    repaired = repair_reply(text, I.probe_depth)
+    assert Violation.direct_answer in check_reply(repaired, I.probe_depth)
+
+
+def test_ask_density_reason_is_scripted_now() -> None:
+    from app.ai.kiko_prompt import SCRIPTED_INTENTS
+
+    assert I.ask_density_reason in SCRIPTED_INTENTS
+
+
+# ---- denetci-25: övgü silme yanlış olguyu öğrenciye geçirmemeli ------------------------------
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Harika! Tatlı su daha ağır olduğu için dipte fark olur. Sence nasıl bir fark?",
+        "Doğru, tatlı su daha ağır. Peki dipte ne değişir sence?",
+        "Evet, tatlı suda basınç daha fazla. Peki neden olabilir sence?",
+    ],
+)
+def test_wrong_density_fact_is_rejected_and_not_repaired(text: str) -> None:
+    violations = check_reply(text, I.hint_density)
+    assert Violation.wrong_fact in violations or Violation.premature_agreement in violations
+    repaired = repair_reply(text, I.hint_density)
+    assert check_reply(repaired, I.hint_density) != []  # onarım kurtarmaz → yedek
+
+
+def test_praise_removal_only_repairs_when_a_single_question_remains() -> None:
+    text = "Çok iyi! Peki, bu durumda dipte oluşan basınç neye bağlı olur? Açıklamasını istiyorum."
+    assert repair_reply(text, I.defend_misconception) == (
+        "Peki, bu durumda dipte oluşan basınç neye bağlı olur?"
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "intent", "expected"),
+    [
+        (
+            "Kiko: Karmakarışık mı? Ama tankları düşününce neye göre karıştırdın?",
+            I.probe_depth,
+            "Ama tankları düşününce neye göre karıştırdın?",
+        ),
+        (
+            "Elbette! Bir bardak ve bir sürahiyle aynı yükseklikte su doldurabilir miyiz? "
+            "Peki bu örnek bize ne anlatır?",
+            I.probe_depth,
+            None,  # kalan soru atılan cümleye gönderme yapıyor → onarım yok
+        ),
+    ],
+)
+def test_repair_keeps_context_or_gives_up(
+    text: str, intent: ReplyIntent, expected: str | None
+) -> None:
+    repaired = repair_reply(text, intent)
+    if expected is None:
+        assert repaired == text
+    else:
+        assert repaired == expected
+
+
+def test_fresh_water_question_in_a_hint_is_still_allowed() -> None:
+    assert (
+        check_reply(
+            "Aynı miktardaki tatlı su ile tuzlu sudan hangisi daha ağır sence?", I.hint_density
+        )
+        == []
+    )
+
+
+# ---- denetci-26: yanlışı önvarsayan soru da yanlış olgudur ------------------------------------
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Harika! Sence tatlı su neden daha ağır?",
+        "Doğru! Peki tatlı su neden daha yoğun olabilir sence?",
+        "Evet! Tuzlu su daha hafif olduğuna göre dipte ne olur sence?",
+        "Sence tatlı su neden daha ağır?",
+        "Süper! Tatlı suyun dibinde basınç neden daha fazla olur sence?",
+    ],
+)
+def test_question_presupposing_a_wrong_density_fact_goes_to_fallback(text: str) -> None:
+    assert check_reply(text, I.hint_density) != []
+    assert check_reply(repair_reply(text, I.hint_density), I.hint_density) != []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Aynı miktardaki tatlı su ile tuzlu sudan hangisi daha ağır sence?",
+        "Sence tatlı su tuzlu sudan daha mı ağır?",
+    ],
+)
+def test_choice_or_yes_no_density_question_is_allowed(text: str) -> None:
+    assert Violation.wrong_fact not in check_reply(text, I.hint_density)
+
+
+def test_role_prefix_is_stripped_before_the_guard() -> None:
+    from app.ai.kiko_guard import strip_role_prefix
+
+    text = strip_role_prefix("Kiko: Evet! Geniş tankın dibinde neden daha çok basınç var sence?")
+    assert text.startswith("Evet!")
+    assert Violation.premature_agreement in check_reply(text, I.probe_depth)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # denetci-27: yanlış olgu yan cümlede öncül; evet/hayır biçimi muaf tutmaz.
+        "Tatlı su daha ağır olduğu için dipte daha çok basınç olmaz mı?",
+        "Tatlı su daha yoğun olduğuna göre basınç tatlı suda daha mı fazla?",
+        "Tuzlu su daha hafif olduğu için dipte basınç azalır mı sence?",
+    ],
+)
+def test_wrong_fact_in_premise_clause_of_yes_no_question_is_caught(text: str) -> None:
+    assert Violation.wrong_fact in check_reply(text, I.hint_density)
+
+
+def test_plain_choice_question_about_weight_stays_allowed() -> None:
+    assert check_reply("Tatlı su mu daha ağır, tuzlu su mu?", I.hint_density) == []
+
+
+def test_wrong_fact_in_conditional_premise_is_caught() -> None:
+    text = "Tatlı su daha ağırsa dipte basınç artar mı sence?"
+    assert Violation.wrong_fact in check_reply(text, I.hint_density)

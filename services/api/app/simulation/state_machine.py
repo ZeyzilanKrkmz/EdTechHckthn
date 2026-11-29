@@ -15,9 +15,13 @@ import re
 import unicodedata
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from app.ai.kiko_prompt import ReplyIntent
 from app.models import SimulationState
+
+if TYPE_CHECKING:
+    from app.simulation.scenarios import ScenarioSpec
 
 
 @dataclass(frozen=True)
@@ -295,6 +299,87 @@ def explains_depth(text: str) -> bool:
     return bool("basin" in t or _DEPENDENCY.search(t) or _CONTRASTED.search(t))
 
 
+# --- Derinlik aşaması, "deeper" senaryoları (dalgıç: aynı suda 2 m ve 8 m) -------------------
+# Burada doğru sonuç eşitlik değil, derindeki noktada basıncın fazla olmasıdır. Kiko'nun yanılgısı
+# "aynı suyun içinde, basınç iki noktada aynı"dır; eşitlik iddiası ilerlemez.
+# Ayrılma eki (-den/-dan/-ten/-tan) karşılaştırmanın ölçütüdür, özne değil: "8 metredeki basınç
+# 2 metredekinden fazla" sığ noktada fazla iddiası değildir (denetci-27).
+_NOT_STANDARD = r"(?<!den)(?<!dan)(?<!ten)(?<!tan)"
+_DEEP_POINT = rf"(8\s*m\w*|sekiz\s+metre\w*|derin\w*|asagi\w*|dip\w*|dib\w*){_NOT_STANDARD}"
+_SHALLOW_POINT = rf"(2\s*m\w*|iki\s+metre\w*|sig\w*|yuzey\w*|yukari\w*){_NOT_STANDARD}"
+_MORE_WORD = r"((daha\s+)?(fazla|yuksek|buyuk|cok)\w*|artar|artiyor)"
+_LESS_WORD = r"((daha\s+)?(az|dusuk|kucuk)\w*|azalir|azaliyor)"
+_GAP = r"\s+(\w+\s+){0,3}"
+_DEEP_MORE = _rx(rf"\b{_DEEP_POINT}{_GAP}{_MORE_WORD}\b")
+_DEEP_LESS = _rx(rf"\b{_DEEP_POINT}{_GAP}{_LESS_WORD}\b")
+_SHALLOW_MORE = _rx(rf"\b{_SHALLOW_POINT}{_GAP}{_MORE_WORD}\b")
+_SHALLOW_LESS = _rx(rf"\b{_SHALLOW_POINT}{_GAP}{_LESS_WORD}\b")
+# "aynı değil" eşitliği reddeder; olumsuzlama engeli sayılmaması için önceden silinir.
+_NOT_EQUAL = _rx(r"\b(ayni|esit)\w*\s+degil\w*")
+# "Üstünde daha fazla su var" bu senaryoda derinliğin kendisidir, miktar yanılgısı değil
+# (kolay ipucu da bunu söyler; denetci-27).
+_WATER_ABOVE = _rx(r"\bust\w*\s+(\w+\s+)?(daha\s+)?(fazla|cok)\s+su\w*")
+# Sonuç basınçla ilgili olmalı: "Dipte daha fazla balık var." (denetci-27). Basınç sözü yoksa
+# yalnız yer + "fazla" cevabı sayılır: "8 m'de daha fazla."
+_PRESSURE_CONTEXT = _rx(r"\b(basin|bastir|iter\b|itiyor|kuvvet|baski)\w*")
+_BARE_DEEP_MORE = re.compile(
+    rf"(bence\s+)?{_DEEP_POINT}(\s+(de|da|te|ta))?\s+(daha\s+)?(fazla|yuksek|buyuk|cok)"
+    r"(\s+(olur|olmali))?"
+)
+# Senaryonun kendi yanılgısı gerekçe olamaz: "Göl büyük olduğu için…", "deniz daha büyük".
+# Aradaki kelime yoğunluk/ağırlık/basınçsa sıfat onundur: "yoğunluğu daha büyük" doğru cevaptır
+# (denetci-28). "Göl büyük ama…" ödünlemedir, gerekçe değil.
+SIZE_CLAIM = _rx(
+    r"\b(gol|deniz|su|tatli\s+su|tuzlu\s+su)\w*\s+((?!(yogun|agir|basin|bastir|kuvvet))\w+\s+)?"
+    r"(daha\s+)?(buyuk|genis|kocaman)\w*(?!\s+(ama|fakat|ancak)\b)|"
+    r"\b(buyuk|genis|kocaman)\w*\s+(gol|deniz)\w*"
+)
+
+
+def explains_depth_increase(text: str) -> bool:
+    """Öğrenci aynı sıvıda derindeki noktada basıncın daha fazla olduğunu söyledi mi?
+
+    Kabul: derindeki nokta + "fazla/artar" ("8 metrede basınç daha fazla"), sığ nokta + "az",
+    derinlik yasası ("derine indikçe basınç artar", "basınç derinliğe bağlı"). Ret: eşitlik
+    ("iki noktada aynı"), yanılgı kavramı karşıtlıksız ("su miktarı aynı"), soru/belirsizlik,
+    olumsuzlama, ters yön ("2 metrede daha fazla").
+    """
+    t = _NOT_EQUAL.sub(" ", _WATER_ABOVE.sub(" ", _WEIGHT_ABOVE.sub(" ", fold(text))))
+    t = " ".join(t.split())
+    if SIZE_CLAIM.search(t):
+        return False
+    if _AIR_REASON.search(t) or _DEPTH_DISMISSED_LAW.search(t) or _DEPTH_DISMISSED.search(t):
+        return False
+    if re.search(r"\bhava\w*", t):
+        return False  # açık hava gerekçesi sıvı basıncı açıklaması değildir (Y2.3)
+    if not _clear_statement(t) or _NEGATED_DEPTH.search(t):
+        return False
+    if _PRESSURE_EQUAL.search(t) or _BOTH_EQUAL.search(t) or _MISCONCEPTION.search(t):
+        return False
+    if _SHALLOW_MORE.search(t) or _DEEP_LESS.search(t):
+        return False
+    if _has_blocking_negation(t) or _CONTRAST_TO_MISCONCEPTION.search(t):
+        return False
+    if _MISCONCEPTION_TERM.search(t) and not _CONTRASTED.search(t) and not _CONCEDED_TERM.search(t):
+        return False
+    if _DEPTH_LAW.search(t):
+        return True
+    bare = " ".join(re.findall(r"\w+", t))
+    if _BARE_DEEP_MORE.fullmatch(bare):
+        return True
+    if not _PRESSURE_CONTEXT.search(t):
+        return False
+    if _DEEP_MORE.search(t) or _SHALLOW_LESS.search(t):
+        return True
+    return bool(_DEPTH.search(t) and _DEPENDENCY.search(t) and not _DEPTH_EQUAL.search(t))
+
+
+def _explains_depth_for(text: str, scenario: ScenarioSpec | None) -> bool:
+    if scenario is not None and scenario.depth_relation == "deeper":
+        return explains_depth_increase(text)
+    return explains_depth(text)
+
+
 # "Tuzlu su tatlı sudan yoğundur": tatlı su burada karşılaştırmanın ölçütüdür, özne değil.
 # "Tatlı suyla karşılaştırınca", "tatlı su yerine", "tatlı su daha hafif" da ölçüttür (denetci-12).
 _COMPARED_TO_FRESH = _rx(
@@ -504,6 +589,15 @@ def restates_depth(text: str) -> bool:
     return bool(shaped) and explains_depth(text)
 
 
+def _restates_depth_for(text: str, scenario: ScenarioSpec | None) -> bool:
+    if scenario is not None and scenario.depth_relation == "deeper":
+        t = fold(text)
+        if _DENSITY_CONCEPT.search(t) or _SALT.search(t) or "tatli" in t:
+            return False
+        return explains_depth_increase(text)
+    return restates_depth(text)
+
+
 def predicts_salt_higher(text: str) -> bool:
     """Doğru yönde ama gerekçesiz tahmin: "Tuzlu suda daha fazla olur."
 
@@ -546,13 +640,19 @@ def asks_for_answer(text: str) -> bool:
     return bool(_ANSWER_REQUEST.search(t)) and not _OWN_ANSWER.search(t)
 
 
-def states_misconception(text: str) -> bool:
-    """Öğrenci kap şekli yanılgısını savunuyor mu? (ör. "geniş tankta basınç daha fazla")
+def states_misconception(text: str, scenario: ScenarioSpec | None = None) -> bool:
+    """Öğrenci senaryonun yanılgısını savunuyor mu?
 
-    Öğretmene giden gerekçede olgu olarak kullanılır (SEMRA-AI-06 Ş6); durum geçişini etkilemez.
+    Derin Deniz: "geniş tankta basınç daha fazla". "deeper" senaryoları (dalgıç): iki noktada
+    basınç aynı ya da sığ noktada fazla. Öğretmene giden gerekçede olgu olarak kullanılır
+    (SEMRA-AI-06 Ş6); durum geçişini etkilemez.
     """
     t = fold(text)
-    return bool(_MISCONCEPTION.search(t)) and not _NEGATION.search(t)
+    if _NEGATION.search(t):
+        return False
+    if scenario is not None and scenario.depth_relation == "deeper":
+        return bool(_PRESSURE_EQUAL.search(t) or _BOTH_EQUAL.search(t) or _SHALLOW_MORE.search(t))
+    return bool(_MISCONCEPTION.search(t))
 
 
 # Takılan öğrenciye basamak (UX H6, K-019). Takılış: aşamayı ilerletmeyen öğrenci mesajı.
@@ -585,14 +685,15 @@ def next_turn(
     student_message: str,
     stuck: int = 0,
     full_requests: int = 0,
+    scenario: ScenarioSpec | None = None,
 ) -> Transition:
     """Tur kararı. `stuck`: bu aşamada bu mesajdan önceki art arda takılış sayısı.
     `full_requests`: hemen önceki art arda `ask_full_density` turu sayısı.
 
     Saf fonksiyondur; sayaçlar transcript'ten `replay` ile hesaplanır (sohbet ve
-    evaluator aynı hesabı kullanır).
+    evaluator aynı hesabı kullanır). `scenario` yoksa Derin Deniz.
     """
-    turn = _classify(state, student_message)
+    turn = _classify(state, student_message, scenario)
     if turn.intent is ReplyIntent.ask_full_density and full_requests >= MAX_FULL_REQUESTS:
         turn = Transition(state, ReplyIntent.hint_density)
     if turn.state is not state or state not in _STUCK_STAGES or turn.intent not in _LOST_INTENTS:
@@ -615,36 +716,48 @@ class ReplayStep:
     full_requests_after: int  # bu mesajla biten art arda "tek cümle yaz" sayısı
 
 
-def replay(student_messages: Iterable[str]) -> Iterator[ReplayStep]:
+def replay(
+    student_messages: Iterable[str], scenario: ScenarioSpec | None = None
+) -> Iterator[ReplayStep]:
     """Öğrenci mesajlarını baştan oynatır; her tur için kararı ve sayaçları verir."""
     state, stuck, full = SimulationState.misconception_present, 0, 0
     for text in student_messages:
-        turn = next_turn(state, text, stuck, full)
+        turn = next_turn(state, text, stuck, full, scenario)
         stuck = stuck + 1 if turn.state is state and state in _STUCK_STAGES else 0
         full = full + 1 if turn.intent is ReplyIntent.ask_full_density else 0
         yield ReplayStep(state, text, turn, stuck, full)
         state = turn.state
 
 
-def turn_counters(student_messages: Iterable[str], state: SimulationState) -> tuple[int, int]:
+def turn_counters(
+    student_messages: Iterable[str],
+    state: SimulationState,
+    scenario: ScenarioSpec | None = None,
+) -> tuple[int, int]:
     """Sıradaki tur için (takılış, art arda "tek cümle yaz"); aşama uyuşmazsa (0, 0)."""
     last: ReplayStep | None = None
-    for step in replay(student_messages):
+    for step in replay(student_messages, scenario):
         last = step
     if last is None or last.turn.state is not state:
         return 0, 0
     return last.stuck_after, last.full_requests_after
 
 
-def stuck_turns(student_messages: Iterable[str], state: SimulationState) -> int:
+def stuck_turns(
+    student_messages: Iterable[str],
+    state: SimulationState,
+    scenario: ScenarioSpec | None = None,
+) -> int:
     """Oturumun şu anki aşamasında art arda takılış sayısı.
 
     Oynatılan aşama backend'in kaydettiği aşamayla uyuşmazsa 0 döner (basamak verilmez).
     """
-    return turn_counters(student_messages, state)[0]
+    return turn_counters(student_messages, state, scenario)[0]
 
 
-def _classify(state: SimulationState, student_message: str) -> Transition:
+def _classify(
+    state: SimulationState, student_message: str, scenario: ScenarioSpec | None = None
+) -> Transition:
     """Başlangıç turu problemi kurar; completed yalnız backend değerlendirmesiyle yazılır."""
     if state is SimulationState.misconception_present:
         return Transition(SimulationState.depth_probe, ReplyIntent.opening_misconception)
@@ -656,7 +769,7 @@ def _classify(state: SimulationState, student_message: str) -> Transition:
     if state is SimulationState.depth_probe:
         # Kanonik alıntı ("Kap şekli değil, derinlik ve yoğunluk önemlidir.") burada derinliği
         # açıklar ve transfer aşamasına geçirir; transfer atlanmaz (denetim bulgusu).
-        if explains_depth(student_message):
+        if _explains_depth_for(student_message, scenario):
             return Transition(SimulationState.density_transfer, ReplyIntent.concede_and_transfer)
         if asks_for_answer(student_message):
             return Transition(state, ReplyIntent.answer_request)
@@ -666,13 +779,18 @@ def _classify(state: SimulationState, student_message: str) -> Transition:
             ReplyIntent.probe_depth if partial else ReplyIntent.defend_misconception,
         )
 
-    if explains_density(student_message):
+    # Senaryonun sıvı adları ("deniz" = tuzlu su) yalnız sınıflandırma içindir; alıntı ham metin.
+    liquid = scenario.normalize_liquids(student_message) if scenario else student_message
+    # "Deniz daha büyük ve ağır": dalgıçta büyüklük gerekçesi senaryonun yanılgısıdır (denetci-27).
+    sized = scenario is not None and scenario.depth_relation == "deeper"
+    sized = sized and bool(SIZE_CLAIM.search(fold(student_message)))
+    if not sized and explains_density(liquid):
         return Transition(SimulationState.ready_to_evaluate, ReplyIntent.wrap_up)
-    if predicts_salt_higher(student_message):
+    if not sized and predicts_salt_higher(liquid):
         return Transition(state, ReplyIntent.ask_density_reason)
-    if mentions_density(student_message):
+    if mentions_density(liquid):
         return Transition(state, ReplyIntent.ask_full_density)
-    if restates_depth(student_message):
+    if _restates_depth_for(student_message, scenario):
         # Y2.4: derinliği yeniden açıklayan öğrenci yolunu kaybetmedi; ipucu değil aynı soru.
         return Transition(state, ReplyIntent.restate_transfer)
     if asks_for_answer(student_message):

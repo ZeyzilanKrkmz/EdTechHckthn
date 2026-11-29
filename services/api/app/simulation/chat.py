@@ -2,12 +2,26 @@
 
 from __future__ import annotations
 
+import logging
+
 from app.ai.config import AISettings
 from app.ai.factory import build_providers
 from app.ai.kiko_composer import KikoReplyComposer
 from app.models import ChatRole
 from app.orchestration.ports import KikoTurn, SimulationSession
+from app.simulation.scenarios import DERIN_DENIZ, SCENARIOS, ScenarioSpec
 from app.simulation.state_machine import next_turn, turn_counters
+
+log = logging.getLogger(__name__)
+
+
+def scenario_for(scenario_id: str) -> ScenarioSpec:
+    """Kayıtlı senaryo; bilinmeyen kimlikte Derin Deniz (uyarı loglanır, görünür olur)."""
+    spec = SCENARIOS.get(scenario_id)
+    if spec is None:
+        log.warning("unknown_scenario_default scenario_id=%s", scenario_id)
+        return DERIN_DENIZ
+    return spec
 
 
 class SimulationChatService:
@@ -15,14 +29,16 @@ class SimulationChatService:
         self._composer = composer
 
     def reply(self, session: SimulationSession, student_message: str) -> KikoTurn:
+        scenario = scenario_for(session.scenario_id)
         students = (m.text for m in session.transcript if m.role is ChatRole.student)
-        stuck, full_requests = turn_counters(students, session.state)
-        transition = next_turn(session.state, student_message, stuck, full_requests)
+        stuck, full_requests = turn_counters(students, session.state, scenario)
+        transition = next_turn(session.state, student_message, stuck, full_requests, scenario)
         reply = self._composer.compose(
             transition.intent,
             transcript=session.transcript,
             student_message=student_message,
             variant_key=f"{session.session_id}:{len(session.transcript)}",
+            scenario=scenario,
         )
         return KikoTurn(reply.text, transition.state, reply.mood, reply.fallback_used)
 

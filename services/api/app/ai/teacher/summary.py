@@ -12,6 +12,7 @@ from app.ai.teacher.analytics import STAGE_LABELS
 from app.ai.teacher.context import SessionSummary, StageSummary
 from app.models import ChatRole, SimulationState
 from app.orchestration.ports import SimulationSession
+from app.simulation.scenarios import SCENARIOS as SCENARIO_SPECS
 from app.simulation.state_machine import replay
 
 _SUPPORT_LABELS: dict[ReplyIntent, str] = {
@@ -39,7 +40,7 @@ def summarize_session(session: SimulationSession) -> SessionSummary:
     reached: dict[str, int] = {}
     quotes: dict[str, str] = {}
     answers = 0
-    for step in replay(students):
+    for step in replay(students, SCENARIO_SPECS.get(session.scenario_id)):
         if step.before is not SimulationState.misconception_present:
             answers += 1
         stage = _STAGE_OF.get(step.before)

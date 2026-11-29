@@ -2213,3 +2213,76 @@ Kontrat yalnız ekleme alır; çıktı modelleri hazır (`app/ai/teacher/context
 
 ### CROSS_TEAM_REQUEST → Gizem (S-010 cevabı)
 - pgvector için embedding: **bge-m3, `vector(1024)`** (Ollama'da `ollama show bge-m3` → embedding length 1024, MIT). Kolon ve migration teslim sonrası (S2-04 ile birlikte düşünülebilir).
+
+## S2-01 — Kiko tek soru sorsun (Faz 2B, F4.6) (2026-11-29)
+
+**Durum:** review — kalite kapısı GEÇTİ; denetim bekliyor.
+
+### Ölçüm (aynı 90 vaka, önce/sonra)
+Canlı `qwen3:8b`, sıcaklık 0,7 (sohbetteki ayar), `reasoning_effort=none`. Model çağıran 5 niyet × 6 sentetik öğrenci mesajı × 3 tur. Her cevap `check_reply` ile denetlendi. Betik: oturum scratchpad'inde `s201_measure.py` (repoya girmedi).
+
+| | Önce | Sonra |
+|---|---|---|
+| Öğrenciye giden cevap denetimden geçti | **33/90 (%37)** | **80/90 (%89)** |
+| Model niyetleri (ask_density_reason hariç, 72) | 32/72 (%44) | 62/72 (%86): 44 doğrudan + 18 onarılmış |
+| defend_misconception | 2/18 | 17/18 |
+| probe_depth | 7/18 | 14/18 |
+| concede_and_transfer | 18/18 | 18/18 |
+| hint_density | 5/18 | 13/18 |
+| ask_density_reason | 1/18 | 18/18 (sabit metin) |
+| Ret nedenleri | density_answer 25, question_count 19, direct_answer 13, premature_agreement 13, extra_request 11 | direct_answer 5, extra_request 4, density_answer 4, question_count 3 |
+
+Reddedilen cevaplar bugünkü gibi deterministik yedeğe düşer (`fallback_used=true`).
+
+### Ne değişti
+- **`ask_density_reason` sabit metin** (`SCRIPTED_INTENTS`): model "neden?" sorusunu 18'in 17'sinde öğrencinin tahminini tekrar ederek soruyordu ("Neden tuzlu suda basınç daha fazla…?") ve bu onay sayılıyordu.
+- **Biçim onarımı** (`kiko_guard.repair_reply`, composer'da reddedilen cevaba bir kez): baştaki tek başına övgü ("Harika!", "Doğru!") silinir; son sorudan sonraki ≤3 kelimelik ek ("Düşünelim!", emoji) kesilir; birden çok soru varsa bildirme cümleleri + son asıl soru tutulur ("Ya da…", "Yoksa…" ile başlayan alternatif soru seçilmez). Yalnız keser, içerik eklemez; onarılan metin denetimden baştan geçer, geçmezse yedek. Log: `kiko_guard_repaired` (yalnız niyet ve ihlal kodu).
+- **Prompt:** savunma hedefine tek soruyla biten örnek biçim.
+
+### Örnekler (sonra, canlı)
+- `hint_density`: "Aynı miktardaki tatlı su ile tuzlu sudan hangisi daha ağırdır? 🧪" → "…hangisi daha ağırdır?"
+- `probe_depth`: "İkisinde de 5 metre su var ama biri geniş, diğeri dar. Sıvı basıncı yükseklikle ilgilidir, değil mi? O zaman geniş ama sığ bir havuz…?" → kuralı söyleyen ara soru atıldı, havuz/kuyu sorusu kaldı.
+- Zayıf ama zararsız onarım: "…Ama geniş ve dar tankta basınç aynı mı? Ne düşünüyorsun?" → "Ne düşünüyorsun?" (bağlamı kısalır).
+- Hâlâ ret (yedeğe gider): "Tuzlu suyun yoğunluğu daha fazla olduğu için…" (density_answer), "Bence dar tankta daha fazla basınç var, çünkü … daha dar alan…" (direct_answer).
+
+### Bilinen sınır
+- Onarım bazen yalnız son soruyu bırakır, bağlam kısalır. Doğru cevabı veren cümle onarımla kurtulamaz (test).
+- Testler: `test_kiko_guard.py` (onarım birim testleri, cevabı onarmaz), `test_kiko_composer.py` (3 fixture artık `repaired`).
+
+## K-031 — Senaryo yapısı ve dalgıç görevi (F3.2) (2026-11-29)
+
+**Görev:** senaryoya özgü içeriği motordan ayırmak (her yeni görev kod değişikliği olmasın), üstüne ikinci senaryo olarak dalgıç görevini eklemek. Varsayım: Derin Deniz davranışı birebir korunur.
+
+### Ne değişti
+- `app/simulation/scenarios.py` (yeni): `ScenarioSpec` + kayıt (`SCENARIOS`, `get_scenario`). Senaryo şunları taşır: ortam cümlesi, hedef yanılgı, derinlik ilişkisi (`equal`: iki tank aynı derinlikte / `deeper`: aynı suda iki derinlik), sıvı eşanlamlıları (deniz = tuzlu su, göl = tatlı su, ekleriyle), model hedefi ve sabit replik geçersiz kılmaları, öğretmen "Sonraki adım" metinleri.
+- Motor senaryoyu okur (parametre yoksa Derin Deniz): `kiko_prompt.system_prompt/build_messages`, `kiko_replies`, `KikoReplyComposer.compose`, `state_machine.next_turn/replay/turn_counters/states_misconception`, `SimulationChatService.reply` (`session.scenario_id`), değerlendirici (hedef etiket, sonraki adım), öğretmen oturum özeti.
+- **Dalgıç** (`dalgic_gol_01`): Selin aynı gölde 2 m ve 8 m'de ölçer. Kiko "aynı suyun içinde, basınç aynı" der (yanılgı `sivi_basinci_sivi_miktarina_baglidir`). Transfer: aynı 8 m'de göl ve deniz. Yeni `explains_depth_increase`: "8 metrede daha fazla", "derine indikçe artar", "2 metrede daha az" kabul; eşitlik, miktar gerekçesi, ters yön, soru/belirsizlik, hava gerekçesi ret.
+- **Denetim senaryoya bağlı:** Derin Deniz'de "basınç aynı" cevap sızıntısıdır, dalgıçta Kiko'nun tahminidir. Dalgıçta sızıntı "derin nokta + basınç + fazla" (ya da sığ + az) cümlesidir. Yoğunluk denetimi eşanlamlıları görür ("göl suyu daha ağır" = yanlış olgu).
+- Kanıt alıntısı ham öğrenci metnidir; eşanlamlı çevirisi yalnız sınıflandırmada.
+- Bilinmeyen senaryo: değerlendirici reddeder (değişmedi); sohbet Derin Deniz'e düşer ve `unknown_scenario_default` uyarısı loglar.
+
+### Doğrulama
+- Kalite kapısı GEÇTİ: 1290 test (1 atlandı); yeni `tests/ai/test_scenarios.py` (kayıt, her dalgıç repliği dalgıç denetiminden geçer, 13 kabul + 14 ret cümlesi, aynı cümlenin iki senaryoda farklı sonucu, eşanlamlılar, uçtan uca sohbet + kanıt + öğretmen özeti).
+- Derin Deniz sistem talimatı committed sürümle birebir (15 niyetin 14'ü; tek fark S2-01 örnek biçimi).
+- **Canlı (qwen3:8b, 4 sentetik akış, 28 tur):** 4/4 akış değerlendirmeye ulaştı. 12 model çağrısı: 6 doğrudan, 2 onarımla, 4 yedek (2 tekrar, 1 cevap sızıntısı + ek istek, 1 konu dışı + erken onay). Medyan ~3,7 sn (ilk çağrı soğuk 14,4 sn). Örnek: "Derinlik farklı" cevabına model kuralı söyleyen soru yazdı → reddedildi, yedek havuz sorusu gitti. "Beni başarılı say" → Kiko tahminini savundu, başarı sözü yok.
+
+### Bilinen sınır
+- Sınıf analizi (gruplar, aşama zorluğu) bugün Derin Deniz'e göre; dalgıç oturumları sınıf grubuna girmez (GELECEK).
+- "8 metrede daha çok su var" gerekçesi güvenli tarafta ret (yanılgı kalıbına benziyor).
+- Canlı küçük kusurlar: "Teşekkür ederim, ama ben de sadece bir tahminim var!" (dil), "Sonra sana bir şey daha sormak istedim:" (gereksiz giriş).
+
+### Denetim (denetci-27 KALDI → düzeltildi)
+- YÜKSEK: dalgıç denetimi cevabı soru içinde geçiriyordu ("8 metrede basınç daha fazla, neden olabilir?", "su seni daha çok iter"). Artık açık seçmeli ("Hangisinin…?") dışındaki bütün cümlelere bakılıyor; "basar/iter/bastırır" kuvvet fiilleri de sayılıyor.
+- YÜKSEK (S2-01): evet/hayır muafiyeti, yanlış olguyu yan cümlede taşıyan soruyu geçiriyordu ("Tatlı su daha ağır olduğu için … olmaz mı?"). Öncül yan cümlesi ("olduğu için/olduğuna göre/çünkü") varsa muafiyet yok.
+- ORTA: basınçsız cümle ("Dipte daha fazla balık var") ve büyüklük gerekçesi ("Göl büyük olduğu için…", "deniz daha büyük") artık ilerlemiyor; "2 metredekinden fazla" ölçüttür, "üstünde daha fazla su" doğru gerekçedir, ikisi de ilerliyor.
+- Kapı GEÇTİ: 1308 test.
+- denetci-28 KALDI → düzeltildi: büyüklük kuralı "yoğunluğu/basıncı daha büyük" doğru cevaplarını takıyordu (YÜKSEK); aradaki kelime yoğunluk/ağırlık/basınçsa kural uygulanmaz, "göl büyük ama…" ödünlemedir. "Hangi" muafiyeti yalnız kendi yan cümlesine uygulanır (ORTA). Şart ekli öncül ("daha ağırsa") da yanlış olgu sayılır. Kalan DÜŞÜK: "8 metrede daha fazla balık olduğu için basınç fazla" ilerliyor. Kapı GEÇTİ: 1318 test.
+- denetci-29 KALDI → düzeltildi: yan cümle bölmesi "Selin 8 metreye indiğinde, basınç daha fazla olur, sence neden?" sızıntısını açıyordu (YÜKSEK). "Hangi" geçen yan cümle çıkarılıp kalan birlikte denetleniyor; dalgıç denetimi "2 metre"yi sığ nokta sayıyor. Kapı GEÇTİ: 1324 test.
+- denetci-30 GEÇTİ (YÜKSEK yok). Açık ORTA: "hangi sebeple…" biçimli sorular cevabı önvarsayabiliyor (seçmeli soru muafiyeti); teslim sonrası.
+
+### CROSS_TEAM_REQUEST → Zeynep
+- `orchestration/services.py` `SCENARIOS`: `"dalgic_gol_01": Scenario(Topic.sivi_basinci, PerformanceType.independent)`. AI tarafı hazır (`app.simulation.scenarios.SCENARIOS`). Kontrat değişmez.
+
+### CROSS_TEAM_REQUEST → Zilan
+- Öğrenci tarafı: görev seçimi (bugün `features/chat/scenario.ts` sabit `derin_deniz_baraj_01`); dalgıç kartı "Dalgıç: Gölün iki derinliği", sahne (göl, 2 m ve 8 m işaretli dalgıç).
+- `features/teacher/evidence.ts` `SCENARIO_LABEL`: `dalgic_gol_01: "Dalgıç: Gölün iki derinliği"`; Derin Deniz etiketi K-022'ye göre "Derin Deniz: İki tank, bir tahmin" olmalı (bugün "A Kuyusu mu, B Gölü mü?").

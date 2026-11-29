@@ -35,17 +35,16 @@ from app.models import (
     PerformanceType,
     SimulationState,
     TeacherFlag,
-    Topic,
 )
 from app.orchestration.ports import EvaluationResult, SimulationSession
+from app.simulation.scenarios import SCENARIOS, ScenarioSpec
 from app.simulation.state_machine import fold, next_turn, replay, states_misconception
 
 log = logging.getLogger("kiko.ai.evaluator")
 
-_TARGET = "sivi_basinci_kap_sekline_baglidir"
-# Backend senaryo kaydındaki (`orchestration/services.py` SCENARIOS) iki Derin Deniz görevi:
-# aynı diyalog, farklı performans türü. Tür oturumdan gelir, burada seçilmez.
-_SCENARIOS = frozenset({"derin_deniz_baraj_01", "derin_deniz_destekli_01"})
+# Desteklenen senaryolar `app.simulation.scenarios.SCENARIOS` kaydındadır (hedef yanılgı,
+# derinlik ilişkisi, sonraki adım metinleri). Derin Deniz'in iki görevi aynı diyalog, farklı
+# performans türüdür; tür oturumdan gelir, burada seçilmez.
 _MIN_QUOTE = 8  # Backend kanıt kabul sınırı.
 _MAX_QUOTE = 500  # Kontrat sınırı.
 _PROBES_AS_HINT = 2  # Derinlikte bu kadar yönlendirici soru ipucu sayılır (K-013).
@@ -69,7 +68,11 @@ _LESSON_TEXTS = frozenset(
     # Yalnız kuralı veren anlatım: kolay ipucu olgu verir ("tuzlu su daha yoğundur"), sonuca
     # bağlamak öğrencinin işidir; olguyu tekrar edip uygulayan öğrenci destekli çözmüştür.
     for intent in (ReplyIntent.teach_depth, ReplyIntent.teach_density)
-    for text in DETERMINISTIC_REPLIES[intent]
+    for options in (
+        DETERMINISTIC_REPLIES[intent],
+        *(spec.replies.get(intent, ()) for spec in SCENARIOS.values()),
+    )
+    for text in options
 )
 
 
@@ -118,6 +121,7 @@ hazırlığı yalnız bağımsız performansta öner. ai_reasoning alanında Tü
 
 @dataclass(frozen=True)
 class _Grounding:
+    scenario: ScenarioSpec
     quotes: list[str]
     # Hangi aşamadaki öğrenci açıklaması ilerleme sağladı? (aşama, cümle, kaçıncı cevap)
     progress: list[tuple[SimulationState, str, int]]
@@ -149,7 +153,8 @@ class _Grounding:
 
 
 def _grounding(session: SimulationSession) -> _Grounding:
-    if session.topic is not Topic.sivi_basinci or session.scenario_id not in _SCENARIOS:
+    scenario = SCENARIOS.get(session.scenario_id)
+    if scenario is None or session.topic is not scenario.topic:
         raise AIInvalidOutputError("Değerlendirme senaryosu desteklenmiyor.")
     quotes: list[str] = []
     progress: list[tuple[SimulationState, str, int]] = []
@@ -167,14 +172,14 @@ def _grounding(session: SimulationSession) -> _Grounding:
             said.append(message.text)
     # Sohbetle aynı oynatma: takılış sayacı dahil aynı kararlar (K-019).
     students = (m.text for m in session.transcript if m.role is ChatRole.student)
-    for step, kiko_said in zip(replay(students), before_each, strict=True):
+    for step, kiko_said in zip(replay(students, scenario), before_each, strict=True):
         state, text, turn = step.before, step.text, step.turn
         if state is SimulationState.ready_to_evaluate:
             post_transfer_message = True
         if state is not SimulationState.misconception_present:
             answers += 1
             if state is SimulationState.depth_probe:  # yalnız düzeltmeden önce ("Önce …")
-                misconception_statements += states_misconception(text)
+                misconception_statements += states_misconception(text, scenario)
         probes += turn.intent is ReplyIntent.probe_depth
         density_hints += turn.intent is ReplyIntent.hint_density
         # Karar A: "tek cümlede yaz" isteği ipucu sorusu değil ama destektir (destekli kayıt).
@@ -204,6 +209,7 @@ def _grounding(session: SimulationSession) -> _Grounding:
         and session.state in (SimulationState.ready_to_evaluate, SimulationState.completed)
     )
     return _Grounding(
+        scenario,
         quotes,
         progress,
         ready,
@@ -293,20 +299,20 @@ def _next_step(g: _Grounding, resolved: bool, performance: PerformanceType, by_t
         if g.post_transfer_message:
             return _NEXT_RETRACTED
         if g.answer_at(SimulationState.depth_probe) is None:
-            return _NEXT_NO_DEPTH
+            return g.scenario.next_steps.get("no_depth", _NEXT_NO_DEPTH)
         return _NEXT_NO_DENSITY
     if g.hinted:
         # Hangi aşamada destek alındıysa o aşama; kolay ipucu ve kural anlatımı da sayılır
         # (AI-08, denetci-17: yalnız yönlendirici/yoğunluk ipucuna bakınca "Sonraki adım: ;").
         support = []
         if g.probes >= _PROBES_AS_HINT or g.depth_support:
-            support.append(_NEXT_DEPTH_SUPPORT)
+            support.append(g.scenario.next_steps.get("depth_support", _NEXT_DEPTH_SUPPORT))
         if g.density_hints or g.density_support or g.sentence_requests:
             support.append(_NEXT_DENSITY_SUPPORT)
         return " Sonraki adım: " + "; ".join(support) + _NEXT_AFTER_SUPPORT
     if by_task or performance is PerformanceType.assisted:
         return _NEXT_BY_TASK
-    return _NEXT_INDEPENDENT
+    return g.scenario.next_steps.get("independent", _NEXT_INDEPENDENT)
 
 
 def _reasoning(g: _Grounding, resolved: bool, performance: PerformanceType, by_task: bool) -> str:
@@ -399,12 +405,15 @@ class StructuredEvidenceEvaluator:
             if evidence.misconception_resolved:
                 if (
                     evidence.resolved_tag not in KNOWN_MISCONCEPTIONS
-                    or evidence.resolved_tag != _TARGET
+                    or evidence.resolved_tag != grounding.scenario.target_misconception
                 ):
                     raise AIInvalidOutputError("Yanılgı etiketi senaryoyla uyuşmuyor.")
                 if not grounding.ready or not any(
                     quote in line
-                    and (len(line) > _MAX_QUOTE or next_turn(stage, quote).state is not stage)
+                    and (
+                        len(line) > _MAX_QUOTE
+                        or next_turn(stage, quote, scenario=grounding.scenario).state is not stage
+                    )
                     for stage, line, _ in grounding.progress
                 ):
                     raise AIInvalidOutputError("Çözüldü önerisini destekleyen açıklama yok.")
@@ -426,7 +435,7 @@ class StructuredEvidenceEvaluator:
             def call() -> LearningEvidence:
                 payload = {
                     "oturum": fixed,
-                    "hedef_etiket": _TARGET,
+                    "hedef_etiket": grounding.scenario.target_misconception,
                     "durum": session.state.value,
                     "konusma": [m.model_dump(mode="json") for m in session.transcript],
                 }
@@ -458,7 +467,9 @@ class StructuredEvidenceEvaluator:
                     {
                         **fixed,
                         "misconception_resolved": resolved,
-                        "resolved_tag": _TARGET if resolved else None,
+                        "resolved_tag": grounding.scenario.target_misconception
+                        if resolved
+                        else None,
                         "confidence_delta": 35 if resolved else 0,
                         "student_quote": eligible[0]
                         if resolved

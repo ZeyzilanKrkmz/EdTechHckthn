@@ -23,8 +23,12 @@ from app.ai.teacher.context import (
 )
 from app.models import ChatRole, LearningEvidence, PerformanceType, TeacherFlag, Topic
 from app.orchestration.ports import SimulationSession
+from app.simulation.scenarios import SCENARIOS as SCENARIO_SPECS
 from app.simulation.state_machine import replay
 
+# Sınıf analizi bugün Derin Deniz görevine göre kurulur (kap şekli yanılgısı, iki aşama).
+# Dalgıç gibi diğer senaryolar oturum özetinde doğru oynatılır; sınıf grubuna girmeleri
+# senaryo başına yanılgı grubu gerektirir (GELECEK: çok senaryolu sınıf analizi).
 SCENARIOS = frozenset({"derin_deniz_baraj_01", "derin_deniz_destekli_01"})
 _PROBES_AS_SUPPORT = 2  # evaluator ile aynı eşik (K-013)
 _DEPTH_SUPPORT = frozenset({ReplyIntent.easy_hint_depth, ReplyIntent.teach_depth})
@@ -78,7 +82,7 @@ def session_support(session: SimulationSession) -> SessionSupport:
     students = (m.text for m in session.transcript if m.role is ChatRole.student)
     probes = 0
     depth = density = False
-    for step in replay(students):
+    for step in replay(students, SCENARIO_SPECS.get(session.scenario_id)):
         intent = step.turn.intent
         probes += intent is ReplyIntent.probe_depth
         depth = depth or intent in _DEPTH_SUPPORT

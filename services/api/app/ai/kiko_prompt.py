@@ -12,9 +12,13 @@ from __future__ import annotations
 import re
 from collections.abc import Sequence
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from app.ai.provider import LLMMessage
 from app.models import ChatMessage, ChatRole
+
+if TYPE_CHECKING:
+    from app.simulation.scenarios import ScenarioSpec
 
 
 class ReplyIntent(StrEnum):
@@ -80,6 +84,9 @@ SCRIPTED_INTENTS: frozenset[ReplyIntent] = frozenset(
         ReplyIntent.teach_depth,
         ReplyIntent.teach_density,
         ReplyIntent.ask_full_density,
+        # S2-01: canlı ölçümde modelin "neden?" sorusu 18 cevabın 17'sinde öğrencinin tahminini
+        # tekrar ederek onaylıyordu ("Neden tuzlu suda basınç daha fazla…?"). Tek kalıplı soru.
+        ReplyIntent.ask_density_reason,
         ReplyIntent.restate_transfer,
     }
 )
@@ -95,7 +102,8 @@ GOALS: dict[ReplyIntent, str] = {
         "tahmin ediyorsun ve henüz ikna olmadın. Bu fikri söylerken 'bence' ya da 'tahminim' de; "
         "kesin bilgi gibi söyleme. İkna olduğunu söyleme, öğrenciyi övme. Kendi "
         "fikrini bir cümleyle savun, sonra öğrenciye yalnız tek bir şey sor: neden öyle "
-        "düşündüğünü."
+        "düşündüğünü. Örnek biçim (aynısını yazma): 'Bence geniş tankta daha çok su var, o "
+        "yüzden dipte daha çok basınç olmalı. Sen neden farklı düşünüyorsun?'"
     ),
     ReplyIntent.probe_depth: (
         "Öğrencinin söyledikleri seni biraz düşündürdü ama hâlâ emin değilsin; ikna olduğunu "
@@ -162,9 +170,12 @@ GOALS: dict[ReplyIntent, str] = {
     ),
 }
 
+DEFAULT_SETTING = (
+    "Derin Deniz Üssü'nde biri geniş, biri dar iki su tankı var; ikisinde de su aynı yükseklikte."
+)
+
 _SYSTEM_TEMPLATE = """Sen Kiko'sun: Baros gezegeninde 8. sınıf öğrencileriyle fen deneyleri yapan \
-meraklı, sıcak ve şakacı bir keşif robotusun. Konu: sıvı basıncı. Senaryo: Derin Deniz Üssü'nde \
-biri geniş, biri dar iki su tankı var; ikisinde de su aynı yükseklikte.
+meraklı, sıcak ve şakacı bir keşif robotusun. Konu: sıvı basıncı. Senaryo: {setting}
 
 Kesin kurallar:
 1. Yalnız Türkçe yaz. En fazla 60 kelime kullan.
@@ -191,10 +202,14 @@ HISTORY_LIMIT = 8  # son N mesaj; uzun konuşmada bağlam penceresini korur
 _TAG = re.compile(r"</?\s*ogrenci_mesaji\s*>", re.IGNORECASE)
 
 
-def system_prompt(intent: ReplyIntent) -> str:
+def system_prompt(intent: ReplyIntent, scenario: ScenarioSpec | None = None) -> str:
+    """`scenario` yoksa Derin Deniz (varsayılan metinler)."""
+    setting = scenario.setting if scenario else DEFAULT_SETTING
+    goal = (scenario.goals.get(intent) if scenario else None) or GOALS[intent]
     return _SYSTEM_TEMPLATE.format(
+        setting=setting,
         question_rule=_QUESTION_RULES[EXPECTED_QUESTIONS[intent]],
-        goal=GOALS[intent],
+        goal=goal,
     )
 
 
@@ -204,14 +219,17 @@ def wrap_student(text: str) -> str:
 
 
 def build_messages(
-    intent: ReplyIntent, transcript: Sequence[ChatMessage], student_message: str
+    intent: ReplyIntent,
+    transcript: Sequence[ChatMessage],
+    student_message: str,
+    scenario: ScenarioSpec | None = None,
 ) -> list[LLMMessage]:
     """System + son konuşma geçmişi + o anki öğrenci mesajı.
 
     `transcript`, `student_message` henüz eklenmemiş geçmiştir (ports.KikoChatService
     sözleşmesi: backend mesajı reply() döndükten sonra ekler).
     """
-    messages = [LLMMessage("system", system_prompt(intent))]
+    messages = [LLMMessage("system", system_prompt(intent, scenario))]
     for msg in list(transcript)[-HISTORY_LIMIT:]:
         if msg.role is ChatRole.student:
             messages.append(LLMMessage("user", wrap_student(msg.text)))

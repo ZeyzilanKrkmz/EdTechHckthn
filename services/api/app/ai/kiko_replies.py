@@ -8,7 +8,7 @@ zorundadır (testle zorlanır). Seçim deterministiktir: aynı anahtar → aynı
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from app.ai.kiko_prompt import ReplyIntent
 from app.models import KikoMood
@@ -149,16 +149,34 @@ ORDERED_INTENTS: frozenset[ReplyIntent] = frozenset(
 )
 
 
-def ordered_reply(intent: ReplyIntent, previous_kiko: Sequence[str]) -> str:
+def reply_options(
+    intent: ReplyIntent, overrides: Mapping[ReplyIntent, tuple[str, ...]] | None = None
+) -> tuple[str, ...]:
+    """Senaryonun kendi cümleleri varsa onlar, yoksa ortak (Derin Deniz) cümleler."""
+    if overrides and intent in overrides:
+        return overrides[intent]
+    return DETERMINISTIC_REPLIES[intent]
+
+
+def ordered_reply(
+    intent: ReplyIntent,
+    previous_kiko: Sequence[str],
+    overrides: Mapping[ReplyIntent, tuple[str, ...]] | None = None,
+) -> str:
     """Bu konuşmada henüz kullanılmamış ilk replik; hepsi kullanıldıysa sonuncusu dışındaki ilk."""
-    options = DETERMINISTIC_REPLIES[intent]
+    options = reply_options(intent, overrides)
     unused = [o for o in options if o not in previous_kiko]
     if unused:
         return unused[0]
     return next((o for o in options if o not in previous_kiko[-1:]), options[0])
 
 
-def deterministic_reply(intent: ReplyIntent, key: str, avoid: Sequence[str] = ()) -> str:
+def deterministic_reply(
+    intent: ReplyIntent,
+    key: str,
+    avoid: Sequence[str] = (),
+    overrides: Mapping[ReplyIntent, tuple[str, ...]] | None = None,
+) -> str:
     """Aynı (intent, key) için hep aynı cevabı döndürür; anahtar değişince çeşitlilik sağlar.
 
     `key` örn. f"{session_id}:{turn}". Python'un `hash()`ı süreçler arası sabit olmadığı için
@@ -167,7 +185,7 @@ def deterministic_reply(intent: ReplyIntent, key: str, avoid: Sequence[str] = ()
     `avoid`: Kiko'nun bir önceki mesajı; seçenek varsa aynısı art arda gönderilmez (AI-07
     denetimi: arka arkaya cevap isteyen öğrenci aynı cümleyi görüyordu).
     """
-    options = DETERMINISTIC_REPLIES[intent]
+    options = reply_options(intent, overrides)
     digest = hashlib.sha256(f"{intent.value}:{key}".encode()).digest()
     start = digest[0] % len(options)
     for offset in range(len(options)):
