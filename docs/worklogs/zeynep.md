@@ -446,3 +446,31 @@ ve `vbaProject.bin`'e bakıyor (regresyon testi: `test_meb_default_bin_content_t
 - Tipler `packages/contracts/generated/contracts.ts`, örnekler `packages/contracts/fixtures/oyss_*.json` ve `student_create.response.json`.
 - Önizleme `multipart/form-data`: `class_id` + `files[]`. Onay: aynı `files[]` + her biri için `sha256` (önizlemedeki sırayla).
   Satırı çıkarmak = o dosyayı onaya göndermemek. Sınıf kimliği şimdilik `cls_8a`.
+
+## Y6.3 (K-027 b) — Aynı senaryonun tekrarı +0 (2026-11-29)
+
+**Durum:** başladı. PR #11 (`da38282`) ve PR #13 (`e400624`) dev'e alındı (O2); dev'de backend 148 passed, kontratlar güncel,
+20 sentetik rapor önizlenip kaydediliyor ve sınıf özeti doğru (sıvı basıncı 12/20 → sınıfla tekrar).
+
+### Varsayımlar
+- "Tekrar" = aynı `student_id` + `scenario_id` için daha önce kaydedilmiş herhangi bir kanıt (destekli ya da bağımsız).
+- Tekrarın kanıtı kaydedilir (öğretmen görür) ama `confidence_delta=0`, `teacher_flag=needs_teacher_review`; skorlar, durum ve
+  yanılgı etiketleri değişmez. Kiko enerjisi yalnız çaba ödülü (+5) alır. Kontrat değişmez; AI değerlendirici geçmişi görmez.
+- Kontrol optimistic-concurrency döngüsünün içinde: eşzamanlı ikinci değerlendirme birincinin kanıtını görür.
+
+### Sonuç
+**Durum:** done. `services/api/app/orchestration/services.py`: `_is_repeat`, `as_repeat`, `apply_evidence(..., repeat=)`.
+- Test: `tests/integration/test_repeat_scenario.py` (5): Yol A iki kez → 70'te kalır, ikinci kanıt `+0` ve `needs_teacher_review`;
+  Yol B sonra Yol A → bağımsız 35, yanılgı etiketi durur; reset sonrası ilk oturum yine +35; aynı oturumun tekrarı hâlâ `duplicate`;
+  eşzamanlı ilk kanıt yeniden denemede görülür (70, 105 değil). Eski kodla 3/5 kırmızı.
+- Backend 153 passed; `tests/ai` 726 passed (tek kırmızı bilinen Windows 503/504 testi); ruff, format, mypy temiz.
+- **Zilan (Y6.2):** ikinci kanıt `teacher_flag=needs_teacher_review` ve `confidence_delta=0` ile gelir; skor değişmez.
+
+## E4.2 + E4.4 — Çalıştırma kılavuzu (2026-11-29)
+
+**Durum:** done. `docs/calistirma-kilavuzu.md`: 6 adımlık kurulum (Mac; Windows farkları yazılı), sağlık kontrolü, port/CORS
+(E4.4: `lsof` adımı, web portu ile `CORS_ORIGINS` eşleşmesi), model ısınması, demo reset, Plan B (`MOCK_MODE=true`),
+OYSS verisinin bellekte olduğu, K-027 tekrar kuralı, temiz imaj (E4.3).
+- Komutlar bu makinede Docker'da denendi (compose `--wait`, health, reset, `MOCK_MODE`/`CORS_ORIGINS` compose'a geçiyor).
+- **E4.5 (Zeynep ya da Gizem):** temiz klondan kılavuz denemesi — Gizem G-9 kurulumunda bu kılavuzu kullanabilir.
+- **E4.3:** Semra AI-08'i commit edince temiz dev ağacından imaj; SHA buraya.
