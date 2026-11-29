@@ -7,18 +7,22 @@ import { TOPIC_LABEL } from "../../features/teacher/evidence";
 import { hasNewAnalysis, setNewAnalysis } from "../../features/teacher/newAnalysis";
 import {
   Button,
+  Disclosure,
   EmptyState,
   LoadingSkeleton,
+  MetricStrip,
   PageHeader,
+  RowItem,
+  RowList,
   SectionCard,
   SelectField,
   StatusMessage,
   Tag,
+  TagList,
 } from "../../ui";
 import { CLASS_ID } from "./ExamUploadPage";
 import { KikoIdeas } from "./KikoIdeas";
 import "./TeacherPages.css";
-import "./ExamUploadPage.css";
 
 const THRESHOLDS = [40, 50, 60, 70, 80];
 /** The server's default; sent explicitly so the picker and the summary always agree. */
@@ -60,6 +64,7 @@ export function ClassOutcomesPage() {
         {header}
         <EmptyState
           icon="doc"
+          headingLevel={2}
           title="Henüz sınav sonucu yok"
           description="Sınav sonuçları onaylandıktan sonra sınıfın konu bazında durumu ve öneriler burada görünür."
           action={<Button href="#/ogretmen/sinavlar">Sınav raporu yükle</Button>}
@@ -93,20 +98,20 @@ export function ClassOutcomesPage() {
     <div className="stack">
       {header}
       {isNew && <Tag tone="brand" icon="info">Yeni analiz</Tag>}
-      <p>
-        <strong>
-          {data.exam.course} · {data.exam.exam_name}
-        </strong>
-        <br />
-        {data.coverage_text}
-      </p>
+      <MetricStrip
+        label="Sınav özeti"
+        items={[
+          { label: "Sınav", value: `${data.exam.course} · ${data.exam.exam_name}` },
+          { label: "Kapsam", value: data.coverage_text },
+        ]}
+      />
       <SelectField
         label="Başarı eşiği"
         value={String(threshold)}
         onChange={(value) => setThreshold(Number(value))}
         options={THRESHOLDS.map((t) => ({ value: String(t), label: `%${t}` }))}
       />
-      <div aria-live="polite">{isFetching && <p>Güncelleniyor…</p>}</div>
+      {isFetching && <StatusMessage kind="loading">Güncelleniyor…</StatusMessage>}
 
       <SectionCard
         id="attention"
@@ -115,34 +120,31 @@ export function ClassOutcomesPage() {
         tone="accent"
       >
         {attention.length === 0 ? (
-          <p>Bu eşikte eşik altında kalan öğrenci yok.</p>
+          <StatusMessage kind="empty">Bu eşikte eşik altında kalan öğrenci yok.</StatusMessage>
         ) : (
-          <ol className="exam-rows">
+          <RowList label="Üzerinde durulması gereken konular">
             {attention.map((stat) => (
-              <li key={stat.outcome} className="exam-row">
-                <Outcome stat={stat} isTop={stat.outcome === top} />
-              </li>
+              <Outcome key={stat.outcome} stat={stat} isTop={stat.outcome === top} />
             ))}
-          </ol>
+          </RowList>
         )}
       </SectionCard>
 
       {fine.length > 0 && (
         <SectionCard id="fine" title="Eşik altında öğrenci olmayan kazanımlar">
-          <ul className="exam-rows">
+          <RowList label="Eşik altında öğrenci olmayan kazanımlar">
             {fine.map((stat) => (
-              <li key={stat.outcome} className="exam-row">
-                <p>{stat.outcome}</p>
-                <p>
-                  {stat.students_with_data} öğrenci · ortalama {percent(stat.average_ratio)}
-                </p>
-              </li>
+              <RowItem
+                key={stat.outcome}
+                title={stat.outcome}
+                meta={`${stat.students_with_data} öğrenci · ortalama ${percent(stat.average_ratio)}`}
+              />
             ))}
-          </ul>
+          </RowList>
         </SectionCard>
       )}
 
-      <p>{data.disclaimer}</p>
+      <StatusMessage kind="info">{data.disclaimer}</StatusMessage>
     </div>
   );
 }
@@ -152,13 +154,20 @@ const percent = (ratio: number) => `%${Math.round(ratio * 100)}`;
 function Outcome({ stat, isTop }: { stat: ClassOutcomeStat; isTop: boolean }) {
   const topic = stat.topic ? (TOPIC_LABEL[stat.topic] ?? stat.topic) : null;
   return (
-    <div className="outcome">
-      <div className="outcome__tags">
-        {isTop && <Tag tone="warning" icon="warning">En çok zorlanılan</Tag>}
-        {stat.low_data && <Tag tone="warning">Veri az</Tag>}
-        <Tag tone="info">{ACTION[stat.action]}</Tag>
-      </div>
-      <h3>{topic ?? "Diğer kazanım"}</h3>
+    <RowItem
+      title={topic ?? "Diğer kazanım"}
+      tag={
+        <TagList>
+          {isTop && (
+            <Tag tone="warning" icon="warning">
+              En çok zorlanılan
+            </Tag>
+          )}
+          {stat.low_data && <Tag tone="warning">Veri az</Tag>}
+          <Tag tone="info">{ACTION[stat.action]}</Tag>
+        </TagList>
+      }
+    >
       <p>
         <strong>
           {stat.students_with_data} öğrencinin {stat.below_threshold} tanesi eşiğin altında
@@ -166,14 +175,11 @@ function Outcome({ stat, isTop }: { stat: ClassOutcomeStat; isTop: boolean }) {
         · ortalama {percent(stat.average_ratio)} · {stat.question_count} soruya dayanıyor
       </p>
       {stat.outcome.length > SHORT_TEXT ? (
-        <details>
-          <summary>{stat.outcome.slice(0, SHORT_TEXT).trimEnd()}…</summary>
-          <p>{stat.outcome}</p>
-        </details>
+        <Disclosure summary={`${stat.outcome.slice(0, SHORT_TEXT).trimEnd()}…`}>{stat.outcome}</Disclosure>
       ) : (
         <p>{stat.outcome}</p>
       )}
       <KikoIdeas stat={stat} />
-    </div>
+    </RowItem>
   );
 }

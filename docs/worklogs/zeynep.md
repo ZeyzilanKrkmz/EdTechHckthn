@@ -671,6 +671,26 @@ Etki: gerekçeyi "çünkü …" ile uzatan doğru cevap ipucu basamağına düş
 - Tipler `packages/contracts/generated/contracts.ts` (`ScenarioSummary`), örnek `fixtures/scenario_summary.example.json`. Görev kartı başlığı `title`,
   bölge `zone`, aşama adları `stages[].title`; yardım/destekli başlatma için `assisted_ids[0]`.
 
+## E4.3 — Temiz dev ağacından imaj (AI-08 sonrası) + yardım bayrağı derleme ayarı (2026-11-29)
+
+### E4.3
+- Ağaç: `origin/dev` @ **`cab571c`** (PR #16 AI-08, #17, #18, #19, #21, #22, #23, #24, #26, #29 dahil; worktree, `git status` temiz).
+- `docker compose -p kiko build --no-cache api web` → `kiko-api` `sha256:582c90b75720…`, `kiko-web` `sha256:5d973f15b52e…`; 3 container healthy.
+- Duman: Ece 35 → 70, tekrar +0 `needs_teacher_review`; OYSS 20/20, sınıf özeti doğru (sıvı 12/20); `/api/scenarios` 4 görev;
+  `test:e2e:live` Docker web'ine (8080) karşı **5/5**; container loglarında öğrenci metni yok.
+- Semra (sunum Mac'i): örnek sınıf hiç yüklenmemiş (`stu_ornek_01` → not_found), `down -v` gerekmiyor; Mac'te tek `.env`, şifre değişmedi.
+  Prova `cab571c` ile: temiz kopyadan `docker compose up --build -d --wait` + `--sample-class`.
+
+### Zilan için (K-026 b SHA)
+- K-026 b backend `dev`'de: PR #23 → **`9072788`** (oturum kalıcılığı PR #19 → `efe15e6`). Yardımlı mesaj bağımsız oturumu destekliye düşürür,
+  geri yükseltme 409; Semra birleşme sonrası doğruladı (PR #21 yorumu).
+
+### Yardım bayrağı (`VITE_STARTER_HELP`) Docker'da
+- `infra/web/Dockerfile` `ARG VITE_STARTER_HELP`, compose `web.build.args`, `.env.example`. İlk sürümde varsayılan kapalıydı; **`70d103e` ile demo için `true`** (aşağıdaki "Uçtan uca test bulguları", madde 2).
+  Kapatmak: `.env`'de `VITE_STARTER_HELP=false` + `docker compose up --build -d web`.
+- **(Eski not, artık geçerli değil; Semra E2E 29.11 açılmasını istedi.)** Önceki gerekçe (PR #21): birinci başlatıcıyla tamamlanan doğru cümleler derinlik açıklaması sayılmıyor (AI düzeltmesi bekleniyor);
+  ayrıca "yardımı açıp okuyup kendi cümlesini yazan öğrenci bağımsız sayılıyor" konusu ürün kararı bekliyor.
+
 ## K-030 — öğretmen AI API bağlantısı (2026-11-29)
 
 Görev: issue #32'deki Semra yamasını incele, kendi backend dalında uygula ve dev'e al.
@@ -693,3 +713,18 @@ Doğrulama (Windows, MOCK_MODE=true, bellek deposu)
 - mypy — 47 kaynak dosyasında hata yok.
 - export_contracts.py — contracts up to date.
 - Canlı Ollama/PostgreSQL ve PR #31 arayüzü bu koşuda çalıştırılmadı.
+
+## Uçtan uca test bulguları (Semra, 2026-11-29)
+
+1. **Test adı çakışması:** `tests/integration/test_teacher_ai.py` → `test_teacher_ai_api.py` (`tests/ai/test_teacher_ai.py` ile aynı addaydı;
+   iki klasör birlikte çalışınca pytest toplama hatası veriyordu). Başka aynı adlı test dosyası yok.
+   `pytest tests/ai tests/integration` → 1900 passed, 1 skipped, 1 failed (madde 4).
+2. **Web derleme bayrakları:** `VITE_TEACHER_AI` artık kodda yok (Zilan `fecb646` ile Sınıf Analizi menüsünü her zaman gösteriyor), bu yüzden
+   derleme argümanı eklenmedi. `VITE_STARTER_HELP` varsayılanı demo için **true** (Dockerfile, compose, `.env.example`); kapatmak için `.env`'de false.
+3. **Demo sıfırlama OYSS sonuçlarını da siler** (tasarım gereği). Prova sırası: önce sıfırla, sonra sınavları yükle.
+   CROSS_TEAM_REQUEST → Zilan: Demo Ayarları ekranındaki sıfırlama açıklamasına "yüklenen sınav sonuçları da silinir" eklensin.
+4. **Kararsız test:** `tests/integration` + `tests/contract` 6 tekrar 174/174; `test_ai_wiring.py` + `test_session_races.py` 25 tekrar 25/25.
+   Kalan kararsız test `tests/ai/test_api_wiring.py::test_strict_ai_surfaces_model_outage_as_domain_error`: kapalı porta bağlanmak
+   Windows'ta ~2 sn sürüyor (bağlantı yeniden denemeleri), test `LLM_TIMEOUT_S=2` → sonuç 503/504 arasında yarışıyor.
+   CROSS_TEAM_REQUEST → Semra: kapalı port yerine bağlantıyı cevapsız kapatan sahte sunucu (`tests/integration/test_ai_wiring.py::_Hangup`)
+   ya da daha uzun zaman aşımı; aynı `_closed_port` kalıbı dosyada 3 yerde var.

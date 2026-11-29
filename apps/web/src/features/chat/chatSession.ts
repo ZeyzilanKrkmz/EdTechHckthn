@@ -18,6 +18,8 @@ export interface StoredChatSession {
   scoreChange: { before: number | null; after: number } | null;
   /** From the created evidence (`misconception_resolved`); absent in sessions saved before this field existed. */
   resolved?: boolean | null;
+  /** `evidence.student_quote` of the created evidence; absent in older sessions. */
+  evidenceQuote?: string | null;
 }
 
 const key = (studentId: string): string => `kiko:chat:v1:${studentId}`;

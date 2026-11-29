@@ -27,7 +27,7 @@ from app.ai.factory import build_providers
 from app.ai.fallback import run_with_fallback
 from app.ai.provider import LLMMessage, LLMProvider
 from app.ai.teacher.analytics import (
-    GROUP_LABELS,
+    STAGE_LABELS,
     class_overview,
     student_timeline,
 )
@@ -359,27 +359,52 @@ def _next_step_of(ev: LearningEvidence) -> str | None:
     return ev.ai_reasoning.split(_NEXT_STEP, 1)[1].strip()
 
 
+def _names_list(ids: Sequence[str], names: dict[str, str]) -> str:
+    return ", ".join(names.get(s, s) for s in ids)
+
+
 def deterministic_answer(
     ctx: ClassContext, qtype: QuestionType, student_id: str | None
 ) -> list[CitedSentence]:
+    """Şablon cevap: sayılar ve adlar hesaptan, dil öğretmenle konuşur gibi (29.11).
+
+    Adlı ve sayılı her cümle burada kurulur; model yalnız adsız genel anlatım yapar.
+    """
     ov = class_overview(ctx)
     names = _names(ctx)
     groups = {g.key: g for g in ov.groups}
     out: list[CitedSentence] = []
     if student_id is not None:
         tl = student_timeline(ctx, student_id)
-        out.append(_s(f"{tl.name}: {tl.confidence}", "f_student_confidence"))
+        name = tl.name
         mine = [e for e in ctx.evidences if e.student_id == student_id and e.topic is ctx.topic]
-        if mine:
+        if not mine:
+            out.append(_s(f"{name} bu konudaki görevi henüz denemedi.", "f_student_confidence"))
+        else:
             last = mine[-1]
-            state = "yanılgıyı düzeltti" if last.misconception_resolved else "yanılgı sürüyor"
-            kind = "destekle" if last.performance_type is PerformanceType.assisted else "ipucusuz"
-            out.append(_s(f"Son kanıtta {state} ({kind}).", last.evidence_id))
+            how = (
+                "Kiko'nun desteğiyle"
+                if last.performance_type is PerformanceType.assisted
+                else "ipucu almadan"
+            )
+            if last.misconception_resolved:
+                out.append(
+                    _s(f"{name} son görevinde yanılgısını {how} düzeltti.", last.evidence_id)
+                )
+            else:
+                out.append(_s(f"{name} son görevinde yanılgısı henüz sürüyor.", last.evidence_id))
+            out.append(_s(f"Kendi cümlesi: “{last.student_quote}”", last.evidence_id))
+            out.append(
+                _s(
+                    f"Elimizdeki kanıt: {tl.confidence} Tek oturum ustalık değildir.",
+                    "f_student_confidence",
+                )
+            )
             step = _next_step_of(last)
             if step:
-                out.append(_s(f"Sonraki adım önerisi: {step}", last.evidence_id))
+                out.append(_s(f"Önerim: {step}", last.evidence_id))
         if qtype is QuestionType.compare:
-            out.append(_s(ov_class_sentence(ov), "f_class"))
+            out.append(_s(f"Sınıfa bakarsak: {ov_class_sentence(ov)}", "f_class"))
         so = ctx.student_outcomes.get(student_id)
         if so is not None and so.exams:
             own = [o for o in so.exams[-1].outcomes if o.topic is ctx.topic]
@@ -387,64 +412,94 @@ def deterministic_answer(
                 o = own[0]
                 out.append(
                     _s(
-                        f"Sınavda (ayrı kaynak) bu konunun kazanımında {o.points:g}/"
-                        f"{o.max_points:g} (%{_pct(o.ratio)}); tek sınav teşhis değildir.",
+                        f"Sınavda bu konunun kazanımından {o.points:g}/{o.max_points:g} "
+                        f"(%{_pct(o.ratio)}) aldı; bu ayrı bir kaynak ve tek sınav teşhis "
+                        "değildir.",
                         "f_student_exam",
                     )
                 )
         return out
     exam = _exam_facts(ctx, names)
     if qtype is QuestionType.next_lesson:
+        lead = ("Önce şununla başlayabilirsiniz:", "Ardından:", "Son olarak:")
         out.extend(
-            _s(f"Öneri {i}: {st.text}", f"f_next_{i}")
-            for i, st in enumerate(ov.next_steps, start=1)
+            _s(f"{lead[min(i, len(lead) - 1)]} {st.text}", f"f_next_{i + 1}")
+            for i, st in enumerate(ov.next_steps)
         )
         top = _top_exam_stat(ctx)
         if top is not None:
             out.append(
                 _s(
-                    f"Sınavda (ayrı kaynak) en çok zorlanılan kazanımda {top.students_with_data} "
-                    f"öğrenciden {top.below_threshold} öğrenci eşik altında, ortalama "
-                    f"%{_pct(top.average_ratio)}.",
+                    f"Sınavda da (ayrı kaynak) en çok zorlanılan kazanımda "
+                    f"{top.students_with_data} öğrenciden {top.below_threshold} öğrenci eşiğin "
+                    f"altında kaldı, ortalama %{_pct(top.average_ratio)}.",
                     "f_exam_1",
                 )
             )
         return out or [_s(ov_class_sentence(ov), "f_class")]
     if qtype is QuestionType.stuck:
-        for key in (GroupKey.not_resolved, GroupKey.supported):
-            g = groups[key]
-            who = ", ".join(names.get(s, s) for s in g.student_ids) or "yok"
-            out.append(_s(f"{GROUP_LABELS[key]}: {who}.", f"f_group_{key.value}"))
-        density = next(s for s in ov.stages if s.stage == "density")
-        who = ", ".join(names.get(s, s) for s in density.student_ids) or "yok"
-        out.append(
-            _s(
-                f"Yoğunluk aşamasında {density.supported.count} öğrenci destek aldı: {who}.",
-                "f_stage_density",
+        nr, sp = groups[GroupKey.not_resolved], groups[GroupKey.supported]
+        if nr.student_ids:
+            out.append(
+                _s(
+                    f"Yanılgısı hâlâ süren {len(nr.student_ids)} öğrenci var: "
+                    f"{_names_list(nr.student_ids, names)}.",
+                    "f_group_not_resolved",
+                )
             )
-        )
+        else:
+            out.append(_s("Yanılgısı süren öğrenci yok.", "f_group_not_resolved"))
+        if sp.student_ids:
+            out.append(
+                _s(
+                    f"{len(sp.student_ids)} öğrenci görevi Kiko'nun desteğiyle çözdü: "
+                    f"{_names_list(sp.student_ids, names)}.",
+                    "f_group_supported",
+                )
+            )
+        for stage in ov.stages:
+            label = STAGE_LABELS[stage.stage]
+            if stage.student_ids:
+                text = (
+                    f"{label}nda {stage.supported.count} öğrenci destek aldı: "
+                    f"{_names_list(stage.student_ids, names)}."
+                )
+            else:
+                text = f"{label}nda destek alan olmadı."
+            out.append(_s(text, f"f_stage_{stage.stage}"))
         top = _top_exam_stat(ctx)
         if top is not None:  # denetci-23 DÜŞÜK: sınav verisi varken zorlanma cevabında yoktu
             out.append(
                 _s(
-                    f"Sınavda (ayrı kaynak) en çok zorlanılan kazanımda {top.students_with_data} "
-                    f"öğrenciden {top.below_threshold} öğrenci eşik altında.",
+                    f"Sınavda da (ayrı kaynak) en çok zorlanılan kazanımda "
+                    f"{top.students_with_data} öğrenciden {top.below_threshold} öğrenci eşiğin "
+                    "altında kaldı.",
                     "f_exam_1",
                 )
             )
         return out
     out.append(_s(ov_class_sentence(ov), "f_class"))
-    # Canlı ölçüm: "kaç kanıt incelemede?" sorusunun şablon cevabı bu sayıyı söylemiyordu.
-    out.append(
-        _s(f"Öğretmen incelemesi önerilen kanıt sayısı: {len(ov.review_queue)}.", "f_review")
+    ind, sp, nr = (
+        groups[GroupKey.independent],
+        groups[GroupKey.supported],
+        groups[GroupKey.not_resolved],
     )
-    for key in (GroupKey.independent, GroupKey.supported, GroupKey.not_resolved):
-        g = groups[key]
-        out.append(_s(f"{GROUP_LABELS[key]}: {len(g.student_ids)}.", f"f_group_{key.value}"))
+    out.append(
+        _s(
+            f"{len(ind.student_ids)} öğrenci görevi ipucu almadan, {len(sp.student_ids)} öğrenci "
+            f"Kiko'nun desteğiyle çözdü; {len(nr.student_ids)} öğrencide yanılgı sürüyor.",
+            "f_group_independent",
+            "f_group_supported",
+            "f_group_not_resolved",
+        )
+    )
+    # Canlı ölçüm: "kaç kanıt incelemede?" sorusunun şablon cevabı bu sayıyı söylemiyordu.
+    out.append(_s(f"{len(ov.review_queue)} kanıt sizin incelemenizi bekliyor.", "f_review"))
     if ov.next_steps:
-        out.append(_s(f"Öneri: {ov.next_steps[0].text}", "f_next_1"))
+        out.append(_s(f"Yarın için önerim: {ov.next_steps[0].text}", "f_next_1"))
     if exam and ctx.class_outcomes is not None:
-        out.append(_s(f"Sınav (ayrı kaynak): {ctx.class_outcomes.coverage_text}", "f_exam"))
+        coverage = ctx.class_outcomes.coverage_text
+        out.append(_s(f"Sınav sonuçları (ayrı kaynak): {coverage}", "f_exam"))
     return out
 
 
@@ -470,6 +525,24 @@ def ov_class_sentence(ov: ClassOverview) -> str:
         f"{ov.class_name} sınıfında {ov.with_evidence.count}/{ov.with_evidence.total} "
         "öğrencinin bu konuda kanıtı var."
     )
+
+
+# Adlı cevap gerektiren soru tipleri: model öğrenci adı yazamadığı için (allow_names=False)
+# doğrudan şablon cevap verilir.
+TEMPLATE_ONLY: frozenset[QuestionType] = frozenset(
+    {QuestionType.stuck, QuestionType.learned, QuestionType.compare}
+)
+
+
+def student_in_question(ctx: ClassContext, question: str) -> str | None:
+    """Soruda tek bir öğrencinin adı geçiyorsa kimliği ("Ece ne öğrendi?", "Ali'nin durumu")."""
+    q = fold(question)
+    found = {
+        t.student_id
+        for t in ctx.twins
+        if re.search(rf"\b{re.escape(fold(t.name))}(?![a-z])|\b{re.escape(fold(t.name))}\s*'", q)
+    }
+    return next(iter(found)) if len(found) == 1 else None
 
 
 # ---- servis -----------------------------------------------------------------------------------
@@ -509,6 +582,25 @@ class TeacherAssistant:
                     is_sample=ctx.is_sample,
                 ),
                 fallback_used=False,
+            )
+
+        if student_id is None:
+            student_id = student_in_question(ctx, question)
+        if qtype in TEMPLATE_ONLY or student_id is not None:
+            # Adlı cevap gereken sorular modele gitmez (29.11 ölçüm: 16/20 model cevabının 14'ü
+            # öğrenci adı yüzünden denetimde reddediliyordu; boşa 8–15 sn). Şablon her zaman
+            # aynı ve kaynaklı; `fallback_used=True` arayüzde "Şablon cevap" rozetini gösterir.
+            log.info("assistant_answer type=%s source=template len=%d", qtype, len(question))
+            return AssistantResult(
+                AssistantAnswer(
+                    question_type=qtype,
+                    scope_student_id=student_id,
+                    sentences=deterministic_answer(ctx, qtype, student_id),
+                    refusal=None,
+                    ranking=LEXICAL,
+                    is_sample=ctx.is_sample,
+                ),
+                fallback_used=True,
             )
 
         bundle, ranking = _build_bundle(ctx, question, student_id, self._index)

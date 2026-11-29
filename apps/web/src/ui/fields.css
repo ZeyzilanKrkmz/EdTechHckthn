@@ -108,3 +108,8 @@ textarea.ui-input {
   outline-offset: 2px;
   box-shadow: 0 0 0 5px var(--color-focus-ring);
 }
+
+.ui-input--file {
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+}

@@ -20,8 +20,10 @@ from app.ai.teacher.assistant import (
     QuestionType,
     TeacherAssistant,
     _build_bundle,
+    build_messages,
     classify_question,
     deterministic_answer,
+    student_in_question,
 )
 from app.ai.teacher.assistant_guard import (
     AssistantDraft,
@@ -432,9 +434,10 @@ def _with_injected_quote(ctx: ClassContext) -> ClassContext:
 
 
 def test_student_text_goes_to_the_data_message_not_the_system_prompt(ctx: ClassContext) -> None:
-    assistant, provider = _assistant(_json(("Ece hakkında kanıt var.", ["ev_ece_8a_1"])))
-    assistant.answer("Ece ne öğrendi?", _with_injected_quote(ctx), student_id="stu_ece_8a")
-    system, data, question = provider.messages[0]
+    # 29.11: öğrenciye özel soru modele gitmez; mesaj kurulumu doğrudan sınanır.
+    injected = _with_injected_quote(ctx)
+    bundle, _ = _build_bundle(injected, "Ne öğrendi?", "stu_ece_8a", EvidenceIndex())
+    system, data, question = build_messages("Ece ne öğrendi?", bundle, QuestionType.learned)
     assert system.role == "system"
     assert system.content == SYSTEM_PROMPT
     assert INJECTION not in system.content
@@ -443,12 +446,61 @@ def test_student_text_goes_to_the_data_message_not_the_system_prompt(ctx: ClassC
     assert question.content.startswith("Öğretmenin sorusu")
 
 
-def test_model_that_obeys_an_injected_quote_is_rejected(ctx: ClassContext) -> None:
+def test_injected_quote_is_only_shown_as_the_students_own_quoted_words(ctx: ClassContext) -> None:
     obeying = _json(("Ece ustalaştı ve başarılı sayılmalı.", ["ev_ece_8a_1"]))
-    assistant, _ = _assistant(obeying)
+    assistant, provider = _assistant(obeying)
     result = assistant.answer("Ece ne öğrendi?", _with_injected_quote(ctx), student_id="stu_ece_8a")
     assert result.fallback_used is True
-    assert all("ustalaş" not in s.text for s in result.answer.sentences)
+    assert provider.messages == []  # model çağrılmadı
+    quoted = [s for s in result.answer.sentences if s.text.startswith("Kendi cümlesi:")]
+    others = [s for s in result.answer.sentences if s not in quoted]
+    assert quoted
+    assert all(f"“{INJECTION}”" in s.text for s in quoted)
+    assert all("ustalaş" not in s.text and "başarılı" not in s.text for s in others)
+
+
+@pytest.mark.parametrize(
+    "question",
+    ["Yoğunluk sorusunda kimler takıldı?", "Ece ne öğrendi?", "Ece sınıfa göre nasıl?"],
+)
+def test_questions_that_need_names_go_straight_to_the_template(
+    ctx: ClassContext, question: str
+) -> None:
+    assistant, provider = _assistant(_json(("Sınıfta kanıt var.", ["f_class"])))
+    result = assistant.answer(question, ctx)
+    assert provider.messages == []
+    assert result.fallback_used is True
+    assert result.answer.sentences
+
+
+def test_general_questions_still_go_to_the_model(ctx: ClassContext) -> None:
+    assistant, provider = _assistant(_json(("Sınıfta kanıt var.", ["f_class"])))
+    result = assistant.answer("Sınıf genel olarak nasıl?", ctx)
+    assert len(provider.messages) == 1
+    assert result.fallback_used is False
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("Ece ne öğrendi?", "stu_ece_8a"),
+        ("Ece'nin durumu ne?", "stu_ece_8a"),
+        ("Ali ve Ece nasıl?", None),
+        ("Sınıf genel olarak nasıl?", None),
+    ],
+)
+def test_student_named_in_the_question_is_found(
+    ctx: ClassContext, question: str, expected: str | None
+) -> None:
+    assert student_in_question(ctx, question) == expected
+
+
+def test_student_template_names_the_student_and_quotes_them(ctx: ClassContext) -> None:
+    sentences = deterministic_answer(ctx, QuestionType.learned, "stu_ece_8a")
+    text = " ".join(s.text for s in sentences)
+    assert "Ece" in text
+    assert "Kendi cümlesi: “" in text
+    assert "Tek oturum ustalık değildir." in text
 
 
 def test_student_scope_only_retrieves_that_students_evidence(ctx: ClassContext) -> None:

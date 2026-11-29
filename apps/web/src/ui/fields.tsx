@@ -167,3 +167,41 @@ export function ChipGroup({ legend, options, selected, onChange, hint, error }: 
     </fieldset>
   );
 }
+
+interface FileFieldProps {
+  label: string;
+  /** Comma separated extensions or media types, as in the `accept` attribute. */
+  accept: string;
+  onChange: (files: File[]) => void;
+  multiple?: boolean;
+  disabled?: boolean;
+  hint?: string;
+  error?: string;
+}
+
+/**
+ * File picker with the same label, hint and error wiring as every other field.
+ * Cancelling the dialog keeps the current selection (it only reports a real pick).
+ */
+export function FileField({ label, accept, onChange, multiple = false, disabled, hint, error }: FileFieldProps) {
+  return (
+    <FieldShell label={label} hint={hint} error={error}>
+      {({ inputId, describedBy, invalid }) => (
+        <input
+          id={inputId}
+          className="ui-input ui-input--file"
+          type="file"
+          accept={accept}
+          multiple={multiple}
+          disabled={disabled}
+          aria-describedby={describedBy}
+          aria-invalid={invalid || undefined}
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            if (files.length > 0) onChange(files);
+          }}
+        />
+      )}
+    </FieldShell>
+  );
+}

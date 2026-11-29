@@ -58,7 +58,7 @@ test.describe("universe map", () => {
 });
 
 test.describe("guide key (assisted path)", () => {
-  test("three guided steps open the door with a SILVER seal and open the road", async ({ page }) => {
+  test("three guided steps open the door with a SILVER seal, the road waits for the teacher (K-016)", async ({ page }) => {
     await page.goto(STUDENT.planet);
     await page.getByRole("link", { name: "Rehberli yolu başlat" }).click();
     await completeGuidedPath(page);
@@ -70,12 +70,13 @@ test.describe("guide key (assisted path)", () => {
     await expect(page.getByTestId("key-guide")).toHaveAttribute("data-earned", "true");
     await expect(page.getByTestId("key-proof")).toHaveAttribute("data-earned", "false");
     await expect(page.getByTestId("next-planet")).toContainText("Kimara");
+    await expect(page.getByTestId("next-planet")).toContainText("öğretmenin bu konuyu onaylamasından sonra");
 
     await studentNav(page).getByRole("link", { name: "Evren" }).click();
     await expect(page.getByTestId("gnode-baros")).toHaveAttribute("data-status", "cleared");
-    await expect(page.getByTestId("gnode-kimara")).toHaveAttribute("data-status", "next");
+    await expect(page.getByTestId("gnode-kimara")).toHaveAttribute("data-status", "locked");
     await page.getByTestId("gnode-kimara").click();
-    await expect(page.getByTestId("galaxy-info")).toContainText("Yolu açıldı · yakında");
+    await expect(page.getByTestId("galaxy-info")).not.toContainText("Yolu açıldı");
   });
 
   test("guidance never raises the independent score", async ({ page }) => {

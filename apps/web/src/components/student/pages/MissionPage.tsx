@@ -120,8 +120,10 @@ function EvidenceClosing({ chat }: { chat: KikoChatApi }) {
   const assisted = chat.performance === "assisted";
   // the evidence says Kiko is not convinced yet: no success wording, no door, no badge, no discovery card
   const unresolved = chat.resolved === false;
-  // the sentence that changed Kiko's mind: the student's last message, quoted as written
-  const quote = [...chat.messages].reverse().find((m) => m.role === "student")?.text;
+  // the sentence recorded as evidence (what the teacher sees). Older stored sessions have none: then
+  // the student's last message stands in for it.
+  const quote =
+    chat.evidenceQuote ?? [...chat.messages].reverse().find((m) => m.role === "student")?.text;
   return (
     <EditorialFrame
       label={unresolved ? "Kanıt gönderildi" : "Kanıt tamamlandı"}
