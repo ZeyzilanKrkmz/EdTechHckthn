@@ -1,4 +1,4 @@
-import { useTeacherDashboard } from "../../features/teacher/evidence";
+import { useClassDashboard, useTeacherDashboard } from "../../features/teacher/evidence";
 import { useNewAnalysis } from "../../features/teacher/newAnalysis";
 import { useTwin } from "../../features/twin/useTwin";
 import { LoadingSkeleton, PageTransition, ProfileMenu, StatusMessage, useToast } from "../../ui";
@@ -29,10 +29,24 @@ const CLASS_AI = "/ogretmen/sinif-analizi";
 /** Demo persona: the build has no sign-in, so the teacher identity is a fixed sample. */
 const TEACHER = { name: "Demo Öğretmen", initials: "DÖ", role: "Fen Bilimleri Öğretmeni", school: "8-A · Demo Okulu" };
 
+/** Genel Bakis reads the whole class; the other pages keep the demo student's own dashboard. */
+function OverviewScreen({ query }: { query: ReturnType<typeof useClassDashboard> }) {
+  if (query.isPending) return <LoadingSkeleton label="Öğretmen paneli yükleniyor" />;
+  if (query.isError)
+    return (
+      <StatusMessage kind="error" onRetry={() => query.refetch()} retryDisabled={query.isFetching}>
+        Panel verisi alınamadı.
+      </StatusMessage>
+    );
+  if (query.data.students.length === 0) return <StatusMessage kind="empty">Henüz öğrenci verisi yok.</StatusMessage>;
+  return <OverviewPage data={query.data} />;
+}
+
 export function TeacherPortal({ path }: { path: string }) {
   const toast = useToast();
   const newAnalysis = useNewAnalysis();
   const { data, isPending, isError, refetch, isFetching } = useTeacherDashboard();
+  const classQuery = useClassDashboard();
   const { data: twin } = useTwin();
   const waiting =
     data?.students
@@ -68,6 +82,8 @@ export function TeacherPortal({ path }: { path: string }) {
     page = <StudentProfilesPage twin={twin} />;
   } else if (current.path === CONTENT) {
     page = <ContentReviewPage />;
+  } else if (current.path === HOME) {
+    page = <OverviewScreen query={classQuery} />;
   } else if (isPending) {
     page = <LoadingSkeleton label="Öğretmen paneli yükleniyor" />;
   } else if (isError) {
@@ -79,7 +95,7 @@ export function TeacherPortal({ path }: { path: string }) {
   } else if (data.students.length === 0) {
     page = <StatusMessage kind="empty">Henüz öğrenci verisi yok.</StatusMessage>;
   } else {
-    page = current.path === EVIDENCE ? <EvidencePage data={data} /> : <OverviewPage data={data} />;
+    page = <EvidencePage data={data} />;
   }
 
   return (
