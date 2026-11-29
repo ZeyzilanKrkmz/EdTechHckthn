@@ -43,7 +43,7 @@ export function StudentExperience({ path }: { path: string }) {
         : "idle";
   const mission = deriveMission(chat.state, evaluation);
   const kikoMood = computeKikoMood({
-    evidence: mission.completed,
+    evidence: mission.completed && chat.resolved !== false,
     busy: chat.isSending || chat.evaluation.isPending,
     simulationError: chat.failure !== null || chat.evaluation.isError,
     twinMood: twin?.kiko_state.mood,

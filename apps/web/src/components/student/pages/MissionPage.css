@@ -243,3 +243,7 @@
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+.closing.closing--single {
+  grid-template-columns: minmax(0, 1fr);
+}
