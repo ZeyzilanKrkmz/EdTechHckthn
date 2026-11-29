@@ -1,6 +1,11 @@
 fastapi>=0.115,<1.0
 pydantic>=2.7,<3.0
 uvicorn[standard]>=0.30
+python-multipart>=0.0.20  # OYSS Excel upload (multipart/form-data)
+
+# OYSS Excel reader (owner: Zeynep). defusedxml makes openpyxl reject XML entities (XXE).
+openpyxl==3.1.5
+defusedxml==0.7.1
 
 # Database layer (owner: Gizem; versions pinned by her in app/db/requirements.txt)
 alembic==1.20.1

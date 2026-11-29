@@ -1,0 +1,125 @@
+{
+  "class_id": "cls_8a",
+  "rows": [
+    {
+      "file_name": "OYS_Öğrenci Raporu_Fen Bilimleri_01.xlsx",
+      "sha256": "81aa332ef70119400718d7d07aa7447c33f17ccf6452a804964aeeda5a4bbfa4",
+      "status": "ready",
+      "message": null,
+      "full_name": "Ece Yıldırım",
+      "student_id": "stu_ece_8a",
+      "exam": {
+        "academic_year": "2026-2027",
+        "course": "Fen Bilimleri",
+        "exam_name": "1. Dönem 1. Ortak Yazılı Sınavı",
+        "grade": 8
+      },
+      "sitting": "asil",
+      "total_points": 64.0,
+      "skipped_questions": [],
+      "warnings": [],
+      "outcomes": [
+        {
+          "outcome": "Mevsimlerin oluşumunu Dünya'nın eksen eğikliği ve Güneş etrafındaki hareketiyle ilişkilendirir.",
+          "topic": null,
+          "points": 25.0,
+          "max_points": 35.0,
+          "ratio": 0.7142857142857143,
+          "question_count": 2
+        },
+        {
+          "outcome": "İklim ve hava olayları arasındaki farkı örneklerle açıklar.",
+          "topic": null,
+          "points": 12.0,
+          "max_points": 15.0,
+          "ratio": 0.8,
+          "question_count": 1
+        },
+        {
+          "outcome": "Katı basıncını etkileyen değişkenleri deneyerek keşfeder.",
+          "topic": "kati_basinci",
+          "points": 14.0,
+          "max_points": 20.0,
+          "ratio": 0.7,
+          "question_count": 1
+        },
+        {
+          "outcome": "Sıvı basıncını etkileyen değişkenleri deneyerek açıklar.",
+          "topic": "sivi_basinci",
+          "points": 4.0,
+          "max_points": 15.0,
+          "ratio": 0.26666666666666666,
+          "question_count": 1
+        },
+        {
+          "outcome": "Gaz basıncının günlük yaşamdaki uygulamalarına örnek verir.",
+          "topic": "gaz_basinci",
+          "points": 9.0,
+          "max_points": 15.0,
+          "ratio": 0.6,
+          "question_count": 1
+        }
+      ]
+    },
+    {
+      "file_name": "OYS_Öğrenci Raporu_Fen Bilimleri_16.xlsx",
+      "sha256": "022680fe6ea939b880a9b272b91b76dce953f1b751c50dd249e5fa1ba4d29d14",
+      "status": "ready",
+      "message": null,
+      "full_name": "Kaan Yalçın",
+      "student_id": "stu_43895d6d",
+      "exam": {
+        "academic_year": "2026-2027",
+        "course": "Fen Bilimleri",
+        "exam_name": "1. Dönem 1. Ortak Yazılı Sınavı",
+        "grade": 8
+      },
+      "sitting": "asil",
+      "total_points": 60.0,
+      "skipped_questions": [
+        6
+      ],
+      "warnings": [
+        {
+          "code": "blank_score_skipped",
+          "message": "Puanı boş ya da geçersiz soru atlandı: 6."
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "Mevsimlerin oluşumunu Dünya'nın eksen eğikliği ve Güneş etrafındaki hareketiyle ilişkilendirir.",
+          "topic": null,
+          "points": 29.0,
+          "max_points": 35.0,
+          "ratio": 0.8285714285714286,
+          "question_count": 2
+        },
+        {
+          "outcome": "İklim ve hava olayları arasındaki farkı örneklerle açıklar.",
+          "topic": null,
+          "points": 11.0,
+          "max_points": 15.0,
+          "ratio": 0.7333333333333333,
+          "question_count": 1
+        },
+        {
+          "outcome": "Katı basıncını etkileyen değişkenleri deneyerek keşfeder.",
+          "topic": "kati_basinci",
+          "points": 15.0,
+          "max_points": 20.0,
+          "ratio": 0.75,
+          "question_count": 1
+        },
+        {
+          "outcome": "Sıvı basıncını etkileyen değişkenleri deneyerek açıklar.",
+          "topic": "sivi_basinci",
+          "points": 5.0,
+          "max_points": 15.0,
+          "ratio": 0.3333333333333333,
+          "question_count": 1
+        }
+      ]
+    }
+  ],
+  "ready_count": 2
+}

@@ -14,6 +14,7 @@ import threading
 import zlib
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from pydantic import ValidationError
 
@@ -45,6 +46,10 @@ from app.models import (
     Topic,
 )
 from app.orchestration.ai_health import StaticHealth
+
+if TYPE_CHECKING:
+    from app.orchestration.oyss_service import OyssService
+
 from app.orchestration.ports import (
     ContentTwinRepository,
     DemoResetService,
@@ -98,6 +103,7 @@ class Ports:
     chat: KikoChatService
     evaluator: EvidenceEvaluator
     ai_health: HealthProbe = field(default_factory=lambda: StaticHealth(ComponentHealth.mock))
+    oyss: OyssService | None = None  # contract 2.1; None in backends built without OYSS ports
 
 
 class KikoBackend:
@@ -327,6 +333,10 @@ class KikoBackend:
     # ------------------------------------------------------------------ demo
     def reset(self, student_id: str) -> DemoResetResponse:
         self.get_twin(student_id)
+        if self.p.oyss is not None:  # OYSS data of the student's class + students added there
+            class_id = self.p.oyss.directory.class_of(student_id)
+            if class_id is not None:
+                self.p.oyss.reset_class(class_id)
         self.p.demo_reset.reset(student_id)
         twin = self.get_twin(student_id)
         mastery = twin.topic_mastery.get(Topic.sivi_basinci)

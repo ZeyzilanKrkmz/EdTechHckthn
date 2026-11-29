@@ -27,6 +27,10 @@ FIXTURE_MODELS: dict[str, type[BaseModel]] = {
     "teacher_dashboard.after_demo.response.json": m.TeacherDashboardResponse,
     "demo_reset.response.json": m.DemoResetResponse,
     "error.not_found.response.json": m.ErrorResponse,
+    "oyss_preview.response.json": m.ExamPreviewResponse,
+    "oyss_student_outcomes.response.json": m.StudentOutcomesResponse,
+    "oyss_class_outcomes.response.json": m.ClassOutcomesResponse,
+    "student_create.response.json": m.CreateStudentResponse,
 }
 
 

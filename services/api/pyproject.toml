@@ -26,4 +26,8 @@ ignore = ["B008"]  # FastAPI `Depends(...)` in defaults is the framework's patte
 python_version = "3.12"
 plugins = ["pydantic.mypy"]
 strict = true
-files = ["app/ai", "app/simulation", "app/orchestration", "app/errors.py", "app/healthcheck.py"]
+files = ["app/ai", "app/simulation", "app/orchestration", "app/oyss", "app/errors.py", "app/healthcheck.py"]
+
+[[tool.mypy.overrides]]
+module = ["openpyxl", "openpyxl.*"]
+ignore_missing_imports = true  # no published stubs needed for the few calls in app/oyss/parser.py
