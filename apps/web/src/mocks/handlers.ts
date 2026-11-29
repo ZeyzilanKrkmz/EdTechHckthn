@@ -140,6 +140,22 @@ export const handlers = [
     };
     return HttpResponse.json(body);
   }),
+  http.get("/api/teacher/students/:studentId/outcomes", ({ params }) => {
+    const row = (outcome: string, points: number, max_points: number) => ({
+      outcome, topic: null, points, max_points, ratio: points / max_points, question_count: 1,
+    });
+    return HttpResponse.json({
+      student_id: String(params.studentId),
+      disclaimer: "Sınav sonuçları Kiko ustalık skorunu değiştirmez; tek sınav kesin teşhis değildir.",
+      exams: importedExams.size === 0 ? [] : [{
+        exam_id: "exm_mock",
+        exam: { academic_year: "2026-2027", course: "Fen Bilimleri", exam_name: "1. Dönem 1. Ortak Yazılı Sınavı", grade: 8 },
+        total_points: 64,
+        max_total: 100,
+        outcomes: [row("Sıvı basıncını etkileyen değişkenleri deneyerek açıklar.", 4, 15), row("Katı basıncını etkileyen değişkenleri deneyerek keşfeder.", 14, 20)],
+      }],
+    });
+  }),
   http.post("/api/teacher/exams/preview", async ({ request }) => {
     const rows = await examRows(request);
     const body: ExamPreviewResponse = { class_id: "cls_8a", rows, ready_count: rows.filter((r) => r.status === "ready").length };
