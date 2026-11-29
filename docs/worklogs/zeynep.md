@@ -527,3 +527,38 @@ OYSS verisinin bellekte olduğu, K-027 tekrar kuralı, temiz imaj (E4.3).
   derin link 200; `test:e2e:live` Docker web'ine (8080) karşı **5/5** (Postgres'li yığın, Ollama yok → yedek Kiko).
 - Kılavuz: tek komut + http://localhost:8080; Vite geliştirme modu isteğe bağlı.
 - Not (ortam): bu makinede Node 22.14 → frontend birim testleri (vitest/jsdom, undici ≥ 22.19 istiyor) çalışmıyor; Docker imajı node:22 ile derliyor.
+
+## E1.6 — Tarayıcıda Yol A (Docker web) ve Semra listesindeki görevlerin durumu (2026-11-29)
+
+### E1.6
+- `test:e2e:live` Docker yığınına karşı 5/5 (önceki bölüm). Ek olarak uygulama içi tarayıcıda http://localhost:8080 (Postgres'li Docker
+  yığını, Ollama yok → yedek Kiko): ana sayfa → görev → derinlik cevabı → yoğunluk cevabı → "Öğrenme kanıtımı değerlendir" →
+  **35 → 70**, kanıt öğretmene gitti; "Yedek mod" bildirimi görünüyor, görev düşmüyor. Öneriler sayfası açılıyor. **Konsol hatası yok.** Kabul: ✅
+
+### CROSS_TEAM_REQUEST → Zilan (tarayıcıda görülen, Semra'nın 29.11 kararlarıyla uyumsuz)
+1. **Senaryo (K-022):** görev kartı ve sahne "A Kuyusu (50 m, dar) / B Gölü (10 m, geniş)"; Kiko ise "iki tank, ikisi de 5 m" anlatıyor.
+   Hikâye ikiye bölünüyor (UX-01 bulgu 4).
+2. **Formül alt yazısı (K-026 a):** sahnede "basınç yoğunluk × derinlik ile orantılıdır" görünüyor; cevabı veriyor.
+3. **Cümle başlatıcılar (K-026 a):** içerikli üç başlatıcı duruyor ("Bence toplam su miktarından çok …", "Suyun yoğunluğu arttığında basınç …");
+   karar tek nötr "Bence … çünkü …".
+4. **Öneriler önbelleği:** değerlendirmeden sonra "Sana Önerilenler" eski listeyi (orta, yanılgıyı hedefleyen) gösteriyor; sayfa yenilenince doğru
+   liste (zor) geliyor. Değerlendirme başarılı olunca öneri sorgusu yenilenmeli (backend doğru: `/api/recommend` 70 sonrası `hard` döndürüyor).
+5. Küçük: kapanış kartında alıntı sonrası çift nokta ("yüksek..").
+
+### Semra listesindeki Zeynep görevleri — durum
+| Görev | Durum |
+|---|---|
+| E1.6 PR'ı incele, birleştir, canlı e2e | ✅ (PR #12 merge, e2e 5/5, tarayıcıda Yol A) |
+| E3.2 PR #11 incele ve birleştir | ✅ (`da38282`) |
+| O2 PR #13 dev'e | ✅ (`e400624`) |
+| E4.2 kılavuz, E4.4 port/CORS | ✅ (PR #14) |
+| Y6.3 tekrar +0 | ✅ (PR #14) |
+| E4.5 temiz klon, V6 DB kapalı, S2-11 web servisi | ✅ (PR #15, inceleme bekliyor) |
+| Y11 öneri eşitliği | ✅ (kod gerekmedi; analiz yukarıda). Gizem'in `needs_human_review` payı açık |
+| E4.3 temiz imaj | ⏳ `10e0836` alındı; Semra AI-08 + PR #15 sonrası tekrar |
+| V1 12:45 son dev | ⏳ dondurmada |
+| Y12 / K-026 b | ⛔ Gizem'in oturum depoları `performance_type`'ı yazmalı; Zilan'ın yardım butonu da gerekli |
+| S2-10 karar düğmeleri | ⛔ Önce ekip kararı K-2 (öğretmen kararının skora etkisi) gerekiyor |
+| F1.x, F2.x, F5.x | Teslim sonrası (F1.2 ve F5.4 bugün yapıldı) |
+
+Not (süreç): bundan sonra açılan her PR'a Semra inceleyici olarak eklenir; kendi PR'larımızı merge etmeyiz.
