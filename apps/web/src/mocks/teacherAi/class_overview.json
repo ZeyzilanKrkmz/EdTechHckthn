@@ -1,0 +1,150 @@
+{
+  "class_id": "cls_8a",
+  "class_name": "8-A",
+  "is_sample": true,
+  "topic": "sivi_basinci",
+  "students": 24,
+  "with_evidence": {
+    "count": 22,
+    "total": 24
+  },
+  "misconceptions": [
+    {
+      "topic": "sivi_basinci",
+      "tag": "sivi_basinci_kap_sekline_baglidir",
+      "share": {
+        "count": 10,
+        "total": 24
+      }
+    }
+  ],
+  "groups": [
+    {
+      "key": "independent",
+      "label": "İpucusuz çözenler",
+      "student_ids": [
+        "stu_ece_8a",
+        "stu_ali_8a",
+        "stu_zeynep_8a",
+        "stu_mert_8a",
+        "stu_elif_8a",
+        "stu_can_8a",
+        "stu_defne_8a",
+        "stu_emir_8a"
+      ]
+    },
+    {
+      "key": "supported",
+      "label": "Destekle çözenler",
+      "student_ids": [
+        "stu_ada_8a",
+        "stu_kerem_8a",
+        "stu_nil_8a",
+        "stu_baran_8a",
+        "stu_irmak_8a",
+        "stu_yigit_8a"
+      ]
+    },
+    {
+      "key": "not_resolved",
+      "label": "Yanılgısı sürenler",
+      "student_ids": [
+        "stu_asli_8a",
+        "stu_berk_8a",
+        "stu_cemre_8a",
+        "stu_doruk_8a",
+        "stu_ekin_8a",
+        "stu_ferhat_8a",
+        "stu_gizem_8a",
+        "stu_hakan_8a"
+      ]
+    },
+    {
+      "key": "no_evidence",
+      "label": "Henüz görevi denemeyenler",
+      "student_ids": [
+        "stu_ipek_8a",
+        "stu_kaan_8a"
+      ]
+    }
+  ],
+  "stages": [
+    {
+      "stage": "depth",
+      "label": "Derinlik aşaması",
+      "supported": {
+        "count": 0,
+        "total": 22
+      },
+      "student_ids": []
+    },
+    {
+      "stage": "density",
+      "label": "Yoğunluk aşaması",
+      "supported": {
+        "count": 7,
+        "total": 22
+      },
+      "student_ids": [
+        "stu_ada_8a",
+        "stu_kerem_8a",
+        "stu_nil_8a",
+        "stu_baran_8a",
+        "stu_irmak_8a",
+        "stu_yigit_8a",
+        "stu_hakan_8a"
+      ]
+    }
+  ],
+  "review_queue": [
+    "ev_ada_8a_1",
+    "ev_kerem_8a_1",
+    "ev_nil_8a_1",
+    "ev_baran_8a_1",
+    "ev_irmak_8a_1",
+    "ev_yigit_8a_1",
+    "ev_asli_8a_1",
+    "ev_berk_8a_1",
+    "ev_cemre_8a_1",
+    "ev_doruk_8a_1",
+    "ev_ekin_8a_1",
+    "ev_ferhat_8a_1",
+    "ev_gizem_8a_1",
+    "ev_hakan_8a_1"
+  ],
+  "next_steps": [
+    {
+      "text": "8 öğrencide kap şekli yanılgısı sürüyor: genişliği farklı, su yüksekliği aynı iki kabı birlikte karşılaştırın; ardından ipucu vermeden tahminlerini ve gerekçelerini isteyin.",
+      "student_ids": [
+        "stu_asli_8a",
+        "stu_berk_8a",
+        "stu_cemre_8a",
+        "stu_doruk_8a",
+        "stu_ekin_8a",
+        "stu_ferhat_8a",
+        "stu_gizem_8a",
+        "stu_hakan_8a"
+      ],
+      "basis": "groups.not_resolved"
+    },
+    {
+      "text": "8 öğrenci ipucusuz çözdü: farklı bir bağlamda kısa bir doğrulama yapın (tek oturum ustalık değildir).",
+      "student_ids": [
+        "stu_ece_8a",
+        "stu_ali_8a",
+        "stu_zeynep_8a",
+        "stu_mert_8a",
+        "stu_elif_8a",
+        "stu_can_8a",
+        "stu_defne_8a",
+        "stu_emir_8a"
+      ],
+      "basis": "groups.independent"
+    },
+    {
+      "text": "7 öğrenci yoğunluk aşamasında destek aldı (7/22): aynı derinlikte tatlı ve tuzlu suyu gösteren görsel bir örnekle sınıfta ele alın.",
+      "student_ids": [],
+      "basis": "stages.density"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+[
+  {
+    "scenario_id": "bataklik_kar_ayakkabisi_01",
+    "assisted_ids": [],
+    "title": "Bataklık Geçidi: Bot mu, kar ayakkabısı mı?",
+    "topic": "kati_basinci",
+    "zone": "bataklik_gecidi",
+    "setting": "Bataklık Geçidi'nde aynı ağırlıktaki iki kâşif yürüyor: Ada normal botlarla, Efe geniş tabanlı kar ayakkabılarıyla. Çamura ne kadar batacaklarına bakıyoruz.",
+    "opening": "Merhaba, ben Kiko! Bataklık Geçidi'nde Ada normal botlarla, Efe geniş tabanlı kar ayakkabılarıyla yürüyor; ikisi aynı ağırlıkta. Benim bir tahminim var ama emin değilim. Bence ikisi çamura aynı basıncı yapar ve aynı derinliğe batar, çünkü ağırlıkları aynı. Sen ne düşünüyorsun?",
+    "stages": [
+      {
+        "state": "depth_probe",
+        "title": "Yüzey alanı"
+      },
+      {
+        "state": "density_transfer",
+        "title": "Sivri uç"
+      }
+    ],
+    "misconception": "kati_basinci_sadece_agirliga_baglidir"
+  },
+  {
+    "scenario_id": "dalgic_gol_01",
+    "assisted_ids": [],
+    "title": "Dalgıç: Gölün iki derinliği",
+    "topic": "sivi_basinci",
+    "zone": "derin_deniz_ussu",
+    "setting": "Dalgıç Selin aynı gölde iki noktada basınç ölçüyor: biri 2 metre, diğeri 8 metre derinlikte. İki ölçüm de aynı göldeki aynı suyun içinde.",
+    "opening": "Merhaba, ben Kiko! Dalgıç Selin aynı gölde iki noktada basınç ölçüyor: biri 2 metre, diğeri 8 metre derinlikte. Benim bir tahminim var ama emin değilim. Bence iki noktada da basınç aynıdır, çünkü ikisi de aynı göldeki aynı miktarda suyun içinde. Sen ne düşünüyorsun?",
+    "stages": [
+      {
+        "state": "depth_probe",
+        "title": "Derinlik"
+      },
+      {
+        "state": "density_transfer",
+        "title": "Yoğunluk"
+      }
+    ],
+    "misconception": "sivi_basinci_sivi_miktarina_baglidir"
+  },
+  {
+    "scenario_id": "derin_deniz_baraj_01",
+    "assisted_ids": [
+      "derin_deniz_destekli_01"
+    ],
+    "title": "Derin Deniz: İki tank, bir tahmin",
+    "topic": "sivi_basinci",
+    "zone": "derin_deniz_ussu",
+    "setting": "Derin Deniz Üssü'nde biri geniş, biri dar iki su tankı var; ikisinde de su aynı yükseklikte.",
+    "opening": "Merhaba, ben Kiko! Derin Deniz Üssü'nde iki su tankı var: biri çok geniş, biri dar ama ikisinde de su 5 metre yüksekliğinde. Benim bir tahminim var ama emin değilim: geniş tankın dibine daha çok basınç biner, çünkü içinde çok daha fazla su var. Sen ne düşünüyorsun?",
+    "stages": [
+      {
+        "state": "depth_probe",
+        "title": "Derinlik"
+      },
+      {
+        "state": "density_transfer",
+        "title": "Yoğunluk"
+      }
+    ],
+    "misconception": "sivi_basinci_kap_sekline_baglidir"
+  },
+  {
+    "scenario_id": "zirve_balon_01",
+    "assisted_ids": [],
+    "title": "Zirve Kampı: Balon nasıl şişer?",
+    "topic": "gaz_basinci",
+    "zone": "zirve_kampi",
+    "setting": "Zirve Kampı'nda bir balonu şişiriyoruz; balon şiştikçe biçimini izliyoruz. Kamp dağın zirvesinde.",
+    "opening": "Merhaba, ben Kiko! Zirve Kampı'nda bir balonu şişiriyoruz. Benim bir tahminim var ama emin değilim. Bence içerideki hava yalnız yukarı doğru iter, bu yüzden balon sadece yukarı doğru uzar. Sen ne düşünüyorsun?",
+    "stages": [
+      {
+        "state": "depth_probe",
+        "title": "Yön"
+      },
+      {
+        "state": "density_transfer",
+        "title": "Açık hava basıncı"
+      }
+    ],
+    "misconception": "gaz_basinci_sadece_yukari_etki_eder"
+  }
+]

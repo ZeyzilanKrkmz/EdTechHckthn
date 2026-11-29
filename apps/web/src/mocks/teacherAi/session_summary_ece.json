@@ -1,0 +1,22 @@
+{
+  "session_id": "ses_ece_8a_1",
+  "student_id": "stu_ece_8a",
+  "student_answers": 2,
+  "stages": [
+    {
+      "stage": "depth",
+      "label": "Derinlik aşaması",
+      "reached_at_answer": 1,
+      "support": [],
+      "quote": "Derinlik aynı olduğu için basınç aynı."
+    },
+    {
+      "stage": "density",
+      "label": "Yoğunluk aşaması",
+      "reached_at_answer": 2,
+      "support": [],
+      "quote": "Tuzlu su daha yoğun olduğu için dipteki basınç daha yüksek."
+    }
+  ],
+  "text": "Öğrenci 2 cevap verdi. Derinlik aşaması 1. cevapta geçildi. Yoğunluk aşaması 2. cevapta geçildi."
+}

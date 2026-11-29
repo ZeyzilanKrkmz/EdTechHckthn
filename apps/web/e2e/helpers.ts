@@ -24,6 +24,7 @@ export const TEACHER = {
   content: "/#/ogretmen/icerikler",
   demo: "/#/ogretmen/demo",
   profile: "/#/ogretmen/profil",
+  classAi: "/#/ogretmen/sinif-analizi",
 };
 
 export function studentNav(page: Page) {
