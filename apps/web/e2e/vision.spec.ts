@@ -6,12 +6,14 @@ test.describe("gamification flow", () => {
     await page.goto(STUDENT.tasks);
     const steps = page.getByRole("list", { name: "Keşif yolu" }).getByRole("listitem");
     await expect(steps).toHaveCount(4);
-    await expect(steps.nth(0)).toHaveAttribute("data-state", "current");
+    // Kiko's opening already moves the state to depth_probe (as the real backend does): wait for it first
+    await expect(page.locator("[data-role=kiko]")).toHaveCount(1);
+    await expect(steps.nth(0)).toHaveAttribute("data-state", "done");
+    await expect(steps.nth(1)).toHaveAttribute("data-state", "current");
 
     await page.getByLabel("Cevabını yaz").fill(ANSWERS[0]);
     await page.getByRole("button", { name: "Yanıtı gönder" }).click();
     await expect(page.locator("[data-role=kiko]")).toHaveCount(2);
-    await expect(steps.nth(0)).toHaveAttribute("data-state", "done");
     await expect(steps.nth(1)).toHaveAttribute("data-state", "current");
 
     await expect(page.getByTestId("mission-complete")).toHaveCount(0);
