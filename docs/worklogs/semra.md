@@ -1021,6 +1021,72 @@ Fazlar: **F0** demo öncesi · **F1** veri ve kontrat · **F2** deterministik an
 
 İlk adımlar: Zeynep Z-1 (ARCHITECTURE_CHANGE_REQUEST) ve K-1..K-4 kararları; Zilan L-1, L-2 (F0); Gizem G-9 (F0). F1 işleri Z-1 onayından sonra başlar.
 
+## SEMRA-AI-08 — Takılan öğrenciye basamak (UX-01 H6, karar K-019)
+**Durum:** done (2026-11-29) — karar A uygulandı. Denetim: 7 tur (son KOŞULLU) + teslim öncesi ortak denetim denetci-23/24 (Kiko tarafında YÜKSEK yok, GEÇTİ). Kontrat değişmedi; port imzaları aynı (`next_turn`'e varsayılanlı `stuck` parametresi eklendi).
+
+**Varsayımlar:** takılış = aynı aşamada aşamayı ilerletmeyen öğrenci mesajı; sayaç transcript'ten hesaplanır, DB'de alan gerekmez. Backend `chat.reply`'ı öğrenci mesajını transcript'e eklemeden önce çağırıyor (`orchestration/services.py:169-173`).
+
+### Neden
+S5'te 8 kez "Bilmiyorum." yazan öğrenciye Kiko aynı cümleyi 5 kez tekrarladı, kalan turlarda daha zor istekler geldi. Basamak yoktu.
+
+### Ne değişti
+- **Basamak:** 3. ve 4. takılışta kolay ipucu (`easy_hint_depth` / `easy_hint_density`), 5. takılıştan itibaren Kiko "Galiba tahminim yanlışmış" deyip kuralı anlatır (`teach_depth` / `teach_density`) ve iki tank için sonucu ve gerekçeyi öğrenciye sorar. Öğretmene devir yok (Semra kararı: Kiko bir noktada öğretici olmalı).
+- Basamak yalnız yolunu kaybetmiş öğrenciye gelir (savunma, cevap isteme, yoğunluk ipucu). Doğru yöndeki cevap ("Belki derinlikle ilgilidir.", "Tuzlu suda daha fazla olur.") kendi sorusunu alır ama takılış sayılır. Doğru açıklama her sayaç değerinde aşamayı ilerletir.
+- Basamak replikleri sabit metindir, model çağrılmaz, sırayla verilir (önce senaryodaki 5 metreye dikkat çeken ipucu, önce "tahminim yanlışmış" diyen anlatım). Bu niyetlerde `answer_request`'in "ipucu değildir" kuralı geçerli değil: 3. "Cevabı söyle"de kolay ipucu gelir.
+- **Guard:** basamak metni iki tank için sonucu söyleyemez ("basınç aynı/aynıdır/eşittir/değişmez", tuzlu suyla birlikte "basınç fazla/artar"); kolay derinlik ipucu kuralı da söyleyemez.
+- **Evaluator:** sohbetle aynı oynatma (`replay`). Kolay ipucu ve anlatım ipucu sayılır (`hinted`); gerekçede olgu: "Kiko'nun öğrenci takılınca verdiği 2 kolay ipucundan ve kuralı 4 kez anlatmasından sonra yanıtladı". Çözülmeyen oturumda: "Takıldığı için Kiko 2 kolay ipucu verdi, kuralı 1 kez anlattı."
+- **Kopya:** öğrenci açıklamasının en az %70'i (en az 5 kelime) önceki bir Kiko mesajıyla bitişik olarak aynıysa ya da bir Kiko cümlesinin en az %70'i (en fazla 8 kelime istenir) öğrenci metninde bitişik geçiyorsa ilerleme sayılmaz; kanıt çözülmedi + öğretmen incelemesi, gerekçede "Kiko'nun cümlesinin tekrarıydı". Başa "Bence de Kiko haklı," eklemek ya da tek kelime değiştirmek kopyayı gizlemez.
+- **Sınıflandırıcı:** yoğunluk aşamasında "Dibinde basınç daha fazla olur.", "Tuzlu suda basınç artar.", "Tuzlu su tankında daha fazla" doğru yönde tahmin sayılır ("neden?" sorulur). Sıvı adı geçmeyen biçim yalnız yer sözü + "basınç daha fazla" ise kabul edilir; "Geniş tankta basınç daha fazla olur." (yanılgı), "Hava basıncı…", "Tuzlu su tankı daha büyük." basamakta kalır.
+
+### Denetim (KALDI) ve düzeltmeler
+- YÜKSEK: anlatımdan sonra doğru uygulama ("Dibinde basınç daha fazla olur.") yine anlatım alıyordu, Kiko döngüye giriyordu → sınıflandırıcı genişletildi.
+- YÜKSEK: Kiko'nun cümlesini yapıştıran öğrenci bayrak kapalıyken bağımsız +35 alıyordu → kopya denetimi.
+- ORTA: anlatım sorusu gerekçe istemiyordu ("İki tankta da basınç aynı." ilerlemiyor, genel soru geliyordu) → "…, neden?". ORTA: guard "aynıdır", "eşittir", "değişmez", "artar" kaçırıyordu.
+- DÜŞÜK: takip kayıtları, test sıkılığı, GOALS metni, "bir bardak dolusu".
+- 2. tur (KALDI) YÜKSEK: düzeltme yanılgı cümlesini yoğunlukta doğru yönde tahmin sayıyordu → tam eşleşmeli dar kalıp. ORTA: başa kelime eklenmiş kopya kaçıyordu → Kiko cümlesine göre eşik. ORTA/DÜŞÜK: sohbet/kanıt ayrışması ve kısa yeniden ifadenin kopya sayılması K-019 ve RISKLER R-019'a yazıldı.
+- Süreç notu: ruff yanlışlıkla tüm `services/api/app`'e çalıştırıldı, 7 yabancı dosya biçimlendi; yalnız o dosyalar `git restore` ile geri alındı, sahiplik kapısı ok.
+
+### Yeniden açılış (2026-11-29, PR #9 sonrası)
+- **YÜKSEK (denetci-10) kapandı:** `EVIDENCE_HINT_DOWNGRADE` varsayılan `true`; kolay ipucu ve kural anlatımı `hinted` sayıldığı için basamakla çözen oturum `assisted` kaydedilir, bağımsız skor 35 kalır. Uçtan uca API testi: `test_ladder_through_api_with_default_settings_keeps_independent_score`.
+- **"Sonraki adım: ;" boşluğu (denetci-17) düzeltildi:** `_Grounding` aşama bazında destek sayar (`depth_support`, `density_support`: kolay ipucu + anlatım). Kolay ipucu ya da anlatım hangi aşamadaysa öğretmen kartı o aşamanın karşılaştırmasını önerir. Testler: `test_stuck_ladder_support_names_the_stage_in_next_step`.
+- **ORTA kapandı, "neden?" sonrası gerekçe:** Kiko `ask_density_reason` ile "neden?" diye sorduysa (tahmin tuzlu su yönünde, öznesiz "Dibinde basınç daha fazla olur." dahil) öğrencinin hemen sonraki cevabı `density_reason` ile okunur: özne yok ya da tuzlu su, yoğunluk/ağırlık söylüyor; yanılgı kavramı (geniş, kap, tank, miktar, çok su, hava), başka sıvı, eşitlik, olumsuzlama ve ters yön yok. denetci-18 YÜKSEK: ilk sürüm "Çünkü geniş tank daha ağır." gibi yanılgılı gerekçeyi kabul ediyordu, daraltıldı; tek mesajlı "…çünkü geniş tank daha ağır" da artık ret. denetci-19/20: kara liste ters yönü ("yoğunluğu düşük") ve başka özneyi ("yağ daha yoğun") kaçırıyordu; tam eşleşmeli beyaz liste ise "daha yoğun bir sıvı", "aynı hacimde … daha ağır" gibi doğal cevapları kırıyordu. denetci-21: sözcükleri metnin her yerinde yasaklamak "Bence…", "aynı derinlikte…", "tuzlu su tankının dibinde", "dalgıç" gibi doğal cevapları kırıyordu. **Son kural (konumsal):** gerekçede doğru bir biçim geçer ("(daha) yoğun/ağır", "yoğunluğu/ağırlığı/kütlesi (daha) fazla", "yoğunluğu artırır", "yoğunlaşır", "yoğunluk farkı"); kusur yalnız konumla sayılır: yanlış özne "X (daha) yoğun/ağır" (yağ, süt, taş, buz, ben, dalgıç, hava, kap, tank, geniş …, tatlı su), ters yön "yoğunluğu düşük/aynı/önemsiz", "daha az yoğun", "yoğun değil/olmadığı/olmayabilir", kalan "hafif"; miktar yanılgısı "çok su", "suyun/sıvının miktarı" ("tuz miktarı" serbest). Ölçütler silinir: "tatlı sudan/suyunkinden", "aynı derinlikte/hacimde/miktarda"; "tatlı su daha hafif" = tuzlu su daha ağır. Tek mesajda aynı kusurlar bütün metinde aranır. Bilinen sınır (DÜŞÜK, HEAD'de de): "…daha yoğun, ama aslında basınç aynı" gibi sonradan gelen çelişki.
+- **ORTA kapandı, guard eşanlamlıları (denetci-10..18):** `kiko_guard` artık "dipteki etki/kuvvet de aynı", "aynı baskı", "tuzlu su daha sıkı/koyu", "tuzlu suda kuvvet daha büyük" gibi `basınç` demeden verilen cevapları da yakalıyor; açık uçlu "etki nelere bağlı?" soruları serbest. Testler: `test_*_with_synonyms_*`.
+- **ORTA kabul edildi, kopya tespiti hafif yeniden ifadeyi kaçırıyor:** anlatımdan sonraki her cevap zaten destekli (bağımsız skor artmaz); kalan etki yalnız "çözüldü" bayrağı. Öğretmen incelemesi bayrağı açık. Bilinen sınır olarak kalır (R-019).
+
+### Karar A ve 3.–5. tur denetim (2026-11-29)
+- **Karar A (Semra):** "Neden?" sonrası ayrı gerekçe kısayolu (`density_reason`, `prediction` aktarımı, `turn_context`) kaldırıldı. Kurallar "Çünkü tatlı su tuzlu sudan daha yoğun.", "Çünkü geniş tankın suyu daha ağır.", "Çünkü yoğunluğu çok düşük." gibi yanlış gerekçeleri güvenle ayıramıyordu (bu ağaçta 6 yanlış gerekçenin 5'i kapanışa gidiyordu). Gerekçe görevi bitirmez; öğrenci tam cümleyi yazınca biter, kayıt destekli (bağımsız skor 35 kalır).
+- **`ask_full_density` (yeni sabit niyet):** kusursuz ama tam olmayan yoğunluk gerekçesine ("Çünkü daha yoğun.", "Çünkü aynı hacimde tuzlu su daha ağır.") Kiko onaylamadan önce "Hmm, bir düşünelim. Tahminini ve nedenini tuzlu su tankı için tek bir cümlede yazar mısın?", ikinci kez cümle kalıbıyla ("Tuzlu su … olduğu için …") ister. Ders tekrarı (5. tur YÜKSEK) ve öğrencinin verdiği gerekçeyi yeniden sorma (5. tur ORTA) böylece kapandı. Görevi bitirmez; destek sayılır (öğretmen gerekçesinde ayrı olgu: "tahmini ve nedeni tek cümlede N kez istemesinden").
+- **6. tur (KALDI) düzeltmeleri:** (YÜKSEK) yanlış inanç ("Tuzlu su daha yoğun ama basınç aynı kalır.", "Çünkü daha ağır olan tatlı su.", "…aslında hayır.") "tek cümle yaz" alıp düzeltilmiyordu → filtre tutucu: çelişki/geri alma, eşitlik/değişmezlik, önemsizleştirme, tatlı su/geniş/kap/tank/derinlik/miktar geçen cevap ipucu ve basamağa gider (13 cümle testi). (YÜKSEK) aynı yarım gerekçe sonsuz döngü yapıyordu → art arda en fazla 2 istek (`MAX_FULL_REQUESTS`), sonra normal basamak; sayaç `turn_counters` ile sohbet ve evaluator'da aynı.
+- **4. tur KRİTİK (benim eklediğim tek mesajlı öznesiz tahmin + gerekçe yolu):** "Daha fazla olur çünkü tatlı su tuzlu sudan daha yoğun." ilk mesajda bağımsız +35 alıyordu → yol kaldırıldı; 13 cümle `AUDIT22_NEVER_COMPLETE` testi.
+- **3. tur YÜKSEK (kopya yanlış pozitifi):** Kiko'nun sorusunu cevabın içinde tekrar eden bağımsız öğrenci kopya sayılıyordu; kök neden `fold` noktalamayı sildiği için cümle bölmenin hiç çalışmaması. Kiko cümlesi eşiği artık yalnız anlatım (`teach_*`) metinlerine, `fold`'dan önce bölünerek uygulanıyor. Kolay ipucunun olgusunu sonuca bağlamak kopya değil (destekli).
+- **Kısa tahminler:** "Dipteki basınç daha fazla olur.", "Bence basınç daha fazla olur.", "Tuzlu olanda daha fazla." → "neden?" (ask_density_reason). "Geniş tankta…", "Hava basıncı…", "Tuzlu su tankı daha büyük." → ipucu.
+
+- **7. tur (KOŞULLU, kritik/yüksek yok) düzeltmesi:** (ORTA) senaryonun doğru öncülü ya da ölçütü ("derinlik aynı ama…", "tuzlu su tankındaki", "aynı bardakta", "tatlı su değil") engelleme listesine takılıyor, anlatımdan sonra dersi yeniden tetikliyordu → bu kalıplar kusur aranmadan önce silinir; "…ama basınç aynı" gibi gerçek çelişki yine yakalanır (5 + 4 cümle testi). (DÜŞÜK) `stuck_turns` artık `turn_counters` sarmalayıcısı. Kabul edilen (DÜŞÜK): ikinci "tek cümle" isteğindeki kalıp ("Tuzlu su … olduğu için …") yapıyı verir ama yönü vermez; destek sayılır.
+
+### Ekipler arası
+- **CROSS_TEAM_REQUEST (Zeynep):** `tests/integration/test_ai_wiring.py::test_strict_ai_errors_map_to_http[garbage]` kararsız (bu ağaçta ~1/12–4/12, temiz HEAD'de 1/12). Denetçinin deneyi: `_Garbage.do_POST` istek gövdesini okumadan cevap verip bağlantıyı kapatıyor; okunmamış veri TCP RST'ye yol açıyor, istemci `ai_unavailable` alıyor (gövde büyüdükçe oran artıyor; okuyan sürümde 0/100). Öneri: `do_POST` başında `self.rfile.read(int(self.headers.get("Content-Length", 0)))`. AI kodunda hata yok.
+
+### Kapsam dışı, açık (HEAD'de de var)
+- Tek mesajlı `explains_density` tuzlu su geçen ama gerekçesi kusurlu cümleleri kabul ediyor: "Tuzlu suda basınç daha fazla çünkü geniş tankın suyu daha ağır.", "…çünkü daha yoğun ama aslında basınç aynı.", "…çünkü daha ağır olan tatlı su.", "…çünkü yoğunluğu çok düşük." (denetçi 14 cümle listeledi) → ipucusuz bağımsız +35. AI-08 gerilemesi değil; ayrı görev olarak önerildi.
+
+### Bilinen sınırlar
+- Kopya yalnız kanıtta yakalanır; sohbette durum yine ilerler (durum makinesi Kiko metnini görmüyor). Öğrenci kapanış mesajını görür, öğretmen inceleme kaydı alır (R-019). Anlatımdan hemen sonraki kısa yeniden ifade de kopya sayılabilir (güvenli taraf).
+- Anlatımdan sonra gelen ve gerekçesiz "İki tankta da basınç aynı." yine genel derinlik sorusunu alır (probe_depth, model).
+- Karar A: doğru gerekçeyi ayrı mesajda veren öğrenci bir tur fazla konuşur ve kaydı destekli olur.
+- Bayrak (`EVIDENCE_HINT_DOWNGRADE`) kapalıyken basamakla çözen öğrenci bağımsız görünür; gerekçe "bağımsızlığı öğretmen değerlendirmeli" der (K-013).
+- Gerçek uygulamada etkisi BE-04 (gerçek sohbet servisinin bağlanması) gelince başlar.
+
+### Test sonucu
+- `bash .claude/kalite/kontrol.sh tam` → GEÇTİ: `tests/ai` **1031 passed, 1 skipped**. Kontrat + entegrasyon **122 passed + 1 kararsız** (yukarıda, Zeynep). Yeni: `tests/ai/test_stuck_ladder.py`; güncellenen: `test_paraphrase_battery.py`, `test_kiko_guard.py`, `test_teacher_next_step.py`.
+
+### Değişen dosyalar
+- `services/api/app/simulation/{state_machine,chat}.py`, `services/api/app/ai/{kiko_prompt,kiko_replies,kiko_composer,kiko_guard,evaluator}.py`
+- `tests/ai/test_stuck_ladder.py` (yeni), bu worklog
+
+### Entegrasyon notu (Zilan)
+- Basamak turlarında durum değişmez; adım çubuğu ilerlemez. `kiko_mood`: kolay ipucu `thinking`, anlatım `curious`. `fallback_used=false` (sabit metin, tasarım gereği).
+- `ready_to_evaluate` her zaman "çözüldü" demek değil: Kiko'nun cümlesini kopyalayan oturumda kanıt `misconception_resolved=false` gelir. Görev sonu kartı sonucu kanıttan okumalı, durumdan değil.
+
 ## K-022 — Kanonik görev problemi iki tank (2026-11-29)
 
 **Karar:** Görev senaryosu iki tank olarak kalır (geniş ve dar iki tank, ikisinde de su 5 m). Semra onayladı. Gerekçe ve seçenekler: `KARARLAR.md` K-022. Semra'nın PR #10 ve #11'inde Kuyu/Göl isteği yoktu; UX-01 P4 iki tanklı tek açılışı öngörüyordu.
@@ -2093,3 +2159,57 @@ Teslimden sonra kalan farkı beş fazda kapatmayı öneriyorum. Sıralama "önce
 | §5.1 Alan taraması (ikinci tarama) | Enerji ödülü skordan ayrı (korunacak) | Koru: V4.9 |
 | §5.3 AI ölçümü (ikinci tarama) | En sık ret nedeni çoklu soru (dev 8, semra 5) | F4.6 |
 | Karar aşamasında bulunanlar | Sahne cevabı erken gösteriyor; su seçimi Kiko'nun sorusuyla uyuşmuyor; başlatıcı yardımı; destekli → bağımsız tekrar; 5173'te eski önizleme | E2.5, E2.6, Y12, Y6.3, H3 |
+
+## Y2 — Farklı ifade ve yanlış gerekçe (2026-11-29)
+
+**Durum:** done — kalite kapısı GEÇTİ, denetci-23 (ORTA düzeltildi) ve denetci-24 GEÇTİ.
+
+- **Y2.2 derinlik kavramı:** "suyun boyu", "ne kadar yüksek", "ne kadar aşağıda" derinlik sayılır; "ne kadar aşağıda … o kadar çok basınç" kural kabul. Batarya E 4/4 kabul (önce 1/4).
+- **Y2.3 hava gerekçesi:** "yukarıdaki hava suyu aşağı bastırır", "hava basıncı …" derinlik açıklaması sayılmaz (batarya D reddedilir).
+- **Y2.4 tekrar:** yoğunluk aşamasında derinlik açıklamasını tekrarlayan öğrenciye ipucu yerine yeni sabit niyet `restate_transfer` ("Evet, derinlik konusunda anlaştık! … tatlı/tuzlu su … ne düşünüyorsun?"). İpucu sayılmaz; yalnız saf derinlik tekrarına (eşitlik ya da doğru karşıtlık, yoğunluk/sıvı sözü yok) uygulanır. "Derin tankta basınç daha fazla", "…tuzlu su daha yoğun, basınç aynı" yine basamağa gider. Kabul: E bataryasıyla API üzerinden bağımsız 35 → 70.
+- **Tek mesajlı kusurlu gerekçe (Karar A notundaki açık):** "çünkü/zira" ile kurulan gerekçe `mentions_density`'nin tutucu filtresinden de geçer: "çünkü geniş tankın suyu daha ağır", "çünkü daha yoğun ama aslında basınç aynı", "çünkü daha ağır olan tatlı su", "çünkü yoğunluğu çok düşük" artık bağımsız +35 almaz (ipucu alır). Doğru karşıtlık ("şekil fark etmez", "genişlik önemli değil") ve ölçütler kusur sayılmaz.
+- Testler: `test_paraphrase_battery.py` → `Y2_*` (27 cümle + API kabul testi).
+
+## Öğretmen paneli AI servisleri ve RAG (K-021 S-2, S-4, S-5…S-8, S-10) (2026-11-29)
+
+**Durum:** done (denetci-24 GEÇTİ) — servisler ve testler hazır; uç ve ekran bekleniyor (CROSS_TEAM_REQUEST aşağıda). Kontrat değişmedi.
+
+### Ne var (`services/api/app/ai/teacher/`)
+- `analytics.py` — **sınıf analizi**, model yok: gruplar (ipucusuz / destekli / yanılgısı süren / denemeyen; her öğrenci tam bir grupta), yanılgı payları (pay/payda), aşama zorluğu (derinlik/yoğunlukta destek alan öğrenci, oturum oynatmasından), inceleme kuyruğu, en fazla 3 sınıf düzeyi öneri (sayılar hesaptan). Öğrenci zaman çizelgesi ve güven cümlesi ("1 kanıt, ipucusuz (tek oturum)").
+- `summary.py` — **konuşma özeti**, şablon: aşamalar kaçıncı cevapta geçildi, aşama başına Kiko desteği, aşamayı geçiren öğrenci cümlesi birebir. Kiko'nun sözleri özete girmez.
+- `retrieval.py` — **RAG**: kapsam önce yapılandırılmış daraltılır (sınıf/öğrenci), kanıtlar soruya göre `bge-m3` embedding ile sıralanır (yerel Ollama, 1024 boyut, MIT; veri makineden çıkmaz). Model yoksa/hata verirse kelime eşleşmesi; hangisinin kullanıldığı cevapta `ranking` alanında görünür. `EMBED_MODEL` (varsayılan bge-m3, boş → kapalı).
+- `assistant.py` + `assistant_guard.py` — **kanıt kimlikli öğretmen asistanı**: soru türü kodla (öğrendi / takıldı / yarınki ders / karşılaştır / genel / kapsam dışı); model yalnız verilen olgu (`f_…`) ve kanıtlarla (`ev_…`) JSON yazar, her cümle atıf taşır. Denetim: atıf bağlamda olmalı; tırnaklı alıntı birebir; her sayı atıf yapılan belgede geçmeli; adı geçen öğrenci atıf yapılan belgede geçmeli; tekrar yok; yasak ifadeler (ustalaştı, kesin öğrendi, videoyu izledi, başarısız, tanı/teşhis, "öğretmen onayladı"); Latin dışı yazı yok. Geçmezse şablon cevap (`fallback_used=true`); STRICT_AI'da hata. Öğrenci cümleleri ayrı "VERİ" mesajında, sistem talimatında değil (enjeksiyon testi). Kapsam dışı soru (aile, sağlık, şifre, kod…) modele gitmeden reddedilir. `ASSISTANT_TIMEOUT_S` (varsayılan 30).
+- `sample.py` — **örnek sınıf 8-A** (`cls_8a`, `is_sample=true`): Ece + 23 sentetik öğrenci; konuşmalar gerçek durum makinesi ve değerlendiriciden geçer, kanıtlar sistem tarafından üretilir. 8 ipucusuz, 6 destekli, 8 yanılgısı süren, 2 denemeyen. Veritabanı tohumu değildir (Gizem G-6).
+
+- **OYSS sınav kazanımları (Zeynep, PR #11 notu):** `ClassContext.class_outcomes` / `student_outcomes` (kontrattaki `ClassOutcomesResponse`, `StudentOutcomesResponse`) varsa asistan bunları ayrı olgular olarak alır: `f_exam` (sınav, kapsama, eşik, OYSS uyarısı), `f_exam_1…4` (önce konunun kazanımı; eşik altı sayısı, ortalama %, öneri, eşik altı öğrenciler: bilinen adla, diğerleri sayıyla), `f_student_exam` (öğrencinin kazanım puanları). Sistem talimatı: sınav sonucu Kiko skorunu değiştirmez, tek sınav teşhis değildir, iki kaynak ayrı söylenir. Not: OYSS sentetik öğrenci kimlikleri örnek sınıfla yalnız Ece'de eşleşiyor; tek kimlik seti Gizem'in G-6'sı.
+
+### Doğrulama
+- `tests/ai/test_teacher_ai.py`: 115 test (el sayımı, gruplar ayrık, deterministik, özet alıntıları birebir, RAG sıralama/önbellek/yedek, embedder hata sınıfları, her denetim kuralı, sahte model ile geçerli/geçersiz/enjeksiyon, MOCK, STRICT, kapsam dışı, şablon cevapların da aynı denetimden geçmesi).
+- Canlı (qwen3:8b + bge-m3, örnek sınıf, `LLM_TIMEOUT_S=12`, `ASSISTANT_TIMEOUT_S=30`, sıcaklık 0):
+  - 1. tur (12 soru, kural öncesi): 11/11 cevap denetimden geçti, ama biri yanlıştı ("Aslı, ipucusuz çözenler grubunda") → ad kuralı ve tekrar kuralı eklendi.
+  - 2. tur (2 × 12 soru): 2 kapsam dışı soru modele gitmeden reddedildi; 22 cevabın 16'sı (%73) model cevabı olarak denetimden geçti, 6'sı şablona düştü (ad kaynağı 4, sayı kaynağı 2). İki tur birebir aynı (sıcaklık 0). Süre medyan 12,6 sn, en çok 21,6 sn; 22/22 embedding sıralaması.
+  - 3. kontrol: "Aslı iki gruba birden" yanıtı → grup-ad kuralı eklendi. Şablon cevaplar "kaç kanıt incelemede" ve "kimlerde yanılgı sürüyor" sorularını artık doğrudan cevaplıyor. Bir soru 31 sn ile zaman aşımına düştü → şablon (görünür).
+  - OYSS ile 3 soru: 2 model cevabı geçti (Ece için "sınavda 4/15 (%27)", Kiko kanıtından ayrı), 1 sayı kuralıyla şablona düştü (şablon sınav cümlesini içeriyor).
+  - Bilinen sınır: canlı model cevabı 5–31 sn; arayüz "düşünüyor" durumu göstermeli. Şablon cevap da atıflı ve denetimden geçer (testli).
+
+### Denetim (denetci-23, KALDI → düzeltildi)
+- **YÜKSEK (asistan):** model cümlesi adı geçen öğrenci hakkında yanlış grup, uydurma alıntı ve sınavı kesin hüküm sayan ifadeleri geçirebiliyordu (19 saldırıdan 17'si). Düzeltme: **model cevabında öğrenci adı yasak** (`allow_names=False`, ad tespiti küçük harf ve ek toleranslı: "Aslının", "aslı", "Ali'nin"); adlı cümleler yalnız deterministik şablondan gelir. Kanıta atıfta yalnız öğrencinin birebir cümlesi alıntılanabilir (kural tabanlı gözlem değil); ‘…’ tırnağı da denetlenir; yazıyla sayılar ("üç", "sekiz") da kaynakta aranır ("bir", "altı", "yüz" çok anlamlı olduğu için hariç); yeni yasaklar: kavradı, kalıcı, yavaş öğrenen, dikkatsiz, "sınav kesin gösteriyor … anlamamış", "Kiko skorunu düşürdü/değiştirdi" ("değiştirmez" serbest). Sistem talimatı: öğrenci adı yazma.
+- **ORTA (Kiko):** "Ne kadar yüksek olursa o kadar az basınç" ters yasası ve "ne kadar derin olursa olsun basınç aynı" kabul ediliyordu → `_PRESSURE_LOWER` "az basınç" sırasını da yakalar, `_DEPTH_DISMISSED_LAW` ret. "suyun boyuna bağlı" kabul ("boyunca" değil).
+- **DÜŞÜK:** sınav verisi varken "kimler zorlanıyor" şablonuna sınav cümlesi eklendi.
+- **denetci-24 GEÇTİ** (YÜKSEK yok; 19 saldırının 19'u ret). Açık kalan: **ORTA** adsız sınıf düzeyi cümlede grup/aşama karışıklığı ("İpucusuz çözen 8 öğrencinin yanılgısı sürüyor." [f_group_independent]); panelin deterministik grup kartları doğruyu gösterir. Sonraki tur: grup/aşama sözcüğü + sayı birlikteyse sayının olgusu o grupla uyuşmalı. **DÜŞÜK** ad yasağı sözcük çakışmasında şablona düşürür ("can alıcı", "ada örneği"; güvenli taraf). "on" yazıyla sayı listesinden çıkarıldı.
+- Kiko tarafında YÜKSEK yok (tek mesaj 16/16 yanlış gerekçe ret, 20/20 doğru kabul; Karar A yapısal olarak "neden?" açığını kapattı).
+
+### CROSS_TEAM_REQUEST → Zeynep (uçlar; süre yeterse 12:45 öncesi, yoksa teslim sonrası Z-4/Z-6)
+Kontrat yalnız ekleme alır; çıktı modelleri hazır (`app/ai/teacher/context.py`, `assistant.py: AssistantAnswer`).
+1. `GET /api/teacher/classes/{class_id}/overview` → `class_overview(ctx)`.
+2. `POST /api/teacher/assistant/ask` `{class_id, question (≤500), student_id?}` → `AssistantAnswer` + `fallback_used`; servis `build_teacher_assistant()` (tek örnek, açılışta).
+3. `GET /api/teacher/sessions/{session_id}/summary` → `summarize_session(session)`.
+4. `ClassContext` kurulumu (öneri, demo için): `build_sample_class()` sınıf arkadaşlarını verir; Ece'nin twin'i, kanıtları ve oturumları depodan gelir ve örnekteki Ece'nin yerine konur. Böylece demoda Ece'nin canlı oturumu sınıf analizine anında yansır; ekranda "örnek veri" etiketi (`is_sample`).
+5. Kabul: reset → `overview` Ece'yi "yanılgısı süren"de gösterir; Yol A sonrası "ipucusuz çözen"e geçer; `ask` "Ece ne öğrendi?" sorusuna her cümlesi atıflı cevap döner; MOCK'ta şablon cevap.
+
+### CROSS_TEAM_REQUEST → Zilan / Gizem (ekran, Faz 2B S2-07 genişletmesi; süre yeterse)
+- Sınıf sayfası: `overview` grupları ve öneriler, her oranda pay/payda, "örnek veri" etiketi.
+- Asistan kutusu: soru alanı, önerilen sorular ("Ece ne öğrendi?", "Yoğunlukta kimler takıldı?", "Yarın derse nasıl başlayayım?"), her cümlenin yanında atıf çipi (tıklayınca kanıt kartı), "Kural tabanlı veriden, AI anlatımı (öneri)" etiketi, `fallback_used` ise "şablon cevap" rozeti.
+
+### CROSS_TEAM_REQUEST → Gizem (S-010 cevabı)
+- pgvector için embedding: **bge-m3, `vector(1024)`** (Ollama'da `ollama show bge-m3` → embedding length 1024, MIT). Kolon ve migration teslim sonrası (S2-04 ile birlikte düşünülebilir).

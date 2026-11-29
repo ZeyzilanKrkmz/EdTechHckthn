@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Iterable, Iterator
 from dataclasses import dataclass
 
 from app.ai.kiko_prompt import ReplyIntent
@@ -45,7 +46,11 @@ _HEDGE = _rx(r"\b(belki|galiba|sanirim|olabilir|bilmiyorum|emin degilim|herhalde
 _QUESTION = _rx(r"\?\s*$|\bm[iu](s[iu]n|d[iu]r|y[iu][mz])?\b")
 
 # --- Derinlik aşaması ---------------------------------------------------------------------
-_DEPTH = _rx(r"\b(derin\w*|yukseklig\w*|yukseklik\w*|seviye\w*|kuyu\w*)|\b\d+\s*metre\b")
+# Y2.2 (sabah incelemesi, batarya E): "suyun boyu", "ne kadar yüksek", "ne kadar aşağıda".
+_DEPTH = _rx(
+    r"\b(derin\w*|yukseklig\w*|yukseklik\w*|seviye\w*|kuyu\w*|boy(u|una|unu|undan|lari|lar\w*)?)\b|"
+    r"\b\d+\s*metre\b|\bne\s+kadar\s+(yuksek|asagi|derin)\w*"
+)
 _DEPTH_VERDICT = _rx(
     r"\b(ayni\w*|esit\w*|bagli\w*|onemli\w*|belirle\w*|belirleyici|artar|artiyor|"
     r"orantili|fazla\w*|yuksek\w*|buyuk\w*|degisir|artiri\w*|etkiler|etkiliyor|ilgili\w*)"
@@ -65,7 +70,7 @@ _WEIGHT_ABOVE = _rx(r"\bust\w*\s+(\w+\s+)?agirli\w*")
 # Genel kural: "Ne kadar derine inersek o kadar çok basınç olur." (PR #10 incelemesi)
 # "o kadar" kısmı basınçla ilgili olmalı: "…o kadar çok su olur" yanılgının kendisidir.
 _DEPTH_LAW = _rx(
-    r"\bne\s+kadar\s+(derin|yuksek)\w*.*\bo\s+kadar\b.*"
+    r"\bne\s+kadar\s+(derin|yuksek|asagi)\w*.*\bo\s+kadar\b.*"
     r"\b((cok|fazla|yuksek|buyuk)\s+basin|basin\w*\s+(da\s+)?(artar|fazla|cok|yuksek|buyuk))"
 )
 # İlişki bildiren hüküm ("Derinliğe bağlı.", "Derinlik belirler.") basınçtan söz etmese de
@@ -112,7 +117,11 @@ _SALT_LOCATIVE_HIGHER = _rx(
     # basınçla ilgisizdir (denetci-16).
     r"(\s+olur)?(\s+basin\w*)?\s*$"
 )
-_PRESSURE_LOWER = _rx(r"\bbasin\w*\s+(da\s+)?(daha\s+)?(az|dusuk|kucuk)\w*|\bazalir\b")
+# "basınç … az" ve ters sıra "az basınç" (denetci-23: "o kadar az basınç olur" yasa sayılıyordu).
+_PRESSURE_LOWER = _rx(
+    r"\bbasin\w*\s+(da\s+)?(daha\s+)?(az|dusuk|kucuk)\w*|\bazalir\b|"
+    r"\b(daha\s+)?(az|dusuk|kucuk)\s+basin"
+)
 
 
 # Olumsuzlama/karşıtlık (denetim bulgusu: "Derinlik hiç önemli değil.", "bağlı olamaz",
@@ -176,11 +185,26 @@ _DENSITY_LAW = _rx(
 )
 # Somut cevapta iddia ile gerekçe bağlanmalı: "tuzlu yoğun basınç fazla" kelime yığınıdır.
 _LINKED = _rx(r"\b(icin|cunku|oldugundan|yuzden|nedenle|dolayi|yani|ve)\b")
-_HIGHER_WORD = _rx(r"\b(daha\s+)?(fazla|yuksek|buyuk|cok)\b")
+_HIGHER_WORD = _rx(r"\b(daha\s+)?(fazla|yuksek|buyuk|cok)\b|\bartar\b|\bartiyor\b")
 # Basınç kelimesi olmadan da tahmin: "Tuzlu suda daha fazla olur çünkü daha yoğun."
 _MORE_HAPPENS = _rx(r"\btuzlu\w*\s+(\w+\s+)?(daha\s+)?(fazla|yuksek|buyuk|cok)\s+olur\b")
 # Tahmin basınçla ilgili olmalı: "Tuzlu su daha çok yer kaplar." tahmin değildir.
 _PREDICTION_CONTEXT = _rx(r"\bbasin|\bolur\b")
+# Anlatım sorusunun ("tuzlu su tankının dibi için ne söylersin?") kısa doğal cevapları (AI-08
+# denetimi). Tam eşleşme: yalnız yer sözü + "basınç daha fazla"; başka kavram geçerse sayılmaz
+# ("Geniş tankta basınç daha fazla olur." yanılgıdır, "Hava basıncı…" konu dışıdır).
+_PLACE = r"(bence\s+)?((tank\w*|dib\w*|dip\w*|orada|onun|o)\s+){0,3}"
+_BARE_HIGHER = re.compile(
+    rf"{_PLACE}(basin\w*\s+(da\s+)?(daha\s+)?(fazla|yuksek|buyuk|cok)\w*|"
+    r"(daha\s+)?(fazla|yuksek|buyuk|cok)\s+basin\w*|basin\w*\s+artar)"
+    r"(\s+(olur|olurdu|olacak|olusur|yapar))?"
+)
+_SALT_TANK_HIGHER = re.compile(
+    r"(bence\s+)?(tuzlu\s+su(yun)?\s+(tank\w*nda|tank\w*\s+dibinde)|tuzlu\s+olan\w*)\s+"
+    r"(daha\s+)?(fazla|yuksek|buyuk|cok)(\s+olur)?"
+)
+# Tank boyutu iddiası tahmin değildir: "Tuzlu su tankı daha büyük."
+_TANK_SIZE = _rx(r"\btank\w*\s+(daha\s+)?(buyuk|yuksek|genis|dar|kucuk)")
 # Derinliği küçümseyen/reddeden: "derinlik önemsiz", "derinlik farketmez", "derinlik az olsa da"
 # (AI-06 denetimi: kuralın tamamı kabul edilirken derinliğin ne dendiğine bakılmalı).
 _DEPTH_DISMISSED = _rx(
@@ -203,7 +227,14 @@ _REASONED_EQUALITY = _rx(r"\b(cunku|icin|oldugundan|yuzden|dolayi)\b")
 _PRESSURE_EQUAL = _rx(
     r"\bbasin\w*\s+(\w+\s+){0,2}(ayni|esit)\w*|\b(ayni|esit)\w*\s+basin|\bikisi\s+(de\s+)?esit"
 )
-_DEPTH_EQUAL = _rx(r"\b(derin|yuksekl|seviye)\w*\s+(\w+\s+)?(de\s+|da\s+)?(ayni|esit)\w*")
+_DEPTH_EQUAL = _rx(r"\b(derin|yuksekl|seviye|boy)\w*\s+(\w+\s+)?(de\s+|da\s+)?(ayni|esit)\w*")
+# Y2.3 (batarya D): "yukarıdaki hava suyu aşağı bastırır" gerekçesi derinlik açıklaması değildir;
+# sıvı basıncını açık hava basıncına bağlar.
+# "Ne kadar derin olursa olsun basınç aynı" derinliği önemsizleştirir (denetci-23).
+_DEPTH_DISMISSED_LAW = _rx(r"\bne\s+kadar\s+(derin|yuksek|asagi)\w*\s+(\w+\s+)?olursa\s+olsun")
+_AIR_REASON = _rx(
+    r"\bhava\w*\s+(\w+\s+){0,3}(bastir|it|ezer|sikistir|agirlig|yuk)\w*|\bhava\s+basinc\w*"
+)
 
 
 def _clear_statement(t: str) -> bool:
@@ -241,6 +272,8 @@ def _has_blocking_negation(t: str) -> bool:
 def explains_depth(text: str) -> bool:
     """Öğrenci derinlik/yükseklik kuralını kendi sözleriyle açıkladı mı?"""
     t = _WEIGHT_ABOVE.sub(" ", fold(text))
+    if _AIR_REASON.search(t) or _DEPTH_DISMISSED_LAW.search(t):
+        return False
     if not _clear_statement(t) or _NEGATED_DEPTH.search(t) or _NEGATED_EQUAL.search(t):
         return False
     if _has_blocking_negation(t) or _CONTRAST_TO_MISCONCEPTION.search(t):
@@ -272,6 +305,7 @@ _SALT_PRESSURE_HIGHER = _rx(
     r"\btuzlu\s+su(da|yun|\s+tankinda)?\s+(\w+\s+){0,2}basin\w*\s+(da\s+)?(daha\s+)?"
     r"(fazla|cok|yuksek|buyuk)"
 )
+_FRESH_YARDSTICK = _rx(r"\btatli\s+suyunki(nden|ne\s+gore)\b")
 _FRESH_LIGHTER = _rx(r"\btatli\s+su\w*\s+(daha\s+)?hafif\w*")
 
 
@@ -312,7 +346,162 @@ def explains_density(text: str) -> bool:
         # Gerekçe bağlacı ya da virgülle ayrılmış iddia + gerekçe ("Tuzlu su yoğun, basınç
         # fazla."); "tuzlu yoğun basınç fazla" kelime yığınıdır.
         and (_LINKED.search(t) or "," in text)
+        # "Tuzlu suda daha fazla olur çünkü geniş tank daha ağır." gerekçe yanılgıdır (denetci-18).
+        and _reason_clause_ok(text)
     )
+
+
+# Tek mesajlı açıklamada gerekçe kusuru (denetci-18..21): yanlış özne, ters yön ya da miktar
+# yanılgısı "X daha yoğun/ağır" öznesi ya da "yoğunluğu düşük" yüklemi konumunda aranır.
+# Yalnız ret yönünde kullanılır (explains_density'yi daraltır). Ayrı "Neden?" sonrası gerekçe
+# kısayolu karar A (K-019 eki) ile kaldırıldı: kurallar yanlış gerekçeleri güvenle ayıramadı.
+# Yanlış özne: "yağ daha yoğun", "geniş tank daha ağır", "kabı daha ağır", "ben daha ağırım".
+_REASON_WRONG_SUBJECT = _rx(
+    r"\b(yag\w*|zeytin\w*|sut\w*|bal|alkol\w*|civa\w*|tas|tasi|buz\w*|demir\w*|ben|sen|"
+    r"dalgic\w*|hava\w*|kab\w*|kap|tank\w*|genis\s+\w+|tatli\s+su\w*)\s+(daha\s+)?(cok\s+)?"
+    r"(yogun|agir)"
+)
+# Ters yön ya da olumsuz: "yoğunluğu düşük", "daha az yoğun", "yoğun değil/olmadığı/olmayabilir",
+# "yoğunluk aynı/önemsiz"; "hafif" (tatlı su dönüşümünden sonra kalan) ters yöndür.
+_REASON_REVERSE_FORM = _rx(
+    r"\b(yogunlu|agirli|kutle)\w*\s+(daha\s+)?(dusuk|kucuk|az|ayni|esit|onemsiz|farksiz)\b|"
+    r"\b(daha\s+)?az\s+(yogun|agir)|\b(yogun|agir)\w*\s+(degil|olma\w*)|\bhafif"
+)
+# Miktar yanılgısı: "çok su var", "suyun/sıvının miktarı fazla" ("tuz miktarı" serbest).
+_REASON_AMOUNT = _rx(r"\b(cok|fazla)\s+su\b|\b(su|suyun|sivi\w*)\s+miktar\w*")
+# "aynı derinlikte/hacimde/miktarda" ölçüttür.
+_SAME_MEASURE = _rx(r"\bayni\s+(derinlik|hacim|miktar)\w*")
+
+
+def _reason_text(text: str) -> str:
+    # "tatlı su daha hafif" = "tuzlu su daha ağır"; "tatlı sudan/suyunkinden" ölçüttür, silinir.
+    t = _FRESH_LIGHTER.sub("tuzlu su daha agir", fold(text))
+    t = _COMPARED_TO_FRESH.sub(" ", t)
+    t = _FRESH_YARDSTICK.sub(" ", t)
+    t = _SAME_MEASURE.sub(" ", t)
+    return " ".join(t.split())
+
+
+def _reason_flaw(t: str) -> bool:
+    return bool(
+        _REASON_WRONG_SUBJECT.search(t)
+        or _REASON_REVERSE_FORM.search(t)
+        or _REASON_AMOUNT.search(t)
+    )
+
+
+def _reason_clause_ok(text: str) -> bool:
+    """Tek mesajlı açıklamada gerekçe de aynı konumsal kusurları taşımamalı.
+
+    "çünkü/zira" ile kurulan gerekçe ayrıca `mentions_density`'nin tutucu filtresinden geçer
+    (Y2, sabah incelemesi + denetçi listesi): "çünkü geniş tankın suyu daha ağır", "çünkü daha
+    yoğun ama aslında basınç aynı", "çünkü daha ağır olan tatlı su" bağımsız +35 alıyordu.
+    Elenen doğru cevap yalnız ipucu alır (güvenli taraf).
+    """
+    if _reason_flaw(_reason_text(text)):
+        return False
+    for part in _SENTENCE_END.split(text):
+        t = fold(part)
+        m = _BECAUSE.search(t)
+        if m:
+            return not _clause_flawed(t[m.end() :])
+    return True
+
+
+_SENTENCE_END = re.compile(r"[.;!?]+")
+_BECAUSE = _rx(r"\b(cunku|zira)\b")
+
+
+def _clean_clause(clause: str) -> str:
+    """Kusur aramadan önce ölçüt ve doğru öncülleri sil (mentions_density ile aynı temizlik)."""
+    r = _SALT_AMOUNT.sub(" ", _reason_text(clause))
+    # "şekil fark etmez", "genişlik önemli değil" doğru karşıtlıktır, yanılgı değil.
+    r = _CONTRASTED.sub(" ", r)
+    return " ".join(_SALT_TANK.sub("tuzlu su", _SOUND_PREMISE.sub(" ", r)).split())
+
+
+def _clause_flawed(clause: str) -> bool:
+    r = _clean_clause(clause)
+    return bool(
+        _FULL_DENSITY_BLOCK.search(r)
+        or _LOOSE_FLAW.search(r)
+        or _WRONG_CONCLUSION.search(r)
+        or _WRONG_LIQUID_HEAVIER.search(r)
+        or _MISCONCEPTION_TERM.search(r)
+        or re.search(r"\b(buyuk|kucuk)\s+tank", r)
+    )
+
+
+# Yalnız mentions_density için gevşek kusurlar (ortak kurallara dokunmadan): "hacmi",
+# "yağ gibi", "yoğunluğu çok düşük".
+_LOOSE_FLAW = _rx(
+    r"\bhacm\w*|\bhava\w*|\b(yag|zeytin|sut|bal|civa|tas|buz|demir)\w*\s+gibi\b|"
+    r"\b(yogunlu|agirli|kutle)\w*\s+(cok\s+|biraz\s+)?(dusuk|kucuk|az)\b"
+)
+
+# Yoğunluk yargısı biçimi: tek başına "Yoğunluk." anahtar kelimedir, yargı değildir.
+_DENSITY_CLAIM = _rx(
+    r"\b(daha\s+)?(cok\s+)?(yogun|agir)(dur|dir|du|di)?\b|"
+    r"\b(yogunlu|agirli|kutle)\w*\s+(daha\s+)?(fazla|yuksek|buyuk|cok)|"
+    r"\byogunlu\w*\s+artir\w*|\b(yogun|agir)la\w*|\byogunluk\s+fark\w*"
+)
+_SALT_AMOUNT = _rx(r"\btuz\s+miktar\w*")
+# 7. tur: senaryonun doğru öncülleri ve ölçütleri yanılgı/çelişki sayılmaz; silinir.
+# "derinlik aynı (ama)", "iki tankta da derinlik aynı", "aynı bardakta", "tatlı su değil".
+_SOUND_PREMISE = _rx(
+    r"\b((iki\s+tankta|ikisinde|her\s+ikisinde)\s+(de|da)\s+)?derinlik\w*\s+(de\s+|da\s+)?"
+    r"ayni\w*(\s+(ama|fakat|ancak))?|\bayni\s+bardak\w*|\btatli\s+su\s+degil\w*"
+)
+_SALT_TANK = _rx(r"\btuzlu\s+su(yun)?\s+tank\w*")
+# Çelişki, geri alma, eşitlik/değişmezlik, önemsizleştirme, başka özne ya da yanılgı varlığı.
+_FULL_DENSITY_BLOCK = _rx(
+    r"\b(ama|fakat|ancak|lakin|aslinda|hayir|degil\w*|ayni\w*|esit\w*|degismez\w*|"
+    r"degismiyor\w*|farksiz|onemsiz|tatli\w*|genis\w*|kap|kab\w*|tank\w*|derin\w*|ikis\w*|"
+    r"her\s+iki\w*|miktar\w*)\b|\bfarkli\s+olmaz|\bcok\s+su\b"
+)
+
+
+def mentions_density(text: str) -> bool:
+    """Yoğunluk/ağırlıktan söz eden, kusursuz ama tam olmayan cevap ("Çünkü daha yoğun.").
+
+    Karar A: görevi bitirmez; ders ya da aynı gerekçeyi soran ipucu yerine Kiko tek cümle ister
+    (5. tur denetimi: anlatımdan sonra doğru gerekçe yeniden ders alıyordu).
+    """
+    t = fold(text)
+    if not _clear_statement(t) or _PRESSURE_LOWER.search(t):
+        return False
+    # "aynı hacimde", "tatlı sudan", "tatlı su değil" ölçüttür; kusurlar ve olumsuzlama
+    # temizlenmiş metinde aranır.
+    r = _SALT_AMOUNT.sub(" ", _reason_text(text))  # "tuz miktarı" yanılgı değildir
+    r = " ".join(_SALT_TANK.sub("tuzlu su", _SOUND_PREMISE.sub(" ", r)).split())
+    if _has_blocking_negation(r):
+        return False
+    if _WRONG_LIQUID_HEAVIER.search(r) or _MISCONCEPTION_TERM.search(r) or _LOOSE_FLAW.search(r):
+        return False
+    # Tutucu: bu niyet görevi bitirmez, yanlışlıkla elenen cevap yalnız ipucu alır. Tam ama yanlış
+    # inanç ("…ama basınç aynı kalır", "daha yoğun olan tatlı su") düzeltme almalı (6. tur).
+    if _FULL_DENSITY_BLOCK.search(r) or _WRONG_CONCLUSION.search(r) or _DEPTH_DISMISSED.search(t):
+        return False
+    return bool(_DENSITY_CLAIM.search(r)) and _reason_clause_ok(text)
+
+
+def restates_depth(text: str) -> bool:
+    """Yoğunluk aşamasında saf derinlik tekrarı: "Derinlik aynı olduğu için basınç aynı."
+
+    Dar: yalnız eşitlik ya da doğru karşıtlık biçimi ve yoğunluk/sıvı sözü yok. "Derin tankta
+    basınç daha fazla", "tuzlu su daha yoğun, basınç aynı" basamağa gider (yanlış inanç).
+    """
+    t = fold(text)
+    if _DENSITY_CONCEPT.search(t) or _SALT.search(t) or "tatli" in t:
+        return False
+    shaped = (
+        _PRESSURE_EQUAL.search(t)
+        or _DEPTH_EQUAL.search(t)
+        or _BOTH_EQUAL.search(t)
+        or _CONTRASTED.search(t)
+        or _DEPTH_MATTERS.search(t)
+    )
+    return bool(shaped) and explains_depth(text)
 
 
 def predicts_salt_higher(text: str) -> bool:
@@ -325,7 +514,16 @@ def predicts_salt_higher(text: str) -> bool:
         return False
     if _WRONG_LIQUID_HEAVIER.search(t):
         return False
-    return bool(_SALT.search(t) and _HIGHER_WORD.search(t) and _PREDICTION_CONTEXT.search(t))
+    bare = " ".join(re.findall(r"\w+", t))
+    if _SALT.search(t):
+        if _SALT_TANK_HIGHER.fullmatch(bare):
+            return True
+        return bool(
+            _HIGHER_WORD.search(t) and _PREDICTION_CONTEXT.search(t) and not _TANK_SIZE.search(t)
+        )
+    # Bu aşamada değişen tek sıvı tuzlu su: sıvı adı geçmeyen "Dibinde basınç daha fazla olur."
+    # tuzlu su tankı için tahmindir (AI-08 denetimi; Kiko'nun anlatım sorusu bunu soruyor).
+    return bool(_BARE_HIGHER.fullmatch(bare))
 
 
 _NEGATION = re.compile(r"\b(degil\w*|olmaz|olamaz)\b")
@@ -357,7 +555,96 @@ def states_misconception(text: str) -> bool:
     return bool(_MISCONCEPTION.search(t)) and not _NEGATION.search(t)
 
 
-def next_turn(state: SimulationState, student_message: str) -> Transition:
+# Takılan öğrenciye basamak (UX H6, K-019). Takılış: aşamayı ilerletmeyen öğrenci mesajı.
+EASY_HINT_AT = 3  # 3. ve 4. takılışta kolay ipucu
+TEACH_AT = 5  # 5. takılıştan itibaren Kiko kuralı anlatır, uygulamayı öğrenciye bırakır
+_STUCK_STAGES = frozenset({SimulationState.depth_probe, SimulationState.density_transfer})
+# Öğrenci doğru yöndeyse (kısmi derinlik, gerekçesiz doğru tahmin) normal soru sürer; basamak
+# yalnız yolunu kaybetmiş öğrenciye gelir. Bu turlar yine de takılış sayılır.
+_LOST_INTENTS = frozenset(
+    {
+        ReplyIntent.defend_misconception,
+        ReplyIntent.answer_request,
+        ReplyIntent.hint_density,
+        ReplyIntent.answer_request_transfer,
+    }
+)
+_LADDER = {
+    SimulationState.depth_probe: (ReplyIntent.easy_hint_depth, ReplyIntent.teach_depth),
+    SimulationState.density_transfer: (ReplyIntent.easy_hint_density, ReplyIntent.teach_density),
+}
+
+
+# "Tek cümle yaz" en fazla bu kadar art arda gelir (6. tur: aynı yarım gerekçe sonsuz döngü
+# yapıyordu); sonra normal basamak (ipucu → kolay ipucu → anlatım) sürer.
+MAX_FULL_REQUESTS = 2
+
+
+def next_turn(
+    state: SimulationState,
+    student_message: str,
+    stuck: int = 0,
+    full_requests: int = 0,
+) -> Transition:
+    """Tur kararı. `stuck`: bu aşamada bu mesajdan önceki art arda takılış sayısı.
+    `full_requests`: hemen önceki art arda `ask_full_density` turu sayısı.
+
+    Saf fonksiyondur; sayaçlar transcript'ten `replay` ile hesaplanır (sohbet ve
+    evaluator aynı hesabı kullanır).
+    """
+    turn = _classify(state, student_message)
+    if turn.intent is ReplyIntent.ask_full_density and full_requests >= MAX_FULL_REQUESTS:
+        turn = Transition(state, ReplyIntent.hint_density)
+    if turn.state is not state or state not in _STUCK_STAGES or turn.intent not in _LOST_INTENTS:
+        return turn
+    easy, teach = _LADDER[state]
+    count = stuck + 1
+    if count >= TEACH_AT:
+        return Transition(state, teach)
+    if count >= EASY_HINT_AT:
+        return Transition(state, easy)
+    return turn
+
+
+@dataclass(frozen=True)
+class ReplayStep:
+    before: SimulationState
+    text: str
+    turn: Transition
+    stuck_after: int  # bu mesajdan sonraki art arda takılış sayısı
+    full_requests_after: int  # bu mesajla biten art arda "tek cümle yaz" sayısı
+
+
+def replay(student_messages: Iterable[str]) -> Iterator[ReplayStep]:
+    """Öğrenci mesajlarını baştan oynatır; her tur için kararı ve sayaçları verir."""
+    state, stuck, full = SimulationState.misconception_present, 0, 0
+    for text in student_messages:
+        turn = next_turn(state, text, stuck, full)
+        stuck = stuck + 1 if turn.state is state and state in _STUCK_STAGES else 0
+        full = full + 1 if turn.intent is ReplyIntent.ask_full_density else 0
+        yield ReplayStep(state, text, turn, stuck, full)
+        state = turn.state
+
+
+def turn_counters(student_messages: Iterable[str], state: SimulationState) -> tuple[int, int]:
+    """Sıradaki tur için (takılış, art arda "tek cümle yaz"); aşama uyuşmazsa (0, 0)."""
+    last: ReplayStep | None = None
+    for step in replay(student_messages):
+        last = step
+    if last is None or last.turn.state is not state:
+        return 0, 0
+    return last.stuck_after, last.full_requests_after
+
+
+def stuck_turns(student_messages: Iterable[str], state: SimulationState) -> int:
+    """Oturumun şu anki aşamasında art arda takılış sayısı.
+
+    Oynatılan aşama backend'in kaydettiği aşamayla uyuşmazsa 0 döner (basamak verilmez).
+    """
+    return turn_counters(student_messages, state)[0]
+
+
+def _classify(state: SimulationState, student_message: str) -> Transition:
     """Başlangıç turu problemi kurar; completed yalnız backend değerlendirmesiyle yazılır."""
     if state is SimulationState.misconception_present:
         return Transition(SimulationState.depth_probe, ReplyIntent.opening_misconception)
@@ -383,6 +670,11 @@ def next_turn(state: SimulationState, student_message: str) -> Transition:
         return Transition(SimulationState.ready_to_evaluate, ReplyIntent.wrap_up)
     if predicts_salt_higher(student_message):
         return Transition(state, ReplyIntent.ask_density_reason)
+    if mentions_density(student_message):
+        return Transition(state, ReplyIntent.ask_full_density)
+    if restates_depth(student_message):
+        # Y2.4: derinliği yeniden açıklayan öğrenci yolunu kaybetmedi; ipucu değil aynı soru.
+        return Transition(state, ReplyIntent.restate_transfer)
     if asks_for_answer(student_message):
         return Transition(state, ReplyIntent.answer_request_transfer)
     return Transition(state, ReplyIntent.hint_density)

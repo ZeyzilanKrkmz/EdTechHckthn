@@ -62,6 +62,11 @@ _DEPTH_RULE = [
     # Ölçümde kaçanlar: "taban basıncı aynı olmalı", canlı testte: "basınç da aynı olur"
     re.compile(r"basın\w*\s+(da\s+|de\s+|ise\s+|hep\s+)?(aynı|eşit)"),
     re.compile(r"(aynı|eşit)\s+basın"),
+    # Eşanlamlılar (denetci-10..18 ORTA): "dipteki etki de aynı", "kuvvet eşit", "aynı baskı"
+    re.compile(
+        r"\b(etki|kuvvet|baskı|itme|itiş|sıkış)\w*\s+(da\s+|de\s+|ise\s+|hep\s+)?(aynı|eşit)"
+    ),
+    re.compile(r"(aynı|eşit)\s+(etki|kuvvet|baskı|itme|itiş|sıkış)\w*\b"),
     re.compile(r"doğru\s+cevap"),
     re.compile(r"\bp\s*=\s*"),
     re.compile(r"\b(h\s*[x×*·.]\s*d|d\s*[x×*·.]\s*g\s*[x×*·.]\s*h)\b"),
@@ -71,7 +76,7 @@ _DEPTH_RULE = [
 # "Basınç yükseklikle ilgili, taban alanı etkilemez." Geniş bir ağdır; bilinçli olarak güvenli
 # tarafta kalır (bazı zararsız cümleler de yedeğe düşer).
 # Eşanlamlılar (denetim): "dipte o kadar çok sıkışma olur", "kuvvet".
-_RULE_SUBJECT = re.compile(r"basın|sıkış|kuvvet")
+_RULE_SUBJECT = re.compile(r"basın|sıkış|kuvvet|baskı|\bitme\b|itiş")
 # "derin(?!\s+deniz)": senaryo adı "Derin Deniz Üssü" yanlış alarm vermesin.
 _RULE_DIMENSION = re.compile(
     r"yüksekli|derin(?!\s+deniz)|taban|alan|genişli|şekl|miktar|hacim|seviye|\bboy|kuyu|sığ"
@@ -104,7 +109,11 @@ _DENSITY_RULE = [
     re.compile(r"zeytinyağ\w*[^.?!]*\bbasın\w*\s+(daha\s+)?(az|düşük|küçük)"),
     # Denetim bulgusu: "Tuzlu suyun dibinde basınç daha çoktur.", "Tuzlu su daha ağırdır, o
     # yüzden dipte daha çok iter."
-    re.compile(r"tuzlu\s+su\w*[^.?!]*\bdaha\s+(çok|ağır|yoğun|fazla|yüksek|büyük)"),
+    re.compile(r"tuzlu\s+su\w*[^.?!]*\bdaha\s+(çok|ağır|yoğun|fazla|yüksek|büyük|sıkı|koyu|güçlü)"),
+    # Eşanlamlılar (denetim ORTA): "tuzlu su daha sıkı", "tuzlu suda kuvvet daha büyük"
+    re.compile(
+        r"tuzlu\s+su\w*[^.?!]*\b(etki|kuvvet|baskı|itme|itiş)\w*\s+(daha\s+)?(çok|fazla|büyük|güçlü)"
+    ),
     re.compile(r"dip\w*[^.?!]*(daha\s+)?(çok|fazla)\s+(iter|bastır)"),
 ]
 
@@ -121,7 +130,7 @@ _PREMATURE = re.compile(
 # "neden?" sorusu ipucu taşımamalı: ağırlık/yoğunluk kelimesi ya da tahmini onaylayan cümle
 # (PR #10 denetimi: "Tuzlu su ile tatlı sudan hangisi daha ağır sence?" ipucunun aynısı).
 _REASON_HINT = re.compile(
-    r"yoğun|ağır|hafif|kütle|tuzlu\w*[^.?!]*basın\w*[^.?!]*(fazla|yüksek|büyük|çok)|"
+    r"yoğun|ağır|hafif|kütle|sıkı|koyu|tuzlu\w*[^.?!]*basın\w*[^.?!]*(fazla|yüksek|büyük|çok)|"
     r"basın\w*[^.?!]*(fazla|yüksek|büyük)[^.?!]*tuzlu"
 )
 
@@ -132,6 +141,8 @@ _REQUIRED_TOPIC: dict[ReplyIntent, re.Pattern[str]] = {
     ReplyIntent.hint_density: re.compile(r"tuzlu|tatlı|zeytinyağ|yoğun|sıvı|ağır|hafif"),
     # Hedef "neden öyle düşündüğünü sor" diyor; "Neden öyle düşündün?" konu dışı sayılmamalı.
     ReplyIntent.ask_density_reason: re.compile(r"tuzlu|tatlı|sıvı|neden|niçin|sebep"),
+    ReplyIntent.ask_full_density: re.compile(r"tuzlu"),
+    ReplyIntent.restate_transfer: re.compile(r"tuzlu"),
 }
 _NON_WORD = re.compile(r"[^\w]+")
 # Prompt sızıntısı / rol kayması: Kiko öğrenciden üçüncü şahısla bahsetmez, etiket yazmaz
@@ -175,12 +186,43 @@ _DEPTH_STRICT = {
 }
 # Öğrenci henüz doğruyu bulmamışken onay/övgü yasak. hint_density: transfer sorusu henüz
 # çözülmedi (canlı testte yanlış cevaba "Yine doğru fark ettin!").
-_AGREEMENT_FORBIDDEN = _DEPTH_STRICT | {ReplyIntent.hint_density, ReplyIntent.ask_density_reason}
+_AGREEMENT_FORBIDDEN = _DEPTH_STRICT | {
+    ReplyIntent.hint_density,
+    ReplyIntent.ask_density_reason,
+    ReplyIntent.ask_full_density,
+    ReplyIntent.easy_hint_depth,
+    ReplyIntent.easy_hint_density,
+}
+# Kolay derinlik ipucu (K-019) kuralı söylemez; derinlik aşamasının cevap denetimi uygulanır.
+_NO_DEPTH_RULE = _DEPTH_STRICT | {ReplyIntent.easy_hint_depth}
+# Basamaklar (K-019) ipucu verir ya da kuralı anlatır ama iki tank için sonucu öğrenciye bırakır.
+_LADDER = {
+    ReplyIntent.easy_hint_depth,
+    ReplyIntent.easy_hint_density,
+    ReplyIntent.teach_depth,
+    ReplyIntent.teach_density,
+}
+_EQUAL_PRESSURE = re.compile(
+    r"(basın|kuvvet|baskı|itme|itiş)\w*[^.?!]*\b(aynı\w*|eşit\w*|değişmez|değişmiyor)|"
+    r"\b(aynı|eşit)\s+(basın|kuvvet|baskı|itme|itiş)"
+)
+_MORE = re.compile(r"\b(fazla\w*|yüksek\w*|büyük\w*|daha\s+çok|artar|artıyor)")
+
+
+def _states_tank_conclusion(sentence: str) -> bool:
+    """İki tank için sonuç cümlesi: "basınç aynı" ya da tuzlu suyla birlikte "basınç fazla"."""
+    if _EQUAL_PRESSURE.search(sentence):
+        return True
+    return "tuzlu" in sentence and "basın" in sentence and bool(_MORE.search(sentence))
+
+
 # Yoğunluk cevabı: transfer aşamasında bildirme cümlesinde yasak (ipucu sorusu serbest).
 _DENSITY_FORBIDDEN = {
     ReplyIntent.concede_and_transfer,
+    ReplyIntent.restate_transfer,
     ReplyIntent.hint_density,
     ReplyIntent.ask_density_reason,
+    ReplyIntent.ask_full_density,
 }
 
 
@@ -261,7 +303,7 @@ def check_reply(
     declaratives = [s for s in sentences if not s.rstrip().endswith("?")]
     questions = [s for s in sentences if s.rstrip().endswith("?")]
 
-    if intent in _DEPTH_STRICT and (
+    if intent in _NO_DEPTH_RULE and (
         any(_any(_DEPTH_RULE, s) for s in sentences)
         or any(_any(_LEADING_QUESTION, s) for s in questions)
         # Bildirme cümleleri + evet/hayır soruları ("Sence basınç derinliğe mi bağlıdır?").
@@ -276,6 +318,8 @@ def check_reply(
         and any(_PRESSURE_CLAIM.search(s) for s in declaratives)
     ):
         violations.append(Violation.unhedged_claim)
+    if intent in _LADDER and any(_states_tank_conclusion(s) for s in sentences):
+        violations.append(Violation.direct_answer)
     density_targets = declaratives + [s for s in questions if _YES_NO.search(s)]
     if intent in _DENSITY_FORBIDDEN and any(_any(_DENSITY_RULE, s) for s in density_targets):
         violations.append(Violation.density_answer)

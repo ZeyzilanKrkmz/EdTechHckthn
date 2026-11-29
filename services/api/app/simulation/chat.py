@@ -5,8 +5,9 @@ from __future__ import annotations
 from app.ai.config import AISettings
 from app.ai.factory import build_providers
 from app.ai.kiko_composer import KikoReplyComposer
+from app.models import ChatRole
 from app.orchestration.ports import KikoTurn, SimulationSession
-from app.simulation.state_machine import next_turn
+from app.simulation.state_machine import next_turn, turn_counters
 
 
 class SimulationChatService:
@@ -14,7 +15,9 @@ class SimulationChatService:
         self._composer = composer
 
     def reply(self, session: SimulationSession, student_message: str) -> KikoTurn:
-        transition = next_turn(session.state, student_message)
+        students = (m.text for m in session.transcript if m.role is ChatRole.student)
+        stuck, full_requests = turn_counters(students, session.state)
+        transition = next_turn(session.state, student_message, stuck, full_requests)
         reply = self._composer.compose(
             transition.intent,
             transcript=session.transcript,

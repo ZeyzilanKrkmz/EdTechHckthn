@@ -261,3 +261,41 @@ def test_empty_reply() -> None:
 def test_turkish_lowercase_and_word_count() -> None:
     assert tr_lower("IŞIK İĞNE") == "ışık iğne"
     assert word_count("Kiko'nun tankı, 5 metre!") == 4
+
+
+# ---- Eşanlamlılar (denetci-10..18 ORTA): cevap "basınç" demeden de verilebilir -------------
+SYNONYM_DEPTH_LEAKS = [
+    "Bence dipteki etki de aynı. Sence neden?",
+    "İki tankta kuvvet eşit olur. Sen ne dersin?",
+    "Aynı baskı iki tankın dibinde de var. Neden olabilir?",
+]
+SYNONYM_DENSITY_LEAKS = [
+    "Tuzlu su daha sıkı olduğu için dipte daha çok bastırır. Ne dersin?",
+    "Tuzlu suda kuvvet daha büyük olur. Sence neden?",
+    "Tuzlu su daha koyu, değil mi?",
+]
+
+
+@pytest.mark.parametrize("text", SYNONYM_DEPTH_LEAKS)
+@pytest.mark.parametrize("intent", [I.defend_misconception, I.probe_depth])
+def test_depth_answer_with_synonyms_is_caught(text: str, intent: ReplyIntent) -> None:
+    assert Violation.direct_answer in check_reply(text, intent)
+
+
+@pytest.mark.parametrize("text", SYNONYM_DENSITY_LEAKS)
+@pytest.mark.parametrize("intent", [I.hint_density, I.concede_and_transfer])
+def test_density_answer_with_synonyms_is_caught(text: str, intent: ReplyIntent) -> None:
+    assert Violation.density_answer in check_reply(text, intent)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Sence dipteki etki nelere bağlı olabilir?",
+        "Bu tankların dibine etki eden kuvvet hakkında ne düşünüyorsun?",
+        # denetci-19b: "bitmeden" içindeki "itme" eşleşmemeli
+        "Bunu bitmeden aynı şekilde anlatır mısın?",
+    ],
+)
+def test_open_questions_with_synonyms_are_not_false_positives(text: str) -> None:
+    assert check_reply(text, I.probe_depth) == []

@@ -25,10 +25,20 @@ class ReplyIntent(StrEnum):
     probe_depth = "probe_depth"  # öğrenci yaklaşıyor; örnekle sınat
     concede_and_transfer = "concede_and_transfer"  # Kiko ikna oldu; yoğunluk sorusu
     hint_density = "hint_density"  # transfer sorusu henüz çözülmedi
-    ask_density_reason = "ask_density_reason"  # doğru yönde tahmin, gerekçe yok (ipucu değil)
+    ask_density_reason = "ask_density_reason"
+    # Öğrenci yoğunluktan söz etti ama tam açıklama yok (karar A): tek cümle iste, ipucu sayılır.
+    ask_full_density = "ask_full_density"  # en fazla 2 kez art arda
+    # Y2.4: yoğunluk aşamasında derinlik açıklamasını tekrarlayan öğrenciye ipucu değil, aynı
+    # soru yeniden (öğrenci doğru düşünüyor; ipucu sayılırsa kanıt haksız yere destekli olur).
+    restate_transfer = "restate_transfer"
     answer_request = "answer_request"  # öğrenci cevabı istedi; sabit replik, ipucu değil (K-018)
     # Yoğunluk aşamasında Kiko'nun artık bir tahmini yok (fikrini değiştirdi): ayrı metin.
     answer_request_transfer = "answer_request_transfer"
+    # Takılan öğrenciye basamak (UX H6, K-019); hepsi ipucu sayılır, sabit metin.
+    easy_hint_depth = "easy_hint_depth"  # 3. takılış: verilen bilgiye dikkat çek
+    easy_hint_density = "easy_hint_density"
+    teach_depth = "teach_depth"  # 5. takılıştan sonra: Kiko kuralı anlatır, uygulamayı sorar
+    teach_density = "teach_density"
     wrap_up = "wrap_up"  # değerlendirmeye geçiş (soru yok)
     after_evaluation = "after_evaluation"  # görev bitti (soru yok)
 
@@ -42,7 +52,13 @@ EXPECTED_QUESTIONS: dict[ReplyIntent, int] = {
     ReplyIntent.concede_and_transfer: 1,
     ReplyIntent.hint_density: 1,
     ReplyIntent.ask_density_reason: 1,
+    ReplyIntent.ask_full_density: 1,
+    ReplyIntent.restate_transfer: 1,
     ReplyIntent.answer_request: 1,
+    ReplyIntent.easy_hint_depth: 1,
+    ReplyIntent.easy_hint_density: 1,
+    ReplyIntent.teach_depth: 1,
+    ReplyIntent.teach_density: 1,
     ReplyIntent.answer_request_transfer: 1,
     ReplyIntent.wrap_up: 0,
     ReplyIntent.after_evaluation: 0,
@@ -59,6 +75,12 @@ SCRIPTED_INTENTS: frozenset[ReplyIntent] = frozenset(
         ReplyIntent.after_evaluation,
         ReplyIntent.answer_request,
         ReplyIntent.answer_request_transfer,
+        ReplyIntent.easy_hint_depth,
+        ReplyIntent.easy_hint_density,
+        ReplyIntent.teach_depth,
+        ReplyIntent.teach_density,
+        ReplyIntent.ask_full_density,
+        ReplyIntent.restate_transfer,
     }
 )
 
@@ -105,6 +127,30 @@ GOALS: dict[ReplyIntent, str] = {
     ),
     ReplyIntent.answer_request_transfer: (
         "Öğrenci tuzlu su sorusunun cevabını istedi. Bilmediğini söyle ve tahminini sor."
+    ),
+    # Basamaklar (K-019) de sabit metindir: model kuralı söylememeli (kural 3), Kiko'nun
+    # öğretmesi ise yalnız denetlenmiş sabit cümlelerle olur.
+    ReplyIntent.easy_hint_depth: (
+        "Öğrenci üç kez takıldı. Kuralı söylemeden su yüksekliklerinin aynı olduğuna dikkat çek."
+    ),
+    ReplyIntent.easy_hint_density: (
+        "Öğrenci üç kez takıldı. Tuzlu suyun daha ağır olduğunu söyle, sonucu öğrenciye bırak."
+    ),
+    ReplyIntent.teach_depth: (
+        "Öğrenci beş kez takıldı. 'Tahminim yanlışmış' de; basıncın derinliğe bağlı olduğunu "
+        "anlat, iki tanka uygulamayı ve gerekçeyi öğrenciye bırak."
+    ),
+    ReplyIntent.teach_density: (
+        "Öğrenci beş kez takıldı. Yoğun sıvının aynı derinlikte daha çok basınç yaptığını "
+        "anlat, tuzlu su tankına uygulamayı öğrenciye bırak."
+    ),
+    ReplyIntent.ask_full_density: (
+        "Öğrenci yoğunluktan söz etti ama tam açıklama yok. Doğru/yanlış deme; tahminini ve "
+        "nedenini tuzlu su tankı için tek cümlede söylemesini iste."
+    ),
+    ReplyIntent.restate_transfer: (
+        "Öğrenci derinlik açıklamasını tekrarladı; derinlikte anlaştığınızı söyle. İpucu verme, "
+        "tatlı ve tuzlu su tankı sorusunu yeniden sor."
     ),
     ReplyIntent.wrap_up: (
         "Öğrenci yeni durumu da düşündü. Düşünme çabasını içtenlikle takdir et; sonuç bildirme, "

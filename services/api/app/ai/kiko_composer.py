@@ -16,7 +16,7 @@ from app.ai.errors import AIInvalidOutputError
 from app.ai.fallback import run_with_fallback
 from app.ai.kiko_guard import Violation, check_reply
 from app.ai.kiko_prompt import SCRIPTED_INTENTS, ReplyIntent, build_messages
-from app.ai.kiko_replies import MOODS, deterministic_reply
+from app.ai.kiko_replies import MOODS, ORDERED_INTENTS, deterministic_reply, ordered_reply
 from app.ai.provider import LLMProvider
 from app.models import ChatMessage, ChatRole, KikoMood
 
@@ -61,8 +61,13 @@ class KikoReplyComposer:
         last_kiko = previous_kiko[-1:]
         if intent in SCRIPTED_INTENTS:
             # Sabit metin tasarım gereği; model hatası değil → fallback_used=False (K-011).
+            text = (
+                ordered_reply(intent, previous_kiko)
+                if intent in ORDERED_INTENTS
+                else deterministic_reply(intent, variant_key, avoid=last_kiko)
+            )
             return ComposedReply(
-                text=deterministic_reply(intent, variant_key, avoid=last_kiko),
+                text=text,
                 mood=MOODS[intent],
                 fallback_used=False,
                 source=SCRIPTED,
