@@ -2,7 +2,7 @@ import type { TeacherDashboardResponse } from "../../api/types";
 import { label } from "../../features/content/labels";
 import { TOPIC_LABEL } from "../../features/teacher/evidence";
 import { FOCUS_TOPIC } from "../../features/twin/mastery";
-import { Button, EmptyState, PageHeader } from "../../ui";
+import { EmptyState, PageHeader, SectionCard } from "../../ui";
 import { AiNotice } from "./AiNotice";
 import { EvidenceCard } from "./EvidenceCard";
 import "./TeacherPages.css";
@@ -17,21 +17,13 @@ export function EvidencePage({ data }: { data: TeacherDashboardResponse }) {
       />
       <AiNotice />
       {data.students.map((s) => (
-        <section className="teacher-section" key={s.student_id} aria-labelledby={`ev-${s.student_id}`}>
-          <h2 id={`ev-${s.student_id}`}>
-            {s.name} · {label(TOPIC_LABEL, FOCUS_TOPIC)}
-          </h2>
+        <SectionCard key={s.student_id} id={`ev-${s.student_id}`} title={`${s.name} · ${label(TOPIC_LABEL, FOCUS_TOPIC)}`}>
           {s.evidences.length === 0 ? (
             <EmptyState
               icon="doc"
               title="Henüz öğrenme kanıtı oluşmadı"
               description="Ece bağımsız Derin Deniz simülasyonunu tamamlamadığı için karşılaştırılacak bir öğrenci sözü veya sistem çıkarımı yok. Görev tamamlandığında kanıt otomatik olarak burada görünür."
               testId="evidence-empty"
-              action={
-                <Button href="#/ogrenci/gorevlerim" variant="ghost" icon="play">
-                  Demo görevini görüntüle
-                </Button>
-              }
             />
           ) : (
             <ul className="list-reset stack">
@@ -40,7 +32,7 @@ export function EvidencePage({ data }: { data: TeacherDashboardResponse }) {
               ))}
             </ul>
           )}
-        </section>
+        </SectionCard>
       ))}
     </div>
   );

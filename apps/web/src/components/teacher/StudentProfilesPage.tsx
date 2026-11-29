@@ -2,7 +2,7 @@ import type { StudentTwin } from "../../api/types";
 import { STATUS_LABEL, TOPIC_LABEL } from "../../features/teacher/evidence";
 import { initialsOf } from "../../features/twin/level";
 import { label } from "../../features/content/labels";
-import { PageHeader, StatusMessage } from "../../ui";
+import { FactList, PageHeader, ProfileSummary, SectionCard, StatusMessage } from "../../ui";
 import "./TeacherPages.css";
 
 /**
@@ -20,29 +20,22 @@ export function StudentProfilesPage({ twin }: { twin: StudentTwin | undefined })
       {!twin ? (
         <StatusMessage kind="empty">Öğrenci verisi henüz yok.</StatusMessage>
       ) : (
-        <section className="teacher-section" aria-labelledby="current-profile">
-          <div className="profile-summary">
-            <span className="profile-summary__avatar" aria-hidden="true">
-              {initialsOf(twin.name)}
-            </span>
-            <h2 id="current-profile">{twin.name} · mevcut profil</h2>
+        <SectionCard id="current-profile" title={`${twin.name} · mevcut profil`}>
+          <div className="stack">
+            <ProfileSummary initials={initialsOf(twin.name)} name={twin.name} detail={`${twin.grade}. sınıf`} />
+            <FactList
+              facts={[
+                { label: "Sınıf", value: `${twin.grade}. sınıf` },
+                ...Object.entries(twin.topic_mastery).map(([topic, m]) => ({
+                  label: label(TOPIC_LABEL, topic),
+                  value: `${label(STATUS_LABEL, m.status)} · bağımsız ${m.independent_score}/100, destekli ${m.assisted_score}/100${
+                    m.active_misconceptions.length > 0 ? ` · aktif yanılgı: ${m.active_misconceptions.length}` : ""
+                  }`,
+                })),
+              ]}
+            />
           </div>
-          <dl className="facts">
-            <div>
-              <dt>Sınıf</dt>
-              <dd>{twin.grade}. sınıf</dd>
-            </div>
-            {Object.entries(twin.topic_mastery).map(([topic, m]) => (
-              <div key={topic}>
-                <dt>{label(TOPIC_LABEL, topic)}</dt>
-                <dd>
-                  {label(STATUS_LABEL, m.status)} · bağımsız {m.independent_score}/100, destekli {m.assisted_score}/100
-                  {m.active_misconceptions.length > 0 && ` · aktif yanılgı: ${m.active_misconceptions.length}`}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        </SectionCard>
       )}
     </div>
   );

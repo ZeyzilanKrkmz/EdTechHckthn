@@ -109,7 +109,38 @@ textarea.ui-input {
   box-shadow: 0 0 0 5px var(--color-focus-ring);
 }
 
-.ui-input--file {
-  max-width: 100%;
-  padding: var(--space-1) var(--space-2);
+.ui-radiogroup {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.ui-radiogroup legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+
+.ui-radio {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-w) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  cursor: pointer;
+}
+
+.ui-radio:has(input:checked) {
+  background: var(--color-primary-tint);
+}
+
+.ui-radio input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-primary);
 }

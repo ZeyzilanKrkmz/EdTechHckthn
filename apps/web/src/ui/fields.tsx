@@ -1,15 +1,18 @@
-import { useId, type ReactNode } from "react";
+import { useId, useRef, type KeyboardEventHandler, type ReactNode, type Ref } from "react";
+import { Button } from "./Button";
 import "./fields.css";
 
 interface FieldShellProps {
   label: string;
   hint?: string;
   error?: string;
-  children: (ids: { inputId: string; describedBy: string | undefined; invalid: boolean }) => ReactNode;
+  /** Keeps the label for assistive tech but does not draw it (a search box says what it is by its placeholder). */
+  hideLabel?: boolean;
+  children: (ids: { inputId: string; labelId: string; describedBy: string | undefined; invalid: boolean }) => ReactNode;
 }
 
 /** Label + hint + error wiring in one place, so every field is accessible the same way. */
-function FieldShell({ label, hint, error, children }: FieldShellProps) {
+function FieldShell({ label, hint, error, hideLabel, children }: FieldShellProps) {
   const base = useId();
   const inputId = `${base}-input`;
   const hintId = hint ? `${base}-hint` : undefined;
@@ -17,7 +20,7 @@ function FieldShell({ label, hint, error, children }: FieldShellProps) {
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   return (
     <div className="ui-field">
-      <label className="ui-field__label" htmlFor={inputId}>
+      <label className={hideLabel ? "sr-only" : "ui-field__label"} htmlFor={inputId} id={`${base}-label`}>
         {label}
       </label>
       {hint && (
@@ -25,7 +28,7 @@ function FieldShell({ label, hint, error, children }: FieldShellProps) {
           {hint}
         </p>
       )}
-      {children({ inputId, describedBy, invalid: Boolean(error) })}
+      {children({ inputId, labelId: `${base}-label`, describedBy, invalid: Boolean(error) })}
       {error && (
         <p className="ui-field__error" id={errorId} role="alert">
           {error}
@@ -177,31 +180,170 @@ interface FileFieldProps {
   disabled?: boolean;
   hint?: string;
   error?: string;
+  /** Text of the picker button. */
+  buttonLabel?: string;
 }
 
 /**
- * File picker with the same label, hint and error wiring as every other field.
- * Cancelling the dialog keeps the current selection (it only reports a real pick).
+ * File picker. The native control is hidden and the platform `Button` opens it, so it looks and behaves
+ * like every other button. The input stays in the page (labelled, reachable by assistive tech, and
+ * driveable in tests). Cancelling the dialog keeps the current selection (it only reports a real pick).
  */
-export function FileField({ label, accept, onChange, multiple = false, disabled, hint, error }: FileFieldProps) {
+export function FileField({
+  label,
+  accept,
+  onChange,
+  multiple = false,
+  disabled,
+  hint,
+  error,
+  buttonLabel = "Dosya seç",
+}: FileFieldProps) {
+  const input = useRef<HTMLInputElement>(null);
   return (
     <FieldShell label={label} hint={hint} error={error}>
-      {({ inputId, describedBy, invalid }) => (
+      {({ inputId, labelId, describedBy, invalid }) => (
+        <>
+          <input
+            ref={input}
+            id={inputId}
+            className="sr-only"
+            type="file"
+            tabIndex={-1}
+            accept={accept}
+            multiple={multiple}
+            disabled={disabled}
+            aria-describedby={describedBy}
+            aria-invalid={invalid || undefined}
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? []);
+              if (files.length > 0) onChange(files);
+            }}
+          />
+          <div>
+            <Button
+              icon="doc"
+              disabled={disabled}
+              aria-describedby={[labelId, describedBy].filter(Boolean).join(" ")}
+              onClick={() => input.current?.click()}
+            >
+              {buttonLabel}
+            </Button>
+          </div>
+        </>
+      )}
+    </FieldShell>
+  );
+}
+
+/** Search box: a text field of type `search`, with a visually hidden label. */
+export function SearchField({
+  label,
+  value,
+  onChange,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+}) {
+  return (
+    <FieldShell label={label} hideLabel>
+      {({ inputId }) => (
         <input
           id={inputId}
-          className="ui-input ui-input--file"
-          type="file"
-          accept={accept}
-          multiple={multiple}
-          disabled={disabled}
-          aria-describedby={describedBy}
-          aria-invalid={invalid || undefined}
-          onChange={(e) => {
-            const files = Array.from(e.target.files ?? []);
-            if (files.length > 0) onChange(files);
-          }}
+          className="ui-input"
+          type="search"
+          value={value}
+          placeholder={placeholder}
+          onChange={(e) => onChange(e.target.value)}
         />
       )}
     </FieldShell>
+  );
+}
+
+/** Multi-line text with the same label, hint and error wiring as every other field. */
+export function TextAreaField({
+  label,
+  value,
+  onChange,
+  rows = 3,
+  maxLength,
+  readOnly,
+  busy,
+  hint,
+  error,
+  describedBy: extraDescribedBy,
+  textareaRef,
+  onFocus,
+  onBlur,
+  onKeyDown,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  rows?: number;
+  maxLength?: number;
+  readOnly?: boolean;
+  busy?: boolean;
+  hint?: string;
+  error?: string;
+  /** Id of a note outside the field that should also describe it. */
+  describedBy?: string;
+  textareaRef?: Ref<HTMLTextAreaElement>;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  onKeyDown?: KeyboardEventHandler<HTMLTextAreaElement>;
+}) {
+  return (
+    <FieldShell label={label} hint={hint} error={error}>
+      {({ inputId, describedBy, invalid }) => (
+        <textarea
+          id={inputId}
+          ref={textareaRef}
+          className="ui-input"
+          value={value}
+          rows={rows}
+          maxLength={maxLength}
+          readOnly={readOnly}
+          aria-busy={busy || undefined}
+          aria-invalid={invalid || undefined}
+          aria-describedby={[describedBy, extraDescribedBy].filter(Boolean).join(" ") || undefined}
+          onChange={(e) => onChange(e.target.value)}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          onKeyDown={onKeyDown}
+        />
+      )}
+    </FieldShell>
+  );
+}
+
+/** Single choice as a fieldset of radio buttons drawn as full-width options. */
+export function RadioGroup({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  name: string;
+  options: readonly { value: string; label: string }[];
+  value: string | null;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <fieldset className="ui-radiogroup">
+      <legend className="ui-field__label">{legend}</legend>
+      {options.map((o) => (
+        <label key={o.value} className="ui-radio">
+          <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
+          <span>{o.label}</span>
+        </label>
+      ))}
+    </fieldset>
   );
 }

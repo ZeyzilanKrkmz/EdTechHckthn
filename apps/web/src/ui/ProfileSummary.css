@@ -1,0 +1,28 @@
+.ui-profile {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.ui-profile__avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: var(--weight-bold);
+}
+
+.ui-profile__who {
+  display: grid;
+  min-width: 0;
+}
+
+.ui-profile__detail {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}

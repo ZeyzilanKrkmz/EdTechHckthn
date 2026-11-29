@@ -35,6 +35,7 @@ export function RowItem({
   meta,
   mutedBody = false,
   testId,
+  data,
   children,
 }: {
   title?: ReactNode;
@@ -45,11 +46,13 @@ export function RowItem({
   /** Quieter, smaller body (secondary text such as a list of names). */
   mutedBody?: boolean;
   testId?: string;
+  /** Extra `data-*` attributes (for example a count a test reads). */
+  data?: Record<`data-${string}`, string | number>;
   /** Optional body under the head: text, tags, a button. */
   children?: ReactNode;
 }) {
   return (
-    <li className="ui-row" data-testid={testId}>
+    <li className="ui-row" data-testid={testId} {...data}>
       <div className="ui-row__head">
         {title && <strong className="ui-row__title">{title}</strong>}
         {tag}

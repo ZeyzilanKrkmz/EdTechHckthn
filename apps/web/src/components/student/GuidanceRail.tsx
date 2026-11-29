@@ -5,7 +5,7 @@ import { MOOD_LABEL } from "../../features/kiko/moods";
 import type { KikoPresenceApi } from "../../features/kiko/usePresence";
 import { useKikoVoice } from "../../features/voice/useKikoVoice";
 import { TTS_AVAILABLE } from "../../features/voice/voiceChannel";
-import { Icon, StatusMessage } from "../../ui";
+import { IconButton, StatusMessage } from "../../ui";
 import { KikoPresence, SpokenText } from "./KikoPresence";
 import { KikoToken } from "./KikoToken";
 import "../../ui/stage/stage.css";
@@ -69,16 +69,13 @@ export function GuidanceRail({
               </span>
               <SpokenText text={m.text} speaking={presence?.speaking?.id === m.id} ms={presence?.speaking?.ms ?? 0} />
               {TTS_AVAILABLE && m.role === "kiko" && (
-                <button
-                  type="button"
-                  className="gr__listen"
-                  aria-pressed={voice.playingId === m.id}
-                  aria-label={voice.playingId === m.id ? "Durdur" : "Dinle"}
+                <IconButton
+                  icon={voice.playingId === m.id ? "stop" : "volume"}
+                  label={voice.playingId === m.id ? "Durdur" : "Dinle"}
+                  pressed={voice.playingId === m.id}
                   title={voice.playingId === m.id ? "Durdur" : "Kiko'yu dinle (yapay zekâ sesi)"}
                   onClick={() => voice.toggle(m.id, m.text)}
-                >
-                  <Icon name={voice.playingId === m.id ? "stop" : "volume"} />
-                </button>
+                />
               )}
             </li>
           );

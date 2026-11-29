@@ -1,0 +1,23 @@
+.ui-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.ui-facts__item {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.ui-facts dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.ui-facts dd {
+  margin: 0;
+  font-weight: var(--weight-bold);
+  overflow-wrap: anywhere;
+}

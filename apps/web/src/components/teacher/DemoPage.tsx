@@ -4,7 +4,7 @@ import { api } from "../../api/client";
 import { clearChatSession } from "../../features/chat/chatSession";
 import { DEMO_STUDENT_ID } from "../../features/twin/useTwin";
 import { resetGuideProgress } from "../../features/universe/guideProgress";
-import { Button, ConfirmDialog, PageHeader, StatusMessage, useToast } from "../../ui";
+import { Button, ConfirmDialog, PageHeader, SectionCard, StatusMessage, useToast } from "../../ui";
 import "./TeacherPages.css";
 
 export function DemoPage() {
@@ -26,15 +26,22 @@ export function DemoPage() {
   return (
     <div className="stack">
       <PageHeader id="demo-title" title="Demo Ayarları" subtitle="Demo verilerini kontrollü biçimde başlangıç durumuna döndürün." />
-      <section className="danger-panel fx-soft fx-tone-danger" aria-labelledby="reset-title">
-        <div>
-          <p className="danger-panel__eyebrow">Tehlikeli işlem</p>
-          <h2 id="reset-title">Ece demosunu sıfırla</h2>
-          <p>Öğrenme kanıtları, görev ilerlemesi, bağımsız skor ve gezegen rehberi başlangıç durumuna döner. Bu işlem geri alınamaz.</p>
-          <p className="danger-panel__scope">Etkilenir: Ece'nin kanıtları ve skorları. Etkilenmez: öğrenci profili ve içerik önerileri.</p>
-        </div>
-        <Button variant="destructive" icon="refresh" onClick={() => setConfirmOpen(true)} loading={reset.isPending}>Demoyu sıfırlamayı başlat</Button>
-      </section>
+      <SectionCard
+        id="reset-title"
+        eyebrow="Tehlikeli işlem"
+        title="Ece demosunu sıfırla"
+        tone="danger"
+        action={
+          <Button variant="destructive" icon="refresh" onClick={() => setConfirmOpen(true)} loading={reset.isPending}>
+            Demoyu sıfırlamayı başlat
+          </Button>
+        }
+      >
+        <p>Öğrenme kanıtları, görev ilerlemesi, bağımsız skor ve gezegen rehberi başlangıç durumuna döner. Bu işlem geri alınamaz.</p>
+        <p>
+          <strong>Etkilenir:</strong> Ece'nin kanıtları ve skorları. <strong>Etkilenmez:</strong> öğrenci profili ve içerik önerileri.
+        </p>
+      </SectionCard>
       <div aria-live="polite" aria-atomic="true">
         {reset.isError && <StatusMessage kind="error">Sıfırlanamadı. Bağlantıyı kontrol edip tekrar deneyin.</StatusMessage>}
       </div>

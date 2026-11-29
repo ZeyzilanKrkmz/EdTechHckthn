@@ -53,10 +53,6 @@
   color: var(--color-text);
 }
 
-.kiko-welcome__ok {
-  justify-self: start;
-}
-
 @media (max-width: 560px) {
   .kiko-welcome {
     right: var(--space-3);

@@ -6,15 +6,20 @@ import {
   Button,
   ChipGroup,
   Disclosure,
+  FactList,
   FileField,
+  ProfileSummary,
   ProgressBar,
   RowItem,
   RowList,
+  SearchField,
+  SectionCard,
   StatusMessage,
   Stepper,
   Tag,
   TagList,
   TextField,
+  Toolbar,
 } from "./index";
 
 afterEach(cleanup);
@@ -216,10 +221,53 @@ describe("FileField", () => {
     const input = screen.getByLabelText("Rapor");
     expect(input.getAttribute("type")).toBe("file");
     expect(input.getAttribute("aria-describedby")).toBeTruthy();
+    // the visible control is the platform button, and it opens the hidden input
+    const click = vi.spyOn(input as HTMLInputElement, "click");
+    fireEvent.click(screen.getByRole("button", { name: "Dosya seç" }));
+    expect(click).toHaveBeenCalledTimes(1);
     fireEvent.change(input, { target: { files: [] } });
     expect(onChange).not.toHaveBeenCalled();
     const file = new File(["x"], "a.xlsx");
     fireEvent.change(input, { target: { files: [file] } });
     expect(onChange).toHaveBeenCalledWith([file]);
+  });
+});
+
+describe("teacher page building blocks", () => {
+  it("FactList renders label and value pairs as a description list", () => {
+    render(<FactList facts={[{ label: "Rol", value: "Öğretmen" }, { label: "Sayı", value: 24, testId: "n" }]} />);
+    expect(screen.getByText("Rol").tagName).toBe("DT");
+    expect(screen.getByTestId("n").textContent).toBe("24");
+  });
+
+  it("ProfileSummary shows initials, name, detail and a tag", () => {
+    render(<ProfileSummary initials="DÖ" name="Demo Öğretmen" detail="8-A" tag={<Tag>Demo</Tag>} />);
+    expect(screen.getByText("DÖ")).toBeTruthy();
+    expect(screen.getByText("8-A")).toBeTruthy();
+    expect(screen.getByText("Demo")).toBeTruthy();
+  });
+
+  it("Toolbar is a labelled search landmark and SearchField keeps a hidden label", () => {
+    const onChange = vi.fn();
+    render(
+      <Toolbar label="Filtreler">
+        <SearchField label="Ara" placeholder="Başlık ara" value="" onChange={onChange} />
+      </Toolbar>,
+    );
+    expect(screen.getByRole("search", { name: "Filtreler" })).toBeTruthy();
+    const box = screen.getByLabelText("Ara");
+    expect(box.getAttribute("type")).toBe("search");
+    fireEvent.change(box, { target: { value: "x" } });
+    expect(onChange).toHaveBeenCalledWith("x");
+  });
+
+  it("SectionCard shows an eyebrow and the danger tone", () => {
+    render(
+      <SectionCard id="reset" eyebrow="Tehlikeli işlem" title="Sıfırla" tone="danger">
+        içerik
+      </SectionCard>,
+    );
+    expect(screen.getByText("Tehlikeli işlem")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Sıfırla" }).closest("section")?.className).toContain("sc--danger");
   });
 });

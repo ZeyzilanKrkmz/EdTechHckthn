@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import "./SectionCard.css";
 
-export type SectionTone = "plain" | "teal" | "accent" | "info" | "success";
+export type SectionTone = "plain" | "teal" | "accent" | "info" | "success" | "danger";
 
 /**
  * The one card anatomy of the dashboards: icon + title, optional short description,
@@ -9,6 +9,7 @@ export type SectionTone = "plain" | "teal" | "accent" | "info" | "success";
  */
 export function SectionCard({
   id,
+  eyebrow,
   title,
   description,
   action,
@@ -18,6 +19,8 @@ export function SectionCard({
   children,
 }: {
   id: string;
+  /** Small line above the title ("Öncelikli içgörü", "Tehlikeli işlem"). */
+  eyebrow?: string;
   title: string;
   description?: string;
   /** The related action (a link or a button), shown in the footer. */
@@ -29,8 +32,9 @@ export function SectionCard({
 }) {
   return (
     <section
-      className={`sc sc--${tone} ${action ? "fx-card" : "fx-soft"} ${className}`.trim()} aria-labelledby={id} data-testid={testId}>
+      className={`sc sc--${tone} ${action ? "fx-card" : "fx-soft"}${tone === "danger" ? " fx-tone-danger" : ""} ${className}`.trim()} aria-labelledby={id} data-testid={testId}>
       <header className="sc__head">
+        {eyebrow && <p className="sc__eyebrow">{eyebrow}</p>}
         <h2 id={id} className="sc__title">
           {title}
         </h2>

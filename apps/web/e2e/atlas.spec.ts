@@ -14,7 +14,7 @@ async function answer(page: import("@playwright/test").Page, text: string, kikoC
 test.describe("mission: scenario and state machine", () => {
   test("every text speaks about the two tanks", async ({ page }) => {
     await page.goto(STUDENT.tasks);
-    await expect(page.getByRole("heading", { level: 1, name: "İki tank, bir tahmin" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Ejderhanı nasıl eğitirsin?" })).toBeVisible();
     await expect(page.getByTestId("mission-question")).toHaveText(QUESTION);
     const opening = await page.locator("[data-role=kiko]").first().innerText();
     expect(opening).toMatch(/iki su tankı/);

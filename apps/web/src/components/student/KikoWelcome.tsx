@@ -1,7 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { useKikoWelcome } from "../../features/kiko/welcome";
-import { Icon, useMediaQuery } from "../../ui";
+import { Button, IconButton, useMediaQuery } from "../../ui";
 import { KikoToken } from "./KikoToken";
 import "./KikoWelcome.css";
 
@@ -42,9 +42,7 @@ export function KikoWelcome({ studentId }: { studentId: string }) {
           <div className="kiko-welcome__head">
             <KikoToken size={44} />
             <h2 id="kiko-welcome-title">Merhaba, ben Kiko!</h2>
-            <button type="button" className="icon-btn kiko-welcome__close" onClick={welcome.dismiss} aria-label="Kiko'nun mesajını kapat">
-              <Icon name="close" />
-            </button>
+            <IconButton icon="close" label="Kiko'nun mesajını kapat" className="kiko-welcome__close" onClick={welcome.dismiss} />
           </div>
           {compact ? (
             <p>
@@ -60,10 +58,9 @@ export function KikoWelcome({ studentId }: { studentId: string }) {
               <p>Cevapları senin yerine vermeyeceğim; doğru soruları bulmana yardım edeceğim.</p>
             </>
           )}
-          <button type="button" className="ui-btn ui-btn--primary fx-cta kiko-welcome__ok" onClick={welcome.dismiss}>
-            <Icon name="check" />
-            <span>Birlikte keşfedelim</span>
-          </button>
+          <Button icon="check" onClick={welcome.dismiss}>
+            Birlikte keşfedelim
+          </Button>
         </motion.section>
       )}
     </div>
