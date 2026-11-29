@@ -42,6 +42,7 @@ from app.models import (
     SimulationState,
     StudentTwin,
     TeacherDashboardResponse,
+    TeacherFlag,
     TeacherStudentCard,
     Topic,
 )
@@ -68,6 +69,10 @@ MASTERY_THRESHOLD = 70
 ENERGY_REWARD_RESOLVED = 18  # Ece demo: 62 -> 80
 ENERGY_REWARD_ATTEMPT = 5
 MIN_QUOTE_CHARS = 8  # a quote must carry meaning, not just be a substring like "a"
+REPEAT_NOTE = (
+    " Aynı görev bu öğrenci için daha önce kaydedildi; tekrar skoru değiştirmez,"
+    " öğretmen incelemesi önerilir."
+)
 STALE_TWIN_RETRIES = 3  # optimistic-concurrency retries before returning 409
 SESSION_LOCK_STRIPES = 64  # bounded memory: sessions share a fixed pool of locks
 
@@ -239,9 +244,13 @@ class KikoBackend:
         evidence = self._ground_evidence(result.evidence, session)
 
         digest = transcript_hash(session.transcript)
+        first = evidence
         for _ in range(STALE_TWIN_RETRIES):
             twin = self.get_twin(req.student_id)  # re-read on every attempt
-            updated = apply_evidence(twin, evidence)
+            # K-027 b: re-checked on every attempt so a concurrent first evidence is seen.
+            repeat = self._is_repeat(session)
+            evidence = as_repeat(first) if repeat else first
+            updated = apply_evidence(twin, evidence, repeat=repeat)
             try:
                 written = self.p.evidence.record_with_twin(
                     session.session_id, digest, evidence, updated
@@ -263,6 +272,14 @@ class KikoBackend:
             twin=self.get_twin(req.student_id),
             duplicate=False,
             fallback_used=result.fallback_used,
+        )
+
+    def _is_repeat(self, session: SimulationSession) -> bool:
+        """K-027 b: the student already has evidence for this scenario (assisted or independent)."""
+        own = evidence_id_for(session.session_id)
+        return any(
+            e.scenario_id == session.scenario_id and e.evidence_id != own
+            for e in self.p.evidence.list_for_student(session.student_id)
         )
 
     def _duplicate(self, session: SimulationSession) -> SimulationEvaluateResponse:
@@ -348,12 +365,34 @@ class KikoBackend:
         )
 
 
-def apply_evidence(twin: StudentTwin, ev: LearningEvidence) -> StudentTwin:
-    """Pure function: compute the new twin from validated evidence."""
+def as_repeat(ev: LearningEvidence) -> LearningEvidence:
+    """K-027 b: a repeated scenario is recorded for the teacher but adds nothing to the score."""
+    reasoning = ev.ai_reasoning
+    if len(reasoning) + len(REPEAT_NOTE) <= 1000:  # LearningEvidence.ai_reasoning max_length
+        reasoning += REPEAT_NOTE
+    return ev.model_copy(
+        update={
+            "confidence_delta": 0,
+            "teacher_flag": TeacherFlag.needs_teacher_review,
+            "ai_reasoning": reasoning,
+        }
+    )
+
+
+def apply_evidence(twin: StudentTwin, ev: LearningEvidence, *, repeat: bool = False) -> StudentTwin:
+    """Pure function: compute the new twin from validated evidence.
+
+    `repeat` (K-027 b): the scenario was already recorded for this student, so mastery
+    (scores, status, misconception tags) stays as it is; only the effort reward is given.
+    """
     updated = twin.model_copy(deep=True)
     mastery = updated.topic_mastery.get(ev.topic)
     if mastery is None:
         raise DomainError(ErrorCode.evidence_rejected, "Öğrencide bu konu için kayıt yok.")
+    if repeat:
+        energy = updated.kiko_state.energy_level + ENERGY_REWARD_ATTEMPT
+        updated.kiko_state.energy_level = min(100, energy)
+        return updated
 
     if ev.performance_type is PerformanceType.independent:
         mastery.independent_score = min(100, mastery.independent_score + ev.confidence_delta)
