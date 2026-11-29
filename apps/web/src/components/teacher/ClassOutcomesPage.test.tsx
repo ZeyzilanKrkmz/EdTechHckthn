@@ -75,6 +75,24 @@ describe("ClassOutcomesPage", () => {
     expect(screen.getAllByText("İklim kazanımı")).toHaveLength(1);
   });
 
+  it("puts the ideas in Kiko's box with safe links and says they are prepared texts", async () => {
+    vi.spyOn(oyssApi, "classOutcomes").mockResolvedValue(
+      summary([stat("Sıvı kazanımı", { topic: "sivi_basinci" })]),
+    );
+    renderPage();
+    const box = await screen.findByRole("complementary", { name: "Kiko'nun önerisi" });
+    expect(box.textContent).toContain("canlı yapay zekâ cevabı değil");
+    expect(box.textContent).toContain("Cevap: Eşittir.");
+    const links = Array.from(box.querySelectorAll("a"));
+    expect(links.map((a) => a.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining("PhET"), expect.stringContaining("Kahoot"), expect.stringContaining("Wooclap")]),
+    );
+    for (const a of links) {
+      expect(a.getAttribute("href")).toMatch(/^https:\/\//);
+      expect(a.getAttribute("rel")).toBe("noopener noreferrer");
+    }
+  });
+
   it("gives no suggestions when nobody is below the threshold", async () => {
     vi.spyOn(oyssApi, "classOutcomes").mockResolvedValue(
       summary([stat("İklim kazanımı", { below_threshold: 0, action: "none" })]),

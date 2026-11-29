@@ -5,7 +5,6 @@ import { oyssApi } from "../../api/oyss";
 import type { ClassOutcomeStat } from "../../api/types";
 import { TOPIC_LABEL } from "../../features/teacher/evidence";
 import { hasNewAnalysis, setNewAnalysis } from "../../features/teacher/newAnalysis";
-import { suggestionsFor } from "../../features/teacher/suggestions";
 import {
   Button,
   EmptyState,
@@ -17,6 +16,7 @@ import {
   Tag,
 } from "../../ui";
 import { CLASS_ID } from "./ExamUploadPage";
+import { KikoIdeas } from "./KikoIdeas";
 import "./TeacherPages.css";
 import "./ExamUploadPage.css";
 
@@ -174,11 +174,7 @@ function Outcome({ stat, isTop }: { stat: ClassOutcomeStat; isTop: boolean }) {
       ) : (
         <p>{stat.outcome}</p>
       )}
-      <ul>
-        {suggestionsFor(stat).map((text) => (
-          <li key={text}>{text}</li>
-        ))}
-      </ul>
+      <KikoIdeas stat={stat} />
     </div>
   );
 }

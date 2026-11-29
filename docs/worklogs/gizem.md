@@ -299,3 +299,10 @@ Geri bildirim: sınıf sayfası dosya işleminin tekrarı gibi duruyordu; konu b
 - Doğrulama: `npm test` 218 passed (Node 22.14 için geçici yamayla), build ve lint temiz; gerçek API (bellek modu) ve 20 sentetik sonuçla tarayıcıda görüldü.
 - CROSS_TEAM_REQUEST → Zeynep: `POST /api/teacher/assistant/ask` (Semra'nın isteği) açılırsa asistan cevabı bu sayfaya eklenebilir.
 - Öneri metinlerini Semra'nın veya bir fen öğretmeninin gözden geçirmesi iyi olur.
+
+## Kiko öneri kutusu (2026-11-29)
+
+- `components/teacher/KikoIdeas.tsx`, `features/teacher/activities.ts`: eşik altı her kazanımda Kiko görselli kutu; konuya göre öneriler, deney/simülasyon/Wordwall bağlantıları, yarışma için hazır sorular, Kahoot ve Wooclap ana sayfaları.
+- Bağlantılar `data/seeds/content_twins.json`'daki doğrulanmış kayıtlardan; 2026-11-29'da 200 döndü (YouTube videosu oEmbed ile). İçerik seed'den kopyalandı: seed değişirse bu liste de güncellenmeli.
+- Kutu "önceden hazırlanmış öneri, canlı yapay zekâ cevabı değil" notunu taşır.
+- Doğrulama: `npm test` 219 passed (Node 22.14 için geçici yamayla), build ve lint temiz; tarayıcıda görüldü.

@@ -47,3 +47,40 @@
   flex-wrap: wrap;
   gap: var(--space-2);
 }
+
+.kiko-ideas {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.kiko-ideas p,
+.kiko-ideas ul,
+.kiko-ideas ol {
+  margin: 0;
+}
+
+.kiko-ideas__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.kiko-ideas__head img {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.kiko-ideas a {
+  display: inline-block;
+  min-height: 24px;
+}
+
+.kiko-ideas__note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
