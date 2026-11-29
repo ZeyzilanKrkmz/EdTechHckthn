@@ -686,9 +686,9 @@ Etki: gerekçeyi "çünkü …" ile uzatan doğru cevap ipucu basamağına düş
   geri yükseltme 409; Semra birleşme sonrası doğruladı (PR #21 yorumu).
 
 ### Yardım bayrağı (`VITE_STARTER_HELP`) Docker'da
-- `infra/web/Dockerfile` `ARG VITE_STARTER_HELP=false`, compose `web.build.args`, `.env.example`. Varsayılan **kapalı**.
-  Açmak: `.env`'de `VITE_STARTER_HELP=true` + `docker compose up --build -d web`.
-- **Henüz açılmamalı (Semra, PR #21):** birinci başlatıcıyla tamamlanan doğru cümleler derinlik açıklaması sayılmıyor (AI düzeltmesi bekleniyor);
+- `infra/web/Dockerfile` `ARG VITE_STARTER_HELP`, compose `web.build.args`, `.env.example`. İlk sürümde varsayılan kapalıydı; **`70d103e` ile demo için `true`** (aşağıdaki "Uçtan uca test bulguları", madde 2).
+  Kapatmak: `.env`'de `VITE_STARTER_HELP=false` + `docker compose up --build -d web`.
+- **(Eski not, artık geçerli değil; Semra E2E 29.11 açılmasını istedi.)** Önceki gerekçe (PR #21): birinci başlatıcıyla tamamlanan doğru cümleler derinlik açıklaması sayılmıyor (AI düzeltmesi bekleniyor);
   ayrıca "yardımı açıp okuyup kendi cümlesini yazan öğrenci bağımsız sayılıyor" konusu ürün kararı bekliyor.
 
 ## K-030 — öğretmen AI API bağlantısı (2026-11-29)
