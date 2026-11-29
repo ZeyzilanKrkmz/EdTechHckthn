@@ -4,7 +4,7 @@ Branch: `feat/gizem-database`
 
 ## Aktif task: GIZEM-DB-01 — PostgreSQL ve pgvector şeması
 
-Durum: tamamlandı, PR incelemede (2026-11-28)
+Durum: tamamlandı, merge edildi (2026-11-28)
 
 ### Beklenen çıktı
 
@@ -131,6 +131,66 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 - Zeynep / Semra: sahte değerlendirici yalnız anahtar kelimeye bakıyor; "Derinlik hiç önemli değil" + "Yoğunluk da önemsiz" cevapları 35 → 70 ve `mastered` veriyor.
 - Zeynep: geçiş kodu (`LearningProfile`, eski anahtarları atan doğrulayıcı) artık kaldırılabilir.
 
+## Kapanış durumu (2026-11-28)
+
+- GIZEM-DB-01..05 ve kontrat v2 uyarlaması `dev`'de (#7, #8 merge edildi). Dal `dev` ile eşitlendi (d604b4a).
+- API container testi: geçici host eşlemesiyle derlendi, boş veritabanında Ece akışı 35 → 70, restart sonrası skor korundu, reset 35.
+- Bu makinede Docker DNS ayarı değiştirildi; Docker Desktop yeniden başlatılamadığı için doğrulanmadı.
+- #9 (geçiş kodunun silinmesi) `dev` üzerinde denendi: API 98 passed; DB testlerinin yalnız veritabanı gerektirmeyen kısmı 38 passed, 2 skipped. PostgreSQL testleri çalıştırılmadı.
+- #10 incelemesi PR yorumu olarak yazıldı.
+
+## GIZEM-DB-06 — OYSS tabloları (2026-11-29, devam ediyor)
+
+Adımlar: (1) migration `0003`, (2) örnek sınıf 8-A (G-6 / DB-07'nin sınıf kısmı), (3) Postgres repository'leri ve reset, (4) doğrulama, (5) PR.
+
+### Varsayımlar
+
+- K-021 G-1'in yalnız `classes` ve `student_twins.class_id` kısmı yapılır; `teachers` eklenmez (demoda giriş yok).
+- `full_name`, `full_name_key`, `is_sample`, `added_in_app` yalnız veritabanında; kontrat değişmez.
+- Ad eşleştirme anahtarı uygulamada üretilir (`app.oyss.parser.tr_normalize`); DB sınıf içinde benzersizliğini korur.
+- Mevcut Ece satırı migration'da değil, seed'de sınıfa bağlanır (adım 2).
+
+### Beklenen çıktı
+
+- İleri ve geri çalışan migration `0003`, `tables.py` ile farksız; kısıt testleri.
+
+### Adım 1 sonucu (migration `0003`)
+
+- Dosyalar: `0003_classes_and_exam_results.py`, `app/db/tables.py`, `tests/database/test_migrations.py`, `tests/database/test_oyss_constraints.py`.
+- Test: DB testleri 103 passed, 2 skipped (gerçek Postgres, geçici veritabanı; `alembic check` testi dahil). API, kontrat ve AI testleri bu adımda çalıştırılmadı. Lint/type-check yapılandırması yok.
+- Geliştirme ve demo veritabanlarına migration uygulanmadı.
+
+### Adım 2 sonucu (örnek sınıf 8-A)
+
+- `data/seeds/`: `classes.json`, `outcome_topics.json` (varsayılan seed), `sample_class.json` (23 sentetik öğrenci; yalnız `python -m app.db.seed --sample-class`).
+- Varsayılan seed Ece'yi `cls_8a`'ya bağlar ve açılışta çalışır; öğrenci sayısı değişmez.
+- Test: DB testleri 107 passed, 2 skipped. `openpyxl` yerel `.venv`'de kurulu olmadığından koşuda yalnız importu geçici olarak taklit edildi; Excel okuma testleri çalıştırılmadı. `--sample-class` komut satırından denenmedi (fonksiyonu testli).
+- Örnek sınıf yüklenirse `student_id` verilmeyen `/api/teacher/dashboard` 24 kart döner. `is_sample` yalnız veritabanında; arayüzde "örnek veri" etiketi için kontrat alanı yok.
+
+### Adım 3–4 sonucu (Postgres repository'leri ve doğrulama)
+
+- `app/repositories/postgres.py`: `PostgresClassDirectory`, `PostgresExamResultRepository`, `PostgresOutcomeTopicMap`; `postgres_repositories()` artık `directory`, `exams`, `outcome_topics` de döndürür.
+- `tests/database/test_oyss_postgres.py`: Zeynep'in `test_oyss.py` testleri aynen Postgres ile geçiyor; ayrıca yarım kalan kayıt, yeniden başlatma ve reset testleri.
+- Test: DB 135 passed, 2 skipped. API + kontrat + entegrasyon 153 passed (art arda 6 koşu); bir ara koşuda 1 test bir kez düştü, adı yakalanamadı. AI testlerinde `test_strict_ai_surfaces_model_outage_as_domain_error` 503 yerine 504 alıyor; temiz `origin/dev` kopyasında da düşüyor (bu bilgisayarda).
+- `python -m app.db.seed --sample-class` geçici veritabanında denendi: 23, ikinci koşuda 0 öğrenci. Lint ve type-check çalıştırılmadı (ruff/mypy kurulu değil).
+- Sınırlar: demo reset OYSS verisini ve öğrenciyi iki ayrı transaction'da siler (servis iki çağrı yapıyor; yarıda kalırsa reset tekrar çalıştırılabilir). Birden çok sınav içeren bir onayda her sınav ayrı transaction'dır. Container'da uçtan uca denenmedi.
+
+### CROSS_TEAM_REQUEST → Zeynep (bağlantı)
+
+`app/dependencies.py` Postgres'te bellek adaptörleri yerine repository'leri kullansın; `DATABASE_URL` yokken bellek sürümü kalsın:
+
+```python
+if os.environ.get("DATABASE_URL"):
+    twins = repos.twins
+    oyss = OyssService(twins, repos.directory, repos.exams, repos.outcome_topics)
+else:
+    directory = MemoryClassDirectory(repos.twins)
+    twins = TwinsWithAdded(repos.twins, directory)
+    oyss = OyssService(twins, directory, MemoryExamRepository(), MemoryOutcomeTopicMap())
+```
+
+Demo verisi için bir kez: `docker compose exec api python -m app.db.seed --sample-class`.
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
@@ -201,3 +261,50 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 - Kullanıcı mikrofonla deneme sayfasını onayladı. Servise son 64 cümle için bellek içi TTS önbelleği eklendi.
 - `apps/web` değişikliği commit edilmedi (sahibi Zilan): `services/speech/web-integration.patch` ve `INTEGRATION.md`.
 - Test: `tests/speech` 26 passed; yama uygulanmışken vitest 192 passed, build/tsc/oxlint temiz; Chrome'da Dinle ve sesle yazma uçtan uca çalıştı (sahte mikrofon). Playwright e2e çalıştırılmadı.
+
+## ZILAN-GAM-07 — Excel yükleme ve onay ekranı (K-028, 2026-11-29)
+
+Frontend Zilan'ın alanı; K-028 bu ekranı Zilan'ın onayı ve incelemesi şartıyla Gizem'e öneriyor. **Onay henüz kayıtlı değil.** Dal: `feat/gizem-oyss-ui` (`origin/dev` da0ae8c üzerinden).
+
+- Yeni: `api/oyss.ts`, `features/teacher/examFiles.ts`, `components/teacher/ExcelUpload.tsx`, `ExamUploadPage.tsx`, `.css`, `.test.tsx`.
+- Değişen: `TeacherPortal.tsx` ("Sınav Sonuçları" sekmesi), `mocks/handlers.ts` (önizleme/onay mock'u), `api/types.ts`, `types/generated.ts` (kontrat 2.1 kopyası).
+- Doğrulama: `npm test` 194 passed, `npm run build` ve `npm run lint` temiz. Bu bilgisayarda Node 22.14 olduğu için testler yalnız geçici bir `zlib` yamasıyla başladı (repoda değil); Node 22.22+ ile yamasız çalıştırılmalı.
+- Gerçek API (bellek modu) ile tarayıcıda: Excel dışı dosya mesajı, önizleme, ad eşleşmedi, kayıt, aynı dosyada "daha önce yüklendi"; 375 px'te yatay taşma ve konsol hatası yok.
+- Çalıştırılmadı: Playwright e2e, ekran okuyucu denemesi, mock modunda tarayıcı denemesi.
+- Sırada: GAM-09 (sınıf sayfasında "Sınav Kazanımları").
+
+## ZILAN-GAM-09 — Sınıf kazanım özeti (K-028, 2026-11-29)
+
+- Yeni: `components/teacher/ClassOutcomesPage.tsx` + test, `features/teacher/newAnalysis.ts`. Değişen: `api/oyss.ts`, `TeacherPortal.tsx` ("Sınıf Kazanımları" sekmesi), `ExamUploadPage.tsx` (özet bağlantısı), `ExamUploadPage.css`, `mocks/handlers.ts`.
+- Kapsama satırı, en çok zorlanılan kazanım, eşik seçimi (%40–80, varsayılan sunucudaki gibi %50), zayıftan güçlüye liste, gerekçeli öneri, "Yeni analiz" işareti (localStorage).
+- K-021'in sınıf sayfası (L-4) henüz yok; bölüm ayrı sekme olarak açıldı. L-4 gelince oraya taşınmalı.
+- Eşik altındaki öğrencilerin adları gösterilmiyor (özet yalnız kimlik döndürüyor). Atama düğmesi demo sonrası.
+- Doğrulama: `npm test` 199 passed (Node 22.14 için geçici yamayla), build ve lint temiz. Gerçek API (bellek modu) + 20 sentetik rapor ile tarayıcıda: sıvı basıncı 12/20, ortalama %35; gaz 2/19; 375 px'te yatay taşma yok. Konsolda yalnız yükleme öncesi beklenen 404.
+- Çalıştırılmadı: Playwright e2e, mock modunda tarayıcı denemesi.
+
+## K-026 b — oturum türünün kalıcılığı (2026-11-29)
+
+- `SimulationSessionRepository.save` (memory ve Postgres) artık `performance_type` yazıyor; yalnız `independent → assisted`. Yükseltme `conflict`, hiçbir alan yazılmaz.
+- Migration gerekmedi (sütun vardı).
+
+### CROSS_TEAM_REQUEST
+
+- Zeynep: backend değişikliği yapılabilir (istemci `assisted` derse oturumu düşürüp `save`).
+- Semra (Y11): 24 içeriği Gizem inceleyip onayladı (2026-11-28); `needs_human_review` bayrağının "video izlendi" anlamına gelip gelmediği netleşmeden değiştirilmedi.
+
+## Örnek sınıfın çeşitlendirilmesi (2026-11-29)
+
+- Zeynep'in gözlemi: 23 örnek öğrenci aynı durumda olduğu için herkese aynı 3 içerik çıkıyordu.
+- `sample_class.json`'a `profile` eklendi: 7 ipucusuz çözen, 6 destekli, 8 yanılgısı süren, 2 denemeyen (Ece ayrı; sayılar `app/ai/teacher/sample.py` ile aynı).
+- Sınır: bu skorların arkasında kanıt kaydı yoktur (`is_sample=true`). Daha önce yüklenmiş örnek öğrenciler güncellenmez; boş veritabanında yüklenmelidir.
+
+## Kapanış ekranı metni — sahiplik dışı küçük düzeltme (2026-11-29)
+
+- Gizem'in isteğiyle `apps/web` (Zilan'ın alanı) içinde: çözülmeyen kanıtta cevap kutusu olmadığı için "başka örnek anlatabilirsin" daveti kaldırıldı, etiket "Kanıt gönderildi" oldu; sonucun `evaluate` cevabından okunduğunu sınayan test eklendi.
+- Doğrulama (Node 22.21.1, yerel): vitest 212/212, `tsc -b` + build ve oxlint temiz; Playwright (MSW, kurulu Chrome) 98/101. 320px ve 390px erişilebilirlik testi (renk kontrastı) değişikliksiz `dev`'de de düşüyor; klavye testi tek koşuda düştü, 5 tekrarda geçti. Gerçek backend'e karşı çalıştırılmadı.
+- PR #21 ile birlikte deneme birleştirmesi: vitest 217/217, `tsc -b`, oxlint temiz.
+
+### CROSS_TEAM_REQUEST
+
+- Zilan: metin değişikliğini onayla; `quality.spec.ts` 320/390px renk kontrastı hatası `dev`'de duruyor.
+- Semra: "Kiko henüz tam ikna olmadı. Öğretmenin kanıtını inceleyecek." ve "Kanıt gönderildi" metin onayı.

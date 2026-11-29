@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "scenario_id": "dalgic_gol_01",
+  "other_ids": [],
+  "title": "Dalgıç: Gölün iki derinliği",
+  "topic": "sivi_basinci",
+  "target_misconception": "sivi_basinci_sivi_miktarina_baglidir",
+  "setting": "Dalgıç Selin aynı gölde iki noktada basınç ölçüyor: biri 2 metre, diğeri 8 metre derinlikte. İki ölçüm de aynı göldeki aynı suyun içinde.",
+  "first": {
+    "explains": "depth_increase",
+    "partial": "depth_partial",
+    "predicts": "never",
+    "mentions": "never",
+    "restates": "never",
+    "blockers": [],
+    "leak": "never",
+    "conclusion": "never",
+    "strict_leak": "never",
+    "title": "Derinlik",
+    "with_phrase": "derinlikle",
+    "at_phrase": "Derinlikte",
+    "for_phrase": "derinlik için",
+    "question_phrase": "",
+    "hint_phrase": ""
+  },
+  "second": {
+    "explains": "density_salt",
+    "partial": "never",
+    "predicts": "density_salt_direction",
+    "mentions": "density_mentioned",
+    "restates": "depth_increase_restated",
+    "blockers": [
+      "lake_size_reason"
+    ],
+    "leak": "never",
+    "conclusion": "never",
+    "strict_leak": "never",
+    "title": "Yoğunluk",
+    "with_phrase": "",
+    "at_phrase": "",
+    "for_phrase": "",
+    "question_phrase": "yoğunluk sorusunu",
+    "hint_phrase": "yoğunluk ipucu sorusundan"
+  },
+  "misconception": "equal_pressure_misconception",
+  "guard_profile": "diver",
+  "suggests_gas_next": true,
+  "required_topics": {},
+  "goals": {
+    "defend_misconception": "Hâlâ 'iki ölçüm aynı göldeki aynı miktarda suyun içinde, o yüzden basınç iki derinlikte de aynı' diye tahmin ediyorsun ve henüz ikna olmadın. Bu fikri söylerken 'bence' ya da 'tahminim' de; kesin bilgi gibi söyleme. İkna olduğunu söyleme, öğrenciyi övme. Kendi fikrini bir cümleyle savun, sonra öğrenciye yalnız tek bir şey sor: neden öyle düşündüğünü. Örnek biçim (aynısını yazma): 'Bence iki nokta da aynı göldeki aynı suyun içinde, o yüzden basınç aynı olmalı. Sen neden farklı düşünüyorsun?'",
+    "probe_depth": "Öğrencinin söyledikleri seni biraz düşündürdü ama hâlâ emin değilsin; ikna olduğunu söyleme, öğrenciyi övme, onun fikrini kendi cümlenle tekrar etme. Öğrenciye yalnız tek bir soru sor: bir yüzme havuzunun sığ ucu ile derin ucundan hangisinin dibinde basınç daha fazla olur?",
+    "concede_and_transfer": "Fikrini değiştiren sensin: öğrenci seni ikna etti. Sadece “Teşekkür ederim!” de. Kuralı tekrar etme. Sonra yalnız şu soruyu öğrenciye 'sen' diye hitap ederek sor: 'Selin aynı 8 metre derinlikte biri tatlı su gölünde, biri tuzlu denizde ölçüm yapıyor; basınç için ne düşünüyorsun?'"
+  },
+  "replies": {
+    "opening_misconception": [
+      "Merhaba, ben Kiko! Dalgıç Selin aynı gölde iki noktada basınç ölçüyor: biri 2 metre, diğeri 8 metre derinlikte. Benim bir tahminim var ama emin değilim. Bence iki noktada da basınç aynıdır, çünkü ikisi de aynı göldeki aynı miktarda suyun içinde. Sen ne düşünüyorsun?"
+    ],
+    "defend_misconception": [
+      "Hmm, bence göldeki su miktarı iki noktada da aynı. Sence basınç neden farklı olsun?",
+      "İlginç bir fikir! Bunu bana bir havuz ya da bir bardak gibi bir örnekle anlatır mısın?",
+      "Bunu test etmek için aklına gelen basit bir deney var mı?"
+    ],
+    "probe_depth": [
+      "Dikkatimi çeken bir şey söyledin. Bir yüzme havuzunun sığ ucunu ve derin ucunu düşün. Hangisinin dibinde basınç daha fazla olurdu sence?",
+      "Biraz kafam karıştı! Selin'in iki ölçümünü düşünürken bana yardım etmek için bir örnek verir misin?"
+    ],
+    "concede_and_transfer": [
+      "Tamam, beni ikna ettin, teşekkürler! Şimdi yeni bir durum: Selin aynı 8 metre derinlikte biri tatlı su gölünde, biri tuzlu denizde ölçüm yapıyor. Basınç için ne tahmin ediyorsun?",
+      "Düşüncemi değiştirdim, sağ ol! Peki Selin göl yerine aynı derinlikte tuzlu denizde ölçse basınç sence nasıl değişir?"
+    ],
+    "ask_full_density": [
+      "Hmm, bir düşünelim. Tahminini ve nedenini tuzlu deniz için tek bir cümlede yazar mısın?",
+      "Şöyle başlayabilirsin: \"Tuzlu su … olduğu için denizdeki basınç …\" Bu cümleyi sen tamamlar mısın?"
+    ],
+    "restate_transfer": [
+      "Evet, derinlik konusunda anlaştık! Şimdi yeni duruma bakalım: aynı 8 metre derinlikte biri tatlı su gölü, biri tuzlu deniz. Basınç için ne düşünüyorsun?",
+      "Derinlikte haklısın, buna katılıyorum. Peki aynı derinlikte tatlı su yerine tuzlu su olsaydı basınç sence nasıl olurdu?"
+    ],
+    "answer_request_transfer": [
+      "Bunu ben de bilmiyorum, bu yeni bir durum! Tuzlu denizde 8 metredeki basınç için senin tahminin ne?",
+      "Ben de merak ediyorum! Tatlı su yerine tuzlu su olsa basınç sence ne olur?"
+    ],
+    "easy_hint_depth": [
+      "Hmm, ben de takıldım. Bir şey fark ettim: Selin 8 metredeyken üstünde 8 metre su var, 2 metredeyken yalnız 2 metre. Bu fark basınç hakkında sana ne düşündürüyor?",
+      "Bir ipucu buldum: havuzun derin ucuna daldıkça kulaklarımız daha çok zorlanır. Bunu Selin'in iki ölçümüne uygularsak sen ne düşünürsün?"
+    ],
+    "easy_hint_density": [
+      "Bir ipucu vereyim: tuz suda çözündüğü için bir bardak dolusu tuzlu su, aynı bardak dolusu tatlı sudan daha ağırdır. Bu fazladan ağırlık denizdeki ölçümde sence neyi değiştirir?",
+      "Bir şey hatırladım: yumurta tatlı suda batar ama tuzlu suda yüzer, çünkü tuzlu su daha yoğundur. Bu fark denizdeki basıncı sence nasıl etkiler?"
+    ],
+    "teach_depth": [
+      "Galiba tahminim yanlışmış, araştırıp öğrendim: sıvının içindeki basınç suyun toplam miktarına değil, ne kadar derinde olduğuna bağlıymış. Buna göre Selin'in iki ölçümü için ne söylersin, neden?"
+    ],
+    "teach_density": [
+      "Sana öğrendiğim bir şeyi anlatayım: aynı derinlikte, yoğunluğu fazla olan sıvı daha çok basınç yapar. Tuzlu su da tatlı sudan daha yoğundur. Buna göre denizdeki ölçüm için ne söylersin, neden?"
+    ],
+    "after_evaluation": [
+      "Dalgıç görevi tamamlandı. Öğretmenin düşüncelerine birazdan göz atacak, ben de sabırsızlıkla bekliyorum!"
+    ]
+  },
+  "next_steps": {
+    "independent": "Sonraki adım: farklı bir bağlamda ipucusuz kısa bir doğrulama yapın (ör. genişliği farklı, su yüksekliği aynı iki tank); tahminini ve gerekçesini birlikte isteyin.",
+    "depth_support": "derinlik karşılaştırmasını aynı sudaki iki farklı derinlikle (ör. havuzun sığ ve derin ucu) görsel olarak yeniden ele alın",
+    "no_depth": "Sonraki adım: aynı göldeki 2 m ve 8 m ölçümlerini karşılaştırırken neyin değiştiğini ipucu vermeden sorun."
+  },
+  "liquid_places": [
+    [
+      "deniz",
+      "tuzlu"
+    ],
+    [
+      "göl",
+      "tatlı"
+    ]
+  ]
+}

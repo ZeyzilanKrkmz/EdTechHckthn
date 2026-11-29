@@ -35,6 +35,7 @@ from app.models import (
     PerformanceType,
     RecommendRequest,
     RecommendResponse,
+    ScenarioSummary,
     SimulationChatRequest,
     SimulationChatResponse,
     SimulationEvaluateRequest,
@@ -94,6 +95,10 @@ class Scenario:
 SCENARIOS: dict[str, Scenario] = {
     "derin_deniz_baraj_01": Scenario(Topic.sivi_basinci, PerformanceType.independent),
     "derin_deniz_destekli_01": Scenario(Topic.sivi_basinci, PerformanceType.assisted),
+    # K-031 / K-032 (Semra): scenario specs live in app/simulation/scenarios.py.
+    "dalgic_gol_01": Scenario(Topic.sivi_basinci, PerformanceType.independent),
+    "bataklik_kar_ayakkabisi_01": Scenario(Topic.kati_basinci, PerformanceType.independent),
+    "zirve_balon_01": Scenario(Topic.gaz_basinci, PerformanceType.independent),
 }
 
 
@@ -190,7 +195,14 @@ class KikoBackend:
             if session.scenario_id != req.scenario_id:
                 raise DomainError(ErrorCode.conflict, "Oturum farklı bir senaryoya ait.")
         if claimed is not None and claimed != session.performance_type:
-            raise DomainError(ErrorCode.conflict, "performance_type bu görevin türüyle uyuşmuyor.")
+            if claimed is not PerformanceType.assisted:
+                # Never upgrade: assisted work must not raise the independent score.
+                raise DomainError(
+                    ErrorCode.conflict, "performance_type bu görevin türüyle uyuşmuyor."
+                )
+            # K-026 b: the student used help (e.g. a sentence starter), so the task becomes
+            # assisted. One way only; persisted by SimulationSessionRepository.save.
+            session.performance_type = PerformanceType.assisted
         if req.session_id is None:
             self.p.sessions.create(session)
         else:
@@ -331,6 +343,12 @@ class KikoBackend:
                 "Kanıt doğrulanamadı: " + ", ".join(problems),
             )
         return ev
+
+    # -------------------------------------------------------------- scenarios
+    def scenarios(self) -> list[ScenarioSummary]:
+        from app.orchestration.scenario_catalog import list_scenarios
+
+        return list_scenarios({sid: sc.performance_type for sid, sc in SCENARIOS.items()})
 
     # ---------------------------------------------------------------- teacher
     def dashboard(self, student_id: str | None) -> TeacherDashboardResponse:

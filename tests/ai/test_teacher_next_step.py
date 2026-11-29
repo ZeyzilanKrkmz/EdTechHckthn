@@ -87,3 +87,27 @@ def test_next_step_never_claims_unobserved_learning_or_attributes_kikos_guess() 
         reasoning = _evaluate(messages).ai_reasoning.lower()
         for forbidden in ("videoyu izle", "ustalaştı", "kesin öğrendi", "kabın şekline bağlı"):
             assert forbidden not in reasoning
+
+
+# ---- AI-08 (K-019): kolay ipucu ve kural anlatımı da sonraki adıma yansır (denetci-17) ------
+B = "Bilmiyorum."
+LADDER = {
+    "derinlikte_kolay_ipucu": ([B, B, B, DEPTH_OK, DENSITY_OK], ["derinlik karşılaştırmasını"]),
+    "derinlikte_anlatim": ([B] * 5 + [DEPTH_OK, DENSITY_OK], ["derinlik karşılaştırmasını"]),
+    "iki_asamada_destek": (
+        [B] * 5 + [DEPTH_OK] + [B] * 5 + [DENSITY_OK],
+        ["derinlik karşılaştırmasını", "yoğunluk karşılaştırmasını"],
+    ),
+}
+
+
+@pytest.mark.parametrize(("messages", "expected"), list(LADDER.values()), ids=list(LADDER))
+def test_stuck_ladder_support_names_the_stage_in_next_step(
+    messages: list[str], expected: list[str]
+) -> None:
+    reasoning = _evaluate(messages).ai_reasoning
+    step = reasoning.split("Sonraki adım:")[1]
+    assert not step.lstrip().startswith(";")  # boş destek listesi yok
+    for part in expected:
+        assert part in step
+    assert len(reasoning) <= 1000

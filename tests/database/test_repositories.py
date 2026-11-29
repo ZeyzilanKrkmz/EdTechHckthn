@@ -107,6 +107,25 @@ def test_reads(repos):
     assert repos.sessions.get("ses_yok") is None
 
 
+def test_session_save_can_only_downgrade_performance_type(repos):
+    repos.sessions.create(_session())
+    stale = repos.sessions.get("ses_1")  # hâlâ independent
+
+    session = repos.sessions.get("ses_1")
+    session.performance_type = PerformanceType.assisted
+    repos.sessions.save(session)
+    assert repos.sessions.get("ses_1").performance_type is PerformanceType.assisted
+
+    # Eskimiş ya da kötü niyetli kopya yükseltemez; hiçbir alan yazılmaz.
+    stale.transcript.append(_message("yeni mesaj"))
+    _raises(ErrorCode.conflict, lambda: repos.sessions.save(stale))
+    stored = repos.sessions.get("ses_1")
+    assert stored.performance_type is PerformanceType.assisted
+    assert stored.transcript == []
+
+    repos.sessions.save(stored)  # aynı türle kayıt serbest
+
+
 def test_session_roundtrip_and_conflicts(repos):
     repos.sessions.create(_session())
     _raises(ErrorCode.conflict, lambda: repos.sessions.create(_session()))

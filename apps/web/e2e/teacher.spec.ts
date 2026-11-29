@@ -54,3 +54,14 @@ test.describe("dashboard failure", () => {
     await expect(page.getByRole("button", { name: "Tekrar dene" })).toBeVisible();
   });
 });
+
+test("class analysis (mock): groups, stage difficulty and a cited assistant answer", async ({ page }) => {
+  await page.goto(TEACHER.classAi);
+  await expect(page.getByRole("heading", { level: 1, name: "Sınıf Analizi" })).toBeVisible();
+  await expect(page.locator("[data-testid^=group-]").first()).toBeVisible();
+  await expect(page.locator("[data-testid^=stage-]").first()).toBeVisible();
+  await page.getByRole("button", { name: /Yoğunluk|takıldı|takılan/i }).first().click();
+  await expect(page.getByTestId("assistant-answer")).toBeVisible();
+  await expect(page.getByTestId("assistant-answer").getByText("Örnek veri")).toBeVisible();
+  await expect(page.locator(".assistant__cite").first()).toBeVisible();
+});

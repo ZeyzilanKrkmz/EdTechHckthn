@@ -22,6 +22,9 @@ Env değişkenleri:
                            Varsayılan true (PR #9 backend izni verdi). false yalnız eski
                            backend için: tür korunur, öğretmen incelemesi istenir, gerekçede
                            ipucu yazar.
+    ASSISTANT_TIMEOUT_S    öğretmen asistanının LLM zaman aşımı (varsayılan 30, en çok 120).
+    EMBED_MODEL            öğretmen asistanının kanıt araması için embedding modeli (varsayılan
+                           bge-m3; boş → kelime eşleşmesi). LLM_BASE_URL'deki /embeddings ucu.
 """
 
 from __future__ import annotations
@@ -63,6 +66,11 @@ class AISettings:
     cloud_fallback: LLMEndpoint | None
     evaluator_llm: bool = False
     evidence_hint_downgrade: bool = True
+    # Öğretmen asistanının kanıt araması (RAG) için yerel embedding modeli; LLM_BASE_URL'deki
+    # OpenAI uyumlu /embeddings ucu. None → kelime eşleşmesiyle sıralama (K-021, bge-m3 1024 boyut).
+    embed_model: str | None = None
+    # Öğretmen asistanının LLM zaman aşımı (sn); sohbetinkinden ayrı (canlı ölçüm 6–29 sn).
+    assistant_timeout_s: float = 30.0
 
     @property
     def deterministic_fallback_allowed(self) -> bool:
@@ -94,6 +102,8 @@ class AISettings:
             cloud_fallback=cloud,
             evaluator_llm=_bool(e, "EVALUATOR_LLM", default=False),
             evidence_hint_downgrade=_bool(e, "EVIDENCE_HINT_DOWNGRADE", default=True),
+            embed_model=None if mock_mode else (e.get("EMBED_MODEL", "bge-m3").strip() or None),
+            assistant_timeout_s=_timeout(e, key="ASSISTANT_TIMEOUT_S", default=30.0),
         )
 
 
@@ -109,16 +119,18 @@ def _bool(env: Mapping[str, str], key: str, *, default: bool) -> bool:
     raise AIConfigError(f"{key} geçersiz: true/false bekleniyor.")
 
 
-def _timeout(env: Mapping[str, str]) -> float:
-    raw = env.get("LLM_TIMEOUT_S")
+def _timeout(
+    env: Mapping[str, str], *, key: str = "LLM_TIMEOUT_S", default: float = DEFAULT_TIMEOUT_S
+) -> float:
+    raw = env.get(key)
     if raw is None or not raw.strip():
-        return DEFAULT_TIMEOUT_S
+        return default
     try:
         value = float(raw)
     except ValueError as exc:
-        raise AIConfigError("LLM_TIMEOUT_S sayı olmalı.") from exc
+        raise AIConfigError(f"{key} sayı olmalı.") from exc
     if not 0 < value <= MAX_TIMEOUT_S:
-        raise AIConfigError(f"LLM_TIMEOUT_S 0 ile {MAX_TIMEOUT_S:g} arasında olmalı.")
+        raise AIConfigError(f"{key} 0 ile {MAX_TIMEOUT_S:g} arasında olmalı.")
     return value
 
 

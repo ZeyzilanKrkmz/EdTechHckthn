@@ -1,0 +1,159 @@
+{
+  "Sınıf genel olarak nasıl?": {
+    "question_type": "overview",
+    "scope_student_id": null,
+    "sentences": [
+      {
+        "text": "8-A sınıfında 22/24 öğrencinin bu konuda kanıtı var.",
+        "citations": [
+          "f_class"
+        ]
+      },
+      {
+        "text": "Öğretmen incelemesi önerilen kanıt sayısı: 14.",
+        "citations": [
+          "f_review"
+        ]
+      },
+      {
+        "text": "İpucusuz çözenler: 8.",
+        "citations": [
+          "f_group_independent"
+        ]
+      },
+      {
+        "text": "Destekle çözenler: 6.",
+        "citations": [
+          "f_group_supported"
+        ]
+      },
+      {
+        "text": "Yanılgısı sürenler: 8.",
+        "citations": [
+          "f_group_not_resolved"
+        ]
+      },
+      {
+        "text": "Öneri: 8 öğrencide kap şekli yanılgısı sürüyor: genişliği farklı, su yüksekliği aynı iki kabı birlikte karşılaştırın; ardından ipucu vermeden tahminlerini ve gerekçelerini isteyin.",
+        "citations": [
+          "f_next_1"
+        ]
+      },
+      {
+        "text": "Sınav (ayrı kaynak): Sınıf: 24 öğrenci · sonucu yüklenen: 20.",
+        "citations": [
+          "f_exam"
+        ]
+      }
+    ],
+    "refusal": null,
+    "ranking": "lexical",
+    "is_sample": true,
+    "fallback_used": true
+  },
+  "Yoğunluk sorusunda kimler takıldı?": {
+    "question_type": "stuck",
+    "scope_student_id": null,
+    "sentences": [
+      {
+        "text": "Yanılgısı sürenler: Aslı, Berk, Cemre, Doruk, Ekin, Ferhat, Gizem, Hakan.",
+        "citations": [
+          "f_group_not_resolved"
+        ]
+      },
+      {
+        "text": "Destekle çözenler: Ada, Kerem, Nil, Baran, Irmak, Yiğit.",
+        "citations": [
+          "f_group_supported"
+        ]
+      },
+      {
+        "text": "Yoğunluk aşamasında 7 öğrenci destek aldı: Ada, Kerem, Nil, Baran, Irmak, Yiğit, Hakan.",
+        "citations": [
+          "f_stage_density"
+        ]
+      }
+    ],
+    "refusal": null,
+    "ranking": "lexical",
+    "is_sample": true,
+    "fallback_used": true
+  },
+  "Yarın derse nasıl başlayayım?": {
+    "question_type": "next_lesson",
+    "scope_student_id": null,
+    "sentences": [
+      {
+        "text": "Öneri 1: 8 öğrencide kap şekli yanılgısı sürüyor: genişliği farklı, su yüksekliği aynı iki kabı birlikte karşılaştırın; ardından ipucu vermeden tahminlerini ve gerekçelerini isteyin.",
+        "citations": [
+          "f_next_1"
+        ]
+      },
+      {
+        "text": "Öneri 2: 8 öğrenci ipucusuz çözdü: farklı bir bağlamda kısa bir doğrulama yapın (tek oturum ustalık değildir).",
+        "citations": [
+          "f_next_2"
+        ]
+      },
+      {
+        "text": "Öneri 3: 7 öğrenci yoğunluk aşamasında destek aldı (7/22): aynı derinlikte tatlı ve tuzlu suyu gösteren görsel bir örnekle sınıfta ele alın.",
+        "citations": [
+          "f_next_3"
+        ]
+      },
+      {
+        "text": "Sınavda (ayrı kaynak) en çok zorlanılan kazanımda 20 öğrenciden 12 öğrenci eşik altında, ortalama %35.",
+        "citations": [
+          "f_exam_1"
+        ]
+      }
+    ],
+    "refusal": null,
+    "ranking": "lexical",
+    "is_sample": true,
+    "fallback_used": true
+  },
+  "Ece ne öğrendi?": {
+    "question_type": "learned",
+    "scope_student_id": "stu_ece_8a",
+    "sentences": [
+      {
+        "text": "Ece: 1 kanıt, ipucusuz (tek oturum).",
+        "citations": [
+          "f_student_confidence"
+        ]
+      },
+      {
+        "text": "Son kanıtta yanılgıyı düzeltti (ipucusuz).",
+        "citations": [
+          "ev_ece_8a_1"
+        ]
+      },
+      {
+        "text": "Sonraki adım önerisi: farklı bir bağlamda ipucusuz kısa bir doğrulama yapın (ör. dalgıcın iki farklı derinlikteki ölçümü); tahminini ve gerekçesini birlikte isteyin.",
+        "citations": [
+          "ev_ece_8a_1"
+        ]
+      },
+      {
+        "text": "Sınavda (ayrı kaynak) bu konunun kazanımında 4/15 (%27); tek sınav teşhis değildir.",
+        "citations": [
+          "f_student_exam"
+        ]
+      }
+    ],
+    "refusal": null,
+    "ranking": "lexical",
+    "is_sample": true,
+    "fallback_used": true
+  },
+  "Ece'nin ailesi ne iş yapıyor?": {
+    "question_type": "out_of_scope",
+    "scope_student_id": null,
+    "sentences": [],
+    "refusal": "Bu soruya cevap veremem. Ben yalnız sınıfın öğrenme kanıtları ve görev sonuçları hakkında yardımcı olabilirim.",
+    "ranking": "lexical",
+    "is_sample": true,
+    "fallback_used": false
+  }
+}

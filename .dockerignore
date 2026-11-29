@@ -7,3 +7,7 @@
 .git
 docs
 tests
+artifacts
+assests
+**/playwright-report
+**/test-results

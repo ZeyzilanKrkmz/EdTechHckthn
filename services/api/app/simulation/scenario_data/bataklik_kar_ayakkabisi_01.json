@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "scenario_id": "bataklik_kar_ayakkabisi_01",
+  "other_ids": [],
+  "title": "Bataklık Geçidi: Bot mu, kar ayakkabısı mı?",
+  "topic": "kati_basinci",
+  "target_misconception": "kati_basinci_sadece_agirliga_baglidir",
+  "setting": "Bataklık Geçidi'nde aynı ağırlıktaki iki kâşif yürüyor: Ada normal botlarla, Efe geniş tabanlı kar ayakkabılarıyla. Çamura ne kadar batacaklarına bakıyoruz.",
+  "first": {
+    "explains": "area",
+    "partial": "area_partial",
+    "predicts": "never",
+    "mentions": "never",
+    "restates": "never",
+    "blockers": [],
+    "leak": "area_leak",
+    "conclusion": "area_conclusion",
+    "strict_leak": "area_presence",
+    "title": "Yüzey alanı",
+    "with_phrase": "yüzey alanıyla",
+    "at_phrase": "Yüzey alanı aşamasında",
+    "for_phrase": "yüzey alanı için",
+    "question_phrase": "",
+    "hint_phrase": ""
+  },
+  "second": {
+    "explains": "nail",
+    "partial": "never",
+    "predicts": "nail_direction",
+    "mentions": "area_mentioned",
+    "restates": "area_restated",
+    "blockers": [],
+    "leak": "nail_leak",
+    "conclusion": "nail_conclusion",
+    "strict_leak": "never",
+    "title": "Sivri uç",
+    "with_phrase": "",
+    "at_phrase": "",
+    "for_phrase": "",
+    "question_phrase": "çivi sorusunu",
+    "hint_phrase": "çivi ipucu sorusundan"
+  },
+  "misconception": "weight_only_misconception",
+  "guard_profile": "concepts",
+  "suggests_gas_next": false,
+  "required_topics": {
+    "concede_and_transfer": [
+      "çivi"
+    ],
+    "hint_density": [
+      "çivi",
+      "sivri",
+      "küt",
+      "uç",
+      "kalem",
+      "iğne"
+    ],
+    "ask_density_reason": [
+      "çivi",
+      "sivri",
+      "küt",
+      "neden",
+      "niçin",
+      "sebep"
+    ],
+    "ask_full_density": [
+      "sivri",
+      "çivi"
+    ],
+    "restate_transfer": [
+      "çivi"
+    ]
+  },
+  "goals": {
+    "defend_misconception": "Hâlâ 'ağırlıkları aynı olduğu için ikisi de çamura aynı basıncı yapar ve aynı derinliğe batar' diye tahmin ediyorsun ve henüz ikna olmadın. Bu fikri söylerken 'bence' ya da 'tahminim' de; kesin bilgi gibi söyleme. İkna olduğunu söyleme, öğrenciyi övme. Kendi fikrini bir cümleyle savun, sonra öğrenciye yalnız tek bir şey sor: neden öyle düşündüğünü. Örnek biçim (aynısını yazma): 'Bence ağırlıkları aynı olduğu için ikisi de aynı batar. Sen neden farklı düşünüyorsun?'",
+    "probe_depth": "Öğrencinin söyledikleri seni biraz düşündürdü ama hâlâ emin değilsin; ikna olduğunu söyleme, öğrenciyi övme, onun fikrini kendi cümlenle tekrar etme. Öğrenciye yalnız tek bir soru sor: karda ince topuklu bir ayakkabı ile kalın tabanlı bir bottan hangisiyle daha çok batılır?",
+    "concede_and_transfer": "Fikrini değiştiren sensin: öğrenci seni ikna etti. Sadece “Teşekkür ederim!” de. Kuralı tekrar etme. Sonra yalnız şu soruyu öğrenciye 'sen' diye hitap ederek sor: 'Peki aynı kuvvetle çakılan sivri ve küt iki çividen hangisi tahtaya daha kolay girer sence?'",
+    "hint_density": "Öğrenci çivi sorusunu henüz çözemedi. Cevabı verme, öğrenciyi 'doğru' diye onaylama ve önceki mesajlarını tekrarlama. Yalnız tek bir kısa ipucu sorusu sor: çivinin tahtaya değen ucu sivri çivide mi, küt çivide mi daha küçük?"
+  },
+  "replies": {
+    "opening_misconception": [
+      "Merhaba, ben Kiko! Bataklık Geçidi'nde Ada normal botlarla, Efe geniş tabanlı kar ayakkabılarıyla yürüyor; ikisi aynı ağırlıkta. Benim bir tahminim var ama emin değilim. Bence ikisi çamura aynı basıncı yapar ve aynı derinliğe batar, çünkü ağırlıkları aynı. Sen ne düşünüyorsun?"
+    ],
+    "defend_misconception": [
+      "Hmm, bence ağırlıkları aynı olduğu için çamura aynı basıncı yaparlar. Sence neden farklı olsun?",
+      "İlginç bir fikir! Bunu bana kumda ya da karda yürümek gibi bir örnekle anlatır mısın?",
+      "Bunu test etmek için aklına gelen basit bir deney var mı?"
+    ],
+    "probe_depth": [
+      "Dikkatimi çeken bir şey söyledin. Karda ince topuklu bir ayakkabıyla ve kalın tabanlı bir botla yürüdüğünü düşün. Hangisinde daha çok batarsın sence?",
+      "Biraz kafam karıştı! Ada ile Efe'yi düşünürken bana yardım etmek için bir örnek verir misin?"
+    ],
+    "concede_and_transfer": [
+      "Tamam, beni ikna ettin, teşekkürler! Şimdi yeni bir durum: kamp için tahtaya çivi çakıyoruz. Peki aynı kuvvetle çakılan sivri ve küt iki çividen hangisi tahtaya daha kolay girer sence?",
+      "Düşüncemi değiştirdim, sağ ol! Peki aynı kuvvetle çakılan sivri ve küt iki çividen hangisi tahtaya daha kolay girer sence?"
+    ],
+    "hint_density": [
+      "Güzel düşünüyorsun. Çivinin tahtaya değen ucunu düşün: bu uç sivri çivide mi, küt çivide mi daha küçük?",
+      "Elini bir kalemin sivri ucuna ve düz arka ucuna aynı kuvvetle bastırdığını düşün. Hangisi elini daha çok acıtır sence?"
+    ],
+    "ask_density_reason": [
+      "Bu ilginç bir tahmin! Sence iki çivinin tahtaya farklı girmesinin sebebi ne olabilir?",
+      "Tahminini merak ettim. Sivri çiviyi küt çividen farklı kılan şey sence ne?"
+    ],
+    "ask_full_density": [
+      "Hmm, bir düşünelim. Tahminini ve nedenini sivri çivi için tek bir cümlede yazar mısın?",
+      "Şöyle başlayabilirsin: \"Sivri çivinin ucu … olduğu için …\" Bu cümleyi sen tamamlar mısın?"
+    ],
+    "restate_transfer": [
+      "Evet, kar ayakkabısı konusunda anlaştık! Şimdi yeni duruma bakalım: aynı kuvvetle çakılan sivri ve küt iki çividen hangisi tahtaya daha kolay girer sence?",
+      "Ayakkabılarda haklısın, buna katılıyorum. Peki aynı kuvvetle çakılan sivri ve küt iki çividen hangisi tahtaya daha kolay girer sence?"
+    ],
+    "answer_request_transfer": [
+      "Bunu ben de bilmiyorum, bu yeni bir durum! Sivri ve küt çivi için senin tahminin ne?",
+      "Ben de merak ediyorum! Aynı kuvvetle çakınca çivinin ucu sence neyi değiştirir?"
+    ],
+    "easy_hint_depth": [
+      "Hmm, ben de takıldım. Bir şey fark ettim: Efe'nin kar ayakkabısı çamura Ada'nın botundan çok daha geniş bir yerden değiyor. Bu fark batma hakkında sana ne düşündürüyor?",
+      "Bir ipucu buldum: kayak yapanlar karda neredeyse hiç batmaz, ama aynı kişi botla yürürken diz boyu batabilir. Bunu Ada ile Efe'ye uygularsak sen ne düşünürsün?"
+    ],
+    "easy_hint_density": [
+      "Bir ipucu vereyim: iğne kumaşa kolayca girer, ama aynı kuvvetle bastırılan bir düğme girmez. Bu fark çiviler için sence neyi değiştirir?",
+      "Bir şey hatırladım: bıçağın keskin tarafı ekmeği kolayca keser, kör tarafı kesmez. Bu fark çivilerin ucu için sence ne anlatıyor?"
+    ],
+    "teach_depth": [
+      "Galiba tahminim yanlışmış, araştırıp öğrendim: aynı ağırlık daha geniş bir yüzeye yayılınca çamura yapılan basınç azalırmış. Buna göre Ada ile Efe için ne söylersin, neden?"
+    ],
+    "teach_density": [
+      "Sana öğrendiğim bir şeyi anlatayım: aynı kuvvet daha küçük bir yüzeye uygulanınca basınç artar. Buna göre sivri ve küt çivi için ne söylersin, neden?"
+    ],
+    "after_evaluation": [
+      "Bataklık görevi tamamlandı. Öğretmenin düşüncelerine birazdan göz atacak, ben de sabırsızlıkla bekliyorum!"
+    ]
+  },
+  "next_steps": {
+    "independent": "Sonraki adım: farklı bir bağlamda ipucusuz kısa bir doğrulama yapın (ör. sırt çantasının ince ve geniş askısı); tahminini ve gerekçesini birlikte isteyin.",
+    "depth_support": "yüzey alanı karşılaştırmasını aynı ağırlıkta, tabanı farklı iki cisimle (ör. kum üstünde dik ve yatık tuğla) görsel olarak yeniden ele alın",
+    "density_support": "küçük uç ve basınç ilişkisini aynı kuvvetle bastırılan sivri ve küt kalemle görsel bir örnekte yeniden ele alın",
+    "no_depth": "Sonraki adım: aynı ağırlıktaki iki kâşifin çamura batmasını karşılaştırırken neyin farklı olduğunu ipucu vermeden sorun.",
+    "no_density": "Sonraki adım: aynı kuvvetle çakılan sivri ve küt çivi için tahminini ve gerekçesini ipucu vermeden isteyin."
+  },
+  "liquid_places": []
+}

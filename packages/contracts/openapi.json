@@ -3,7 +3,7 @@
   "info": {
     "title": "Kiko API",
     "description": "Kiko MVP — 8. sınıf Fen Bilimleri, Basınç ünitesi. Human-in-the-loop.",
-    "version": "2.1.0"
+    "version": "2.2.0"
   },
   "paths": {
     "/api/health": {
@@ -124,6 +124,31 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios": {
+      "get": {
+        "tags": [
+          "scenarios"
+        ],
+        "summary": "Scenarios",
+        "operationId": "scenarios_api_scenarios_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScenarioSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Scenarios Api Scenarios Get"
                 }
               }
             }
@@ -346,6 +371,165 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TeacherDashboardResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teacher/classes/{class_id}/overview": {
+      "get": {
+        "tags": [
+          "teacher-ai"
+        ],
+        "summary": "Class Overview",
+        "operationId": "class_overview_api_teacher_classes__class_id__overview_get",
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^cls_[a-z0-9_]+$",
+              "title": "Class Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassOverview"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teacher/assistant/ask": {
+      "post": {
+        "tags": [
+          "teacher-ai"
+        ],
+        "summary": "Assistant Ask",
+        "operationId": "assistant_ask_api_teacher_assistant_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantAskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantAskResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teacher/sessions/{session_id}/summary": {
+      "get": {
+        "tags": [
+          "teacher-ai"
+        ],
+        "summary": "Session Summary",
+        "operationId": "session_summary_api_teacher_sessions__session_id__summary_get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^ses_[a-z0-9_]+$",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionSummary"
                 }
               }
             }
@@ -730,6 +914,103 @@
   },
   "components": {
     "schemas": {
+      "AssistantAskRequest": {
+        "properties": {
+          "class_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id"
+          },
+          "question": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^stu_[a-z0-9_]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "class_id",
+          "question"
+        ],
+        "title": "AssistantAskRequest"
+      },
+      "AssistantAskResponse": {
+        "properties": {
+          "question_type": {
+            "$ref": "#/components/schemas/QuestionType"
+          },
+          "scope_student_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Student Id"
+          },
+          "sentences": {
+            "items": {
+              "$ref": "#/components/schemas/CitedSentence"
+            },
+            "type": "array",
+            "title": "Sentences"
+          },
+          "refusal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refusal"
+          },
+          "ranking": {
+            "type": "string",
+            "title": "Ranking"
+          },
+          "is_sample": {
+            "type": "boolean",
+            "title": "Is Sample"
+          },
+          "fallback_used": {
+            "type": "boolean",
+            "title": "Fallback Used"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question_type",
+          "scope_student_id",
+          "sentences",
+          "refusal",
+          "ranking",
+          "is_sample",
+          "fallback_used"
+        ],
+        "title": "AssistantAskResponse",
+        "description": "Asistan cevabı + yedek bayrağı (arayüz kiti `AssistantAnswer` tipiyle birebir)."
+      },
       "Body_confirm_api_teacher_exams_confirm_post": {
         "properties": {
           "class_id": {
@@ -813,6 +1094,59 @@
           "kiko"
         ],
         "title": "ChatRole"
+      },
+      "CitedSentence": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Text"
+          },
+          "citations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Citations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "citations"
+        ],
+        "title": "CitedSentence"
+      },
+      "ClassNextStep": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "student_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Student Ids"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "student_ids",
+          "basis"
+        ],
+        "title": "ClassNextStep"
       },
       "ClassOutcomeStat": {
         "properties": {
@@ -982,6 +1316,85 @@
           "generated_at"
         ],
         "title": "ClassOutcomesResponse"
+      },
+      "ClassOverview": {
+        "properties": {
+          "class_id": {
+            "type": "string",
+            "title": "Class Id"
+          },
+          "class_name": {
+            "type": "string",
+            "title": "Class Name"
+          },
+          "is_sample": {
+            "type": "boolean",
+            "title": "Is Sample"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/Topic"
+          },
+          "students": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Students"
+          },
+          "with_evidence": {
+            "$ref": "#/components/schemas/Share"
+          },
+          "misconceptions": {
+            "items": {
+              "$ref": "#/components/schemas/MisconceptionShare"
+            },
+            "type": "array",
+            "title": "Misconceptions"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/StudentGroup"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageDifficulty"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "review_queue": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Review Queue"
+          },
+          "next_steps": {
+            "items": {
+              "$ref": "#/components/schemas/ClassNextStep"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Next Steps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "class_id",
+          "class_name",
+          "is_sample",
+          "topic",
+          "students",
+          "with_evidence",
+          "misconceptions",
+          "groups",
+          "stages",
+          "review_queue",
+          "next_steps"
+        ],
+        "title": "ClassOverview"
       },
       "ComponentHealth": {
         "type": "string",
@@ -1573,6 +1986,16 @@
         ],
         "title": "ExamWarningCode"
       },
+      "GroupKey": {
+        "type": "string",
+        "enum": [
+          "independent",
+          "supported",
+          "not_resolved",
+          "no_evidence"
+        ],
+        "title": "GroupKey"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -1760,6 +2183,28 @@
         ],
         "title": "MatchedSignal"
       },
+      "MisconceptionShare": {
+        "properties": {
+          "topic": {
+            "$ref": "#/components/schemas/Topic"
+          },
+          "tag": {
+            "type": "string",
+            "title": "Tag"
+          },
+          "share": {
+            "$ref": "#/components/schemas/Share"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "topic",
+          "tag",
+          "share"
+        ],
+        "title": "MisconceptionShare"
+      },
       "OutcomeAction": {
         "type": "string",
         "enum": [
@@ -1835,6 +2280,18 @@
           "independent"
         ],
         "title": "PerformanceType"
+      },
+      "QuestionType": {
+        "type": "string",
+        "enum": [
+          "learned",
+          "stuck",
+          "next_lesson",
+          "compare",
+          "overview",
+          "out_of_scope"
+        ],
+        "title": "QuestionType"
       },
       "RecommendRequest": {
         "properties": {
@@ -1925,6 +2382,161 @@
           "matched_signals"
         ],
         "title": "Recommendation"
+      },
+      "ScenarioStage": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/SimulationState"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "title"
+        ],
+        "title": "ScenarioStage",
+        "description": "One of the two stages of a task. State names are fixed: depth_probe = stage 1,\ndensity_transfer = stage 2; the title says what the stage is about in this task."
+      },
+      "ScenarioSummary": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+            "title": "Scenario Id"
+          },
+          "assisted_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Assisted Ids"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/Topic"
+          },
+          "zone": {
+            "$ref": "#/components/schemas/Zone"
+          },
+          "setting": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Setting"
+          },
+          "opening": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Opening",
+            "description": "Kiko'nun açılış cümlesi"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioStage"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Stages"
+          },
+          "misconception": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+            "title": "Misconception",
+            "description": "Görevin hedeflediği yanılgı etiketi"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "title",
+          "topic",
+          "zone",
+          "setting",
+          "opening",
+          "stages",
+          "misconception"
+        ],
+        "title": "ScenarioSummary",
+        "description": "A Kiko task the student can start. Built from the scenario registry (Semra's specs)."
+      },
+      "SessionSummary": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "student_id": {
+            "type": "string",
+            "title": "Student Id"
+          },
+          "student_answers": {
+            "type": "integer",
+            "title": "Student Answers"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageSummary"
+            },
+            "type": "array",
+            "title": "Stages"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "session_id",
+          "student_id",
+          "student_answers",
+          "stages",
+          "text"
+        ],
+        "title": "SessionSummary"
+      },
+      "Share": {
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Count"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "count",
+          "total"
+        ],
+        "title": "Share",
+        "description": "Pay ve payda ayrı: ekranda \"5/24\" yazılır, oran yalnız renk için."
       },
       "SignalType": {
         "type": "string",
@@ -2090,6 +2702,87 @@
         ],
         "title": "SimulationState"
       },
+      "StageDifficulty": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "supported": {
+            "$ref": "#/components/schemas/Share"
+          },
+          "student_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Student Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stage",
+          "label",
+          "supported"
+        ],
+        "title": "StageDifficulty"
+      },
+      "StageSummary": {
+        "properties": {
+          "stage": {
+            "type": "string",
+            "title": "Stage"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "reached_at_answer": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reached At Answer"
+          },
+          "support": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Support"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "stage",
+          "label",
+          "reached_at_answer",
+          "support",
+          "quote"
+        ],
+        "title": "StageSummary"
+      },
       "StudentExamOutcomes": {
         "properties": {
           "exam_id": {
@@ -2133,6 +2826,32 @@
           "outcomes"
         ],
         "title": "StudentExamOutcomes"
+      },
+      "StudentGroup": {
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/GroupKey"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "student_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Student Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key",
+          "label",
+          "student_ids"
+        ],
+        "title": "StudentGroup"
       },
       "StudentOutcomesResponse": {
         "properties": {

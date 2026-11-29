@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { KikoChatApi } from "../../features/chat/useKikoChat";
 import type { MissionView } from "../../features/mission/fsm";
-import { SENTENCE_STARTERS, STARTERS_NOTE } from "../../features/mission/starters";
+import {
+  HELP_LABEL,
+  HELP_NOTE,
+  HELP_STARTERS,
+  SENTENCE_STARTERS,
+  STARTERS_NOTE,
+  starterHelpEnabled,
+} from "../../features/mission/starters";
 import type { KikoPresenceApi } from "../../features/kiko/usePresence";
 import { STT_AVAILABLE } from "../../features/voice/voiceChannel";
 import { Icon, StatusMessage, useToast } from "../../ui";
@@ -23,6 +30,10 @@ export function EvidenceComposer({
   presence?: KikoPresenceApi;
 }) {
   const [draft, setDraft] = useState("");
+  const [helpOpen, setHelpOpen] = useState(false);
+  // set when a help starter was put into the box; it counts only if the sent text still carries it
+  const helpInserted = useRef(false);
+  const helpOn = starterHelpEnabled();
   const input = useRef<HTMLTextAreaElement>(null);
   const evaluating = chat.evaluation.isPending;
   const toast = useToast();
@@ -41,21 +52,33 @@ export function EvidenceComposer({
     wasOpening.current = chat.isOpening;
   }, [chat.isSending, chat.isOpening, chat.failure, toast]);
 
+  const sendDraft = (): boolean => {
+    const usedHelp =
+      helpInserted.current && HELP_STARTERS.some((h) => draft.trim().startsWith(h.replace(/\s*\.\.\.$/, "")));
+    const sent = chat.send(draft, false, usedHelp);
+    if (sent) {
+      setDraft("");
+      helpInserted.current = false;
+    }
+    return sent;
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (chat.send(draft)) setDraft("");
+    sendDraft();
   };
 
   /** Enter sends, Shift+Enter adds a line. Ignored while composing text (IME) or while sending. */
   const onEnter = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     e.preventDefault();
-    if (draft.trim() && !chat.isSending && chat.send(draft)) setDraft("");
+    if (draft.trim() && !chat.isSending) sendDraft();
   };
 
   /** A starter only fills the box and moves the cursor there: nothing is sent. */
-  const applyStarter = (starter: string) => {
+  const applyStarter = (starter: string, help = false) => {
     setDraft(starter);
+    helpInserted.current = help;
     input.current?.focus();
   };
 
@@ -116,6 +139,41 @@ export function EvidenceComposer({
               </li>
             ))}
           </ul>
+          {helpOn && (
+            <div className="starter-help" data-testid="starter-help">
+              <button
+                type="button"
+                className="starter-help__toggle"
+                aria-expanded={helpOpen}
+                aria-controls="help-starters"
+                onClick={() => setHelpOpen((v) => !v)}
+                disabled={chat.isSending}
+              >
+                <Icon name="help" />
+                <span>{HELP_LABEL}</span>
+              </button>
+              <p className="starter-help__note" data-testid="starter-help-note">
+                {HELP_NOTE}
+              </p>
+              {helpOpen && (
+                <ul id="help-starters" className="starters">
+                  {HELP_STARTERS.map((s) => (
+                    <li key={s}>
+                      <button
+                        type="button"
+                        className="starter starter--help"
+                        onClick={() => applyStarter(s, true)}
+                        disabled={chat.isSending}
+                      >
+                        <Icon name="plus" />
+                        <span>{s}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
           <label htmlFor="chat-input" className="composer__label">
             Cevabını yaz
           </label>

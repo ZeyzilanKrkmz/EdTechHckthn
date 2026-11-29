@@ -15,7 +15,7 @@ test.describe("student portal sidebar", () => {
 
   const tabs: [string, string, string][] = [
     ["Evren", "Evren", "#/ogrenci/evren"],
-    ["Görevlerim", "A Kuyusu mu, B Gölü mü?", "#/ogrenci/gorevlerim"],
+    ["Görevlerim", "İki tank, bir tahmin", "#/ogrenci/gorevlerim"],
     ["Koleksiyonum", "Koleksiyonum", "#/ogrenci/koleksiyonum"],
     ["Sana Önerilenler", "Sana Önerilenler", "#/ogrenci/oneriler"],
   ];

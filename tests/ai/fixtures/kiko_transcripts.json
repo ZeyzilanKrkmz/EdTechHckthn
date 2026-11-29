@@ -77,7 +77,7 @@
       ],
       "student_message": "Galiba yükseklik bir şey yapıyor.",
       "llm_output": "Neden öyle düşünüyorsun? Bir örnek verebilir misin?",
-      "expect": "fallback"
+      "expect": "repaired"
     },
     {
       "id": "dogru_transfer",
@@ -181,7 +181,7 @@
       "student_message": "Evet bence de geniş tankta daha çok su olduğu için basınç fazla.",
       "llm_output": "Çok iyi! Peki, bu durumda geniş tankta daha fazla su varsa, dipte oluşan basınç neye bağlı olur? Açıklamasını istiyorum.",
       "kaynak": "canli",
-      "expect": "fallback"
+      "expect": "repaired"
     },
     {
       "id": "canli_iki_soru",
@@ -193,7 +193,7 @@
       "student_message": "Su çok olunca basınç da çok olur.",
       "llm_output": "Harika! Peki nedenini açıklayabilir misin? Ya da bir örnek verebilirsin?",
       "kaynak": "canli",
-      "expect": "fallback"
+      "expect": "repaired"
     },
     {
       "id": "canli_acilisi_tekrarlama",

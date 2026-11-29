@@ -9,10 +9,10 @@ import { STUDENT, TEACHER, teacherNav } from "./helpers";
 const STUDENT_ID = "stu_ece_8a";
 const API = process.env.E2E_API_URL ?? "http://127.0.0.1:8765";
 
+// Same sentences as the demo flow in tests/ai/test_api_wiring.py (DEMO); the rest are fallbacks.
 const ANSWERS = [
-  "Kap şekli önemli",
-  "Derinlik arttıkça basınç artar",
-  "Yoğunluk büyükse basınç artar",
+  "Derinlik aynı olduğu için basınç aynı.",
+  "Tuzlu su daha yoğun olduğu için dipteki basınç daha yüksek.",
   "Tuzlu su daha yoğun olduğu için dipteki basınç daha büyük olur, çünkü basınç derinlik ve yoğunlukla artar",
   "Kap genişliği önemli değil, aynı derinlikte basınç eşittir; yoğunluk ve derinlik belirler",
   "Yani basınç derinlik çarpı yoğunluk ile orantılıdır, kabın şekline bağlı değildir",
@@ -113,5 +113,13 @@ test.describe("the whole task on the real backend", () => {
     await page.goto(TEACHER.demo);
     await expect(page.getByRole("heading", { level: 1, name: "Demo Ayarları" })).toBeVisible();
     expect(problems).toEqual([]);
+  });
+  test("class analysis: the menu item is always there; without teacher AI endpoints the page says so and does not crash", async ({ page }) => {
+    const crashes: string[] = [];
+    page.on("pageerror", (e) => crashes.push(e.message));
+    await page.goto(TEACHER.overview);
+    await teacherNav(page).getByRole("link", { name: "Sınıf Analizi" }).click();
+    await expect(page.getByText(/Sınıf analizi alınamadı|Sınıf Analizi/).first()).toBeVisible({ timeout: 15000 });
+    expect(crashes).toEqual([]);
   });
 });
