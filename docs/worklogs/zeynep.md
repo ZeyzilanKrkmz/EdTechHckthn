@@ -474,3 +474,142 @@ OYSS verisinin bellekte olduğu, K-027 tekrar kuralı, temiz imaj (E4.3).
 - Komutlar bu makinede Docker'da denendi (compose `--wait`, health, reset, `MOCK_MODE`/`CORS_ORIGINS` compose'a geçiyor).
 - **E4.5 (Zeynep ya da Gizem):** temiz klondan kılavuz denemesi — Gizem G-9 kurulumunda bu kılavuzu kullanabilir.
 - **E4.3:** Semra AI-08'i commit edince temiz dev ağacından imaj; SHA buraya.
+
+## E4.3, V6, E4.5 + Y11 analizi, K-026 b durumu (2026-11-29)
+
+### E4.3 — Temiz dev ağacından imaj
+- Ağaç: `origin/dev` @ **`10e0836`** (worktree, `git status` temiz). `docker compose -p kiko build --no-cache api` →
+  imaj `sha256:cd6302d5199c…`. Duman testi (Postgres'li yığın, MOCK yok, Ollama yok → `ai: degraded`): Ece 35 → 70,
+  tekrar +0 `needs_teacher_review` (Y6.3), API yeniden başlatılınca 70 ve 2 kanıt duruyor, reset 35/0, OYSS 20/20 kaydedildi
+  ve özet doğru, loglarda öğrenci metni yok.
+- **Yeniden yapılacak:** Semra AI-08'i commit edince ve bu PR dev'e girince (entrypoint değişti) aynı adımlar; SHA buraya.
+
+### V6 — Veritabanı kapalı (izole yığın)
+- Ayrı proje `kikov6`, API 8100, Postgres 5440, kendi volume'u; paylaşılan veriye dokunulmadı, sonunda `down -v` ile kaldırıldı.
+- Postgres durdurulunca: `/api/health` 200 + `database: unavailable`; twin, recommend, chat, dashboard, demo/reset ve
+  öğrenci oluşturma **503 `db_unavailable`** ("Veritabanına erişilemiyor."); 500 ve traceback yok. OYSS sınıf özeti 404 (bellekte sınav yok).
+  Postgres açılınca kendiliğinden toparlandı (`database: ok`, twin 200). Kabul: ✅ (ekrandaki mesaj Zilan'da).
+
+### E4.5 — Temiz klondan kılavuz denemesi
+- GitHub'dan `dev` klonu, kılavuz adım adım: `.env`, port kontrolü, compose (14 sn), Ece akışı, `npm ci` (7 sn),
+  `npm run dev -- --port 5173` → 200; 5173'ten CORS izinli, 3000'den 400.
+- **Bulgu (sunum riski):** compose `name: kiko` sabit olduğu için makinedeki her klon **aynı volume'u** kullanıyor. Yeni klonda
+  `.env`'e farklı `POSTGRES_PASSWORD` yazılınca API `password authentication failed` ile çöküyordu (yalnız traceback).
+  Düzeltme: `docker-entrypoint.sh` migration başarısız olursa nedenini ve çözümünü (`docker compose down -v`) Türkçe yazıyor
+  (yanlış şifreyle denendi, mesaj görünüyor); kılavuzun 1. bölümüne şifre uyarısı eklendi.
+- **Semra (sunum Mac'i):** Mac'te daha önce compose çalıştırıldıysa ilk şifreyi kullan ya da `down -v`.
+
+### Y11 — Öneri eşitliği (Zeynep payı)
+- Sıralama zaten belirli: `(-puan, -benzerlik, content_id)`; Ece için 85'te berabere `cnt_sivi_04` ve `cnt_sivi_06` her seferinde
+  bu sırayla (test: `test_deterministic_regardless_of_input_order`). Kod değişikliği gerekmedi.
+- `cnt_sivi_08` (Bileşik Kaplar) **elenmiyor**: zorluk filtre değil, +25'lik sinyal. Yanılgıyı hedefliyor ama `hard`; Ece'nin hedefi
+  `medium` (bağımsız 35) → 60 puan, 4. sırada; varsayılan `limit=3` olduğu için listede görünmüyor. Bilinçli: içerik seviyesi
+  öğrencinin bağımsız skoruna göre seçiliyor; Ece 70'e çıkınca hedef `hard` olur ve 08 öne geçer.
+
+### K-026 b — Yapılmadı (engel)
+- Backend tarafı tek satırlık (iddia `assisted` ise oturumu düşür, yükseltme 409), ama oturum depoları `save()` içinde yalnız
+  `state` ve `transcript` yazıyor; `performance_type` kalıcı olmuyor. Yarım uygulama, yardım alan öğrenciye yine bağımsız +35 verirdi.
+
+### CROSS_TEAM_REQUEST → Gizem (K-026 b için)
+- `PostgresSimulationSessionRepository.save` ve `MemorySimulationSessionRepository.save`: `performance_type`'ı da yazsın,
+  ama yalnız `independent → assisted` yönünde (yükseltme reddedilsin). Gelince backend değişikliği + testler 30 dk.
+
+## S2-11 / F5.4 — Web servisi compose'ta + PR #12 merge (2026-11-29)
+
+**Durum:** done.
+- PR #12 (Zilan, kontrat v2 frontend) dev'e alındı (`da0ae8c`). Taslaktı; açıklamasındaki koşul "CI yeşil olana kadar" — repoda CI yok,
+  bunun yerine elle doğrulandı: dev ile çakışmasız, `tsc -b` temiz, gerçek backend'e karşı `test:e2e:live` **5/5**. Ürün sahibinin kararıyla
+  "ready" yapılıp merge edildi. Not: PR ~18 MB ekran görüntüsü (`artifacts/ui`) ve `assests/` taşıyor (Zilan'ın `979bee7`); imaja girmesin diye
+  `.dockerignore`'a eklendi.
+- `infra/web/Dockerfile` (node:22 build → nginx), `infra/web/nginx.conf` (`/api/` → `api:8000`, aynı origin, CORS gerekmez; 130 MB gövde sınırı
+  OYSS için; `/healthz`), compose'a `web` servisi (`127.0.0.1:8080`, api sağlıklı olunca başlar). Zilan'ın `apps/web` dosyalarına dokunulmadı.
+- Doğrulama: `docker compose up --build -d --wait` → 3 container healthy (37 sn); `GET /` 200, `/api/health` web üzerinden `database: ok`,
+  derin link 200; `test:e2e:live` Docker web'ine (8080) karşı **5/5** (Postgres'li yığın, Ollama yok → yedek Kiko).
+- Kılavuz: tek komut + http://localhost:8080; Vite geliştirme modu isteğe bağlı.
+- Not (ortam): bu makinede Node 22.14 → frontend birim testleri (vitest/jsdom, undici ≥ 22.19 istiyor) çalışmıyor; Docker imajı node:22 ile derliyor.
+
+## E1.6 — Tarayıcıda Yol A (Docker web) ve Semra listesindeki görevlerin durumu (2026-11-29)
+
+### E1.6
+- `test:e2e:live` Docker yığınına karşı 5/5 (önceki bölüm). Ek olarak uygulama içi tarayıcıda http://localhost:8080 (Postgres'li Docker
+  yığını, Ollama yok → yedek Kiko): ana sayfa → görev → derinlik cevabı → yoğunluk cevabı → "Öğrenme kanıtımı değerlendir" →
+  **35 → 70**, kanıt öğretmene gitti; "Yedek mod" bildirimi görünüyor, görev düşmüyor. Öneriler sayfası açılıyor. **Konsol hatası yok.** Kabul: ✅
+
+### CROSS_TEAM_REQUEST → Zilan (tarayıcıda görülen, Semra'nın 29.11 kararlarıyla uyumsuz)
+1. **Senaryo (K-022):** görev kartı ve sahne "A Kuyusu (50 m, dar) / B Gölü (10 m, geniş)"; Kiko ise "iki tank, ikisi de 5 m" anlatıyor.
+   Hikâye ikiye bölünüyor (UX-01 bulgu 4).
+2. **Formül alt yazısı (K-026 a):** sahnede "basınç yoğunluk × derinlik ile orantılıdır" görünüyor; cevabı veriyor.
+3. **Cümle başlatıcılar (K-026 a):** içerikli üç başlatıcı duruyor ("Bence toplam su miktarından çok …", "Suyun yoğunluğu arttığında basınç …");
+   karar tek nötr "Bence … çünkü …".
+4. **Öneriler önbelleği:** değerlendirmeden sonra "Sana Önerilenler" eski listeyi (orta, yanılgıyı hedefleyen) gösteriyor; sayfa yenilenince doğru
+   liste (zor) geliyor. Değerlendirme başarılı olunca öneri sorgusu yenilenmeli (backend doğru: `/api/recommend` 70 sonrası `hard` döndürüyor).
+5. Küçük: kapanış kartında alıntı sonrası çift nokta ("yüksek..").
+
+### Semra listesindeki Zeynep görevleri — durum
+| Görev | Durum |
+|---|---|
+| E1.6 PR'ı incele, birleştir, canlı e2e | ✅ (PR #12 merge, e2e 5/5, tarayıcıda Yol A) |
+| E3.2 PR #11 incele ve birleştir | ✅ (`da38282`) |
+| O2 PR #13 dev'e | ✅ (`e400624`) |
+| E4.2 kılavuz, E4.4 port/CORS | ✅ (PR #14) |
+| Y6.3 tekrar +0 | ✅ (PR #14) |
+| E4.5 temiz klon, V6 DB kapalı, S2-11 web servisi | ✅ (PR #15, inceleme bekliyor) |
+| Y11 öneri eşitliği | ✅ (kod gerekmedi; analiz yukarıda). Gizem'in `needs_human_review` payı açık |
+| E4.3 temiz imaj | ⏳ `10e0836` alındı; Semra AI-08 + PR #15 sonrası tekrar |
+| V1 12:45 son dev | ⏳ dondurmada |
+| Y12 / K-026 b | ⛔ Gizem'in oturum depoları `performance_type`'ı yazmalı; Zilan'ın yardım butonu da gerekli |
+| S2-10 karar düğmeleri | ⛔ Önce ekip kararı K-2 (öğretmen kararının skora etkisi) gerekiyor |
+| F1.x, F2.x, F5.x | Teslim sonrası (F1.2 ve F5.4 bugün yapıldı) |
+
+Not (süreç): bundan sonra açılan her PR'a Semra inceleyici olarak eklenir; kendi PR'larımızı merge etmeyiz.
+
+## PR #15 inceleme notları + 12:45 provası (E4.3 / V1 ön koşusu) (2026-11-29)
+
+### Semra'nın PR #15 incelemesi (engelleyici yok) — uygulandı
+- nginx: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` (index.html konumunda da; doğrulandı).
+- Kılavuz: isteğe bağlı `ollama pull bge-m3` (öğretmen asistanının kanıt araması; yoksa kelime eşleşmesi).
+- E4.3: Semra'nın notu doğru — AI-08 PR #16'da (`8d0fe9d`); gerçek E4.3 PR #15 ve #16 dev'e girince.
+
+### Prova: dev + PR #15 + PR #16 (geçici birleşim `1bba579`, temiz ağaç)
+- Backend 153 passed; `tests/ai` **1188 passed** (tek kırmızı bilinen Windows 503/504); ruff + mypy (37 dosya) temiz; kontratlar güncel.
+- `build --no-cache api web` + up: 3 container healthy (38 sn); öğretmen AI modülü container'da import ediliyor (yeni bağımlılık yok).
+- Duman: Ece 35 → 70, tekrar +0 `needs_teacher_review`, OYSS 20/20 ve doğru özet, loglarda öğrenci metni yok.
+- **`test:e2e:live` Docker'a karşı 4/5** — PR #16 olmadan 5/5'ti. Kırılan: "student finishes the chat" (`apps/web/e2e/live.spec.ts`).
+
+### Bulgu: PR #16 doğru bir yoğunluk cevabını reddediyor (gerileme)
+Derinlik cevabından sonra (MOCK, aynı kod):
+
+| Yoğunluk cevabı | dev (PR #16 yok) | PR #16 |
+|---|---|---|
+| "Tuzlu su daha yoğun olduğu için dipteki basınç daha büyük olur, çünkü basınç derinlik ve yoğunlukla artar" | `ready_to_evaluate` | `density_transfer` (Kiko: "Tuzlu suyu tatlı sudan farklı kılan şey sence ne?", sonra ipucu) |
+| "Tuzlu su daha yoğun olduğu için dipteki basınç daha yüksek." | `ready_to_evaluate` | `ready_to_evaluate` |
+| "Yoğunluk büyükse basınç artar" | `density_transfer` | `density_transfer` |
+
+Etki: gerekçeyi "çünkü …" ile uzatan doğru cevap ipucu basamağına düşüyor → kanıt yanlışlıkla destekli olabilir.
+
+### CROSS_TEAM_REQUEST → Semra (PR #16, merge öncesi)
+- Yukarıdaki cümle (ve benzerleri: sonuç + "çünkü" + genel kural) yoğunluk aşamasında kabul edilmeli; regresyon testi eklenmeli.
+- Düzeltme gelince `test:e2e:live` (Zilan'ın cümleleri) Docker'a karşı yeniden 5/5 olmalı.
+
+### CROSS_TEAM_REQUEST → Zilan
+- `e2e/live.spec.ts` `ANSWERS` anahtar kelime yığını cümlelerle başlıyor ("Kap şekli önemli", "Yoğunluk büyükse basınç artar"); Semra'nın
+  K-017 kuralı bunları bilerek ilerletmiyor. Demo cümleleriyle (tests/ai/test_api_wiring.py `DEMO`) hizalanması testi sağlamlaştırır.
+
+### Kalan (zamana bağlı)
+- E4.3 + V1: PR #15 (Semra incelemesi) ve PR #16 (gerileme düzeltmesi) dev'e girince: temiz dev'den `build --no-cache`, `test:e2e:live` 5/5, SHA buraya.
+
+## GIZEM-DB-06 bağlantısı — OYSS Postgres'te (2026-11-29)
+
+**Durum:** done (PR #15'e eklendi; PR #17 ile birlikte anlamlı).
+- `app/dependencies.py` `build_oyss(repos)`: depo paketinde `directory`, `exams`, `outcome_topics` varsa (Postgres, PR #17) onları kullanır;
+  yoksa bellek adaptörleri. Gizem'in önerdiği koddan farkı: `DATABASE_URL`'e değil depo paketine bakar, bu yüzden PR #17'den önce de
+  açılır (`DATABASE_URL` var ama OYSS depoları yoksa uyarı + bellek). Merge sırası serbest.
+- Test: `tests/integration/test_oyss_wiring.py` (3): Postgres depoları seçiliyor; yoksa bellek; `DATABASE_URL` + eksik depo → uyarı.
+- Doğrulama: backend 156 passed. `dev` + bu branch + PR #17 birleşimi: backend 156, `tests/database` (Postgres) 135 passed
+  (`test_oyss_postgres.py` dahil). Docker: container `PostgresClassDirectory` / `PostgresExamResultRepository` kullanıyor;
+  örnek sınıf 23 öğrenci; 20 rapor kaydedildi; **API yeniden başlatılınca OYSS özeti duruyor** (24 öğrenci · 20 yüklendi, sıvı 12/20);
+  tekrar yükleme `already_imported`; "Yeni öğrenci ekle" ile eklenen öğrenci artık Kiko görevini tamamlıyor (0 → 35); reset onu siliyor.
+- Not: API'nin INFO logları container'da görünmüyor (önceden de böyle; `storage=postgres` satırı da yok). Gerekirse ayrı iş.
+- PR #17 incelemesi (Zeynep): çakışma yok; backend 6 koşuda 6/6 yeşil (Gizem'in gördüğü tek seferlik düşüş tekrarlanmadı);
+  Postgres 135 passed. Notlar: örnek sınıf yüklüyken `student_id`'siz dashboard 24 kart; `0003` uygulandıktan sonra eski koda dönülürse
+  API "bilinmeyen revision" ile açılmaz; Gizem'in dosyalarında 106 ruff uyarısı (ortak kapsam dışında, bilgi).
