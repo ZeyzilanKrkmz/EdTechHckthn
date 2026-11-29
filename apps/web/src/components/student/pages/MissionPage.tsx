@@ -209,7 +209,8 @@ interface Props {
 export function MissionPage({ chat, mission, kikoMood }: Props) {
   const [enlarged, setEnlarged] = useState(false);
   // guess first, then observe: the stage stays in fog until the student's first answer (S2-06)
-  const fogged = mission.stage === "misconception_present" && !chat.messages.some((m) => m.role === "student");
+  // (keyed on the student's messages only: the real backend already leaves misconception_present on the opening turn)
+  const fogged = mission.stage !== "completed" && !chat.messages.some((m) => m.role === "student");
   const fill = mission.scene.showDensity ? FRESH_AND_SALT : SAME_WATER;
   const presence = useKikoPresence(chat);
   // the mission starts when the student opens it: Kiko's opening comes from the backend

@@ -340,3 +340,8 @@ Dal: `fix/zilan-demo-findings` (`origin/dev` üzerinden).
 - Basınç okları her aşamada eşit uzunlukta; fark yalnız `ready_to_evaluate` sayılarında.
 - Mock Kiko cümlesi büyük harfle başlıyor.
 - PR açıklamasındaki "formula caption removed" düzeltildi: alt yazı kaldırılmadı, "Göreli model: sayılar mutlak değil, yalnız karşılaştırma içindir." olarak yeniden yazıldı.
+
+### S2-06 sis düzeltmesi (Semra ikinci inceleme, 2026-11-29)
+- Hata: sis `stage === "misconception_present"` şartına bağlıydı; gerçek backend açılış turunda `depth_probe`'a geçtiği için Docker'da sis, Kiko'nun ilk mesajı gelince kalkıyordu. Mock açılışı `misconception_present` döndürdüğü için MSW testleri bunu göstermedi.
+- Düzeltme: `fogged` yalnız "öğrenci mesajı yok" (ve görev tamamlanmamış) şartına bağlı; mock açılış yanıtı gerçek backend gibi `depth_probe`. e2e testleri açılıştan sonra `depth_probe` + sis durumunu doğruluyor.
+- Ders: mock durumları backend `state_machine` ile karşılaştırılmadan "tamam" denmemeli; `test:e2e:live` hâlâ Docker'a karşı koşulmadı.

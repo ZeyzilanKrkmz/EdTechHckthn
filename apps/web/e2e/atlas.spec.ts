@@ -25,6 +25,9 @@ test.describe("mission: scenario and state machine", () => {
   test("the stage is fog until the first answer, then the tanks appear (guess first, then observe)", async ({ page }) => {
     await page.goto(STUDENT.tasks);
     const scene = page.getByTestId("deep-sea-scene");
+    // like the real backend, Kiko's opening already moves the state on: the fog must not depend on it
+    await expect(page.locator("[data-role=kiko]")).toHaveCount(1);
+    await expect(scene).toHaveAttribute("data-stage", "depth_probe");
     await expect(scene).toHaveAttribute("data-fogged", "true");
     await expect(scene).not.toContainText("Dar tank");
     await expect(scene).not.toContainText("Geniş tank");
@@ -41,8 +44,10 @@ test.describe("mission: scenario and state machine", () => {
     const scene = page.getByTestId("deep-sea-scene");
     const steps = page.getByRole("list", { name: "Keşif yolu" }).getByRole("listitem");
 
-    await expect(scene).toHaveAttribute("data-stage", "misconception_present");
-    await expect(steps.nth(0)).toHaveAttribute("data-state", "current");
+    // the opening turn has already moved the backend state to depth_probe (as the real backend does)
+    await expect(page.locator("[data-role=kiko]")).toHaveCount(1);
+    await expect(scene).toHaveAttribute("data-stage", "depth_probe");
+    await expect(steps.nth(1)).toHaveAttribute("data-state", "current");
     await expect(scene).not.toContainText(/5 m(?!etre)/);
     await expect(scene.locator(".scene__arrows")).toHaveCount(0);
 
