@@ -68,11 +68,13 @@ _AREA_REASON = re.compile(r"\b(yuzey\w*|alan\w*|taban\w*|genis\w*|dar\b|darl\w*|
 # Ağırlık gerekçesi senaryonun yanılgısıdır (ağırlıklar aynı): "daha hafif olduğu için".
 _WEIGHT_REASON = re.compile(
     r"\b(daha\s+)?(hafif|agir)\w*\s+(oldug\w*|old\w*|diye|icin)|"
+    # "ağırlığı küçük/büyük bir alana gelir" alanın sıfatıdır, ağırlığın değil (29.11 denetçi).
     r"\bagirli\w*\s+(daha\s+)?(az|fazla|cok|dusuk|buyuk|kucuk)\b"
+    r"(?!\s+(bir\s+)?(alan|yuzey|yer|nokta)\w*)"
 )
 # Olumsuzlama (denetci-31: "çünkü ucu küçük değil"). "ağırlık değil, alan" düzeltmedir, silinir.
 _CORRECTION = re.compile(r"\b(sadece\s+)?(agirli\w*|kuvvet\w*)\s+(\w+\s+)?degil\w*")
-_NEGATED = re.compile(r"\bdegil\w*")
+_NEGATED = re.compile(r"\bdegil\w*|\b(sanmiyorum|zannetmiyorum)\b")
 
 # Yanılgı ve ret: eşitlik, yalnız ağırlık, alanın önemsizliği.
 _EQUAL = re.compile(
@@ -96,6 +98,65 @@ def _clean(text: str) -> str:
     return " ".join(_NOT_EQUAL.sub(" ", fold(text)).split())
 
 
+# Batmayı değiştiren alan (denetci-35): "Geniş taban batmayı azaltır", "dar bot batmayı artırır".
+# Yalnız olumlu çekimli fiil: "azaltmaz" olumsuzdur, yanılgıdır (denetci-36).
+_REDUCES = r"(azaltir|azaltiyor|onler|onluyor|engeller|engelliyor|hafifletir|dusurur)\b"
+_RAISES = r"(artirir|artiriyor|cogaltir|kolaylastirir)\b"
+_SINK_NOUN = r"(bat|gom|gomul)\w*"  # "batmayı", "gömülmeyi" (denetci-36)
+_SINKING_CHANGED = re.compile(
+    rf"\b{_WIDE}(\s+\w+){{0,3}}\s+{_SINK_NOUN}\s+{_REDUCES}|"
+    rf"\b{_NARROW}(\s+\w+){{0,3}}\s+{_SINK_NOUN}\s+{_RAISES}"
+)
+_SINKING_REVERSED = re.compile(
+    rf"\b{_WIDE}(\s+\w+){{0,3}}\s+{_SINK_NOUN}\s+{_RAISES}|"
+    rf"\b{_NARROW}(\s+\w+){{0,3}}\s+{_SINK_NOUN}\s+{_REDUCES}"
+)
+# Gerekçede hafiflik/ağırlık yüklemi (ağırlıklar aynı): "çünkü Efe daha hafif(miş)", "zayıf",
+# "kilosu az" (denetci-36/37). Ödünleme ("ağır olsa da/bile") ve sıfat tamlaması ("ağır yük")
+# serbest; "ağırlık" ad olduğu için zaten eşleşmez.
+# Yalnız kişiye yüklem (denetci-38): "Efe daha hafif(miş)", "Ada şişman", "Efe ufak tefek",
+# "kilosu az". "basınç hafifler", "ağır gelen yük", "ikisi de ağır ama…" doğru cevaplardır.
+_PERSON = r"(efe|ada|biri|digeri|kasif|kar\s+ayakkabili|botlu)\w*"
+# Sıfat yalnız yüklem olarak: kelime sınırı ve isteğe bağlı ek-fiil. "ağırlığı", "hafifletir"
+# ad/fiil türevidir, eşleşmez (29.11 denetçi: "Efe'nin ağırlığı … yayılır" reddediliyordu).
+_WEIGHT_ADJ = (
+    r"(hafif|agir|zayif|sisman|ince|kilolu|ufak|minik|iri|kocaman)(tir|dir|tur|dur|mis|mus)?\b"
+)
+# Ağırlık iki kişiye birden yüklenirse yanılgı değil, ödünlemedir: "ikisi de ağır", "iki kâşif
+# de ağır" (29.11 denetçi).
+_SHARED = r"(?!(her\s+)?(iki\s+)?(ikisi\w*|kasif\w*|onlar\w*)\s+d[ae]\b)"
+_WEIGHT_ADJ_REASON = re.compile(
+    # Kişiye yüklem: "Efe daha hafif(miş)", "Ada şişman". İyelik ara kelimesi ("Efe'nin …")
+    # yüklem değildir.
+    rf"\b(cunku|zira|icin)\b.*\b{_PERSON}(?!\s+d[ae]\b)\s+(?!n?[iu]n\b)(\w+\s+)?(daha\s+)?"
+    rf"{_WEIGHT_ADJ}|"
+    r"\bkilo\w*\s+(daha\s+)?(az|fazla|dusuk|yuksek)|"
+    # Öznesiz yüklem (29.11 inceleme): "çünkü daha hafif", "çünkü hafiftir", "çünkü kar
+    # ayakkabısı hafif". Ödünleme ve tamlama ("ağır olsa da", "ağır gelen yük", "ikisi de ağır
+    # ama/,") serbest.
+    # Öznesizde yalnız ağırlık sıfatları: "ayakkabısı iri/ince/kocaman" ayakkabının boyutudur.
+    rf"\b(cunku|zira)\s+{_SHARED}(\w+\s+){{0,3}}?(daha\s+)?"
+    r"(hafif|agir|zayif|sisman|kilolu)(tir|dir|tur|dur|mis|mus)?\b"
+    r"(?!\s+(gelen|ol\w*|yuk\w*|ama|fakat|ancak|bile)\b)"
+)
+
+
+# Kiko sızıntısı: alan + batma + değişim fiilinin her çekimi ("azaltabilir mi", "azalttı",
+# "önleyebilir", "engel olur", "batmaktan korur"); yalnız olumsuz ek muaf ("Bence geniş taban
+# batmayı azaltmaz" Kiko'nun yanılgısıdır). Öğrenci tarafı dar kalır (_SINKING_CHANGED).
+_CHANGE_STEM = r"(azalt|onle|onley|engelle|engel\s+ol|hafiflet|dusur|artir|cogalt|kolaylastir|koru)"
+_SINK_CHANGE_ANY = re.compile(
+    rf"\b({_WIDE}|{_NARROW})(\s+\w+){{0,3}}\s+(bat|gom|gomul)\w*\s+{_CHANGE_STEM}(\w*)"
+)
+_NEG_SUFFIX = re.compile(r"m[ae]z|m[iu]yor|m[ae]d[iu]|[ae]m[ae]z|m[ae]m[ie]|m[ae]yecek")
+
+
+def _sinking_leak(t: str) -> bool:
+    return any(
+        not _NEG_SUFFIX.match(m.group(m.lastindex or 0)) for m in _SINK_CHANGE_ANY.finditer(t)
+    )
+
+
 def _negated(t: str) -> bool:
     # "Emin değilim" çekincedir, olumsuzlama değil.
     return bool(_NEGATED.search(_CORRECTION.sub(" ", re.sub(r"\bemin\s+degil\w*", " ", t))))
@@ -105,6 +166,7 @@ def _rejected(t: str) -> bool:
     return bool(
         _negated(t)
         or _WEIGHT_REASON.search(t)
+        or _WEIGHT_ADJ_REASON.search(t)
         or _EQUAL.search(t)
         or _WEIGHT_ONLY.search(t)
         or _AREA_DISMISSED.search(t)
@@ -112,7 +174,55 @@ def _rejected(t: str) -> bool:
         or _LAW_REVERSED.search(t)
         or _WIDE_MORE.search(t)
         or _NARROW_LESS.search(t)
+        or _SINKING_REVERSED.search(t)
     )
+
+
+# "Batmayı azaltır/artırır" yolu (29.11 denetçi): gerekçe varsa yönü doğru olmalı. Geniş taban
+# batmayı azaltır çünkü geniş/büyük/yayılır (ya da basınç azalır); dar bot artırır çünkü
+# dar/küçük (ya da basınç artar). Ters yön ("tabanı dar", "alanı küçük", "genişliği yok") ve
+# ağırlığı azaltma yanılgısı ("ağırlığı azaltır", "onu hafifletir") ret. Gerekçe yoksa öznede
+# yönlü alan sözü gerekir: "Geniş taban batmayı azaltır" evet, "Kar ayakkabısı batmayı azaltır"
+# hayır ("kar ayakkabısı" adı gerekçe değildir, denetci-31).
+_SINK_REDUCED = re.compile(rf"\b{_WIDE}(\s+\w+){{0,3}}\s+{_SINK_NOUN}\s+{_REDUCES}")
+_SINK_RAISED = re.compile(rf"\b{_NARROW}(\s+\w+){{0,3}}\s+{_SINK_NOUN}\s+{_RAISES}")
+_REASON_AFTER = re.compile(r"^\s*(cunku|zira)\b")
+_REASON_BEFORE = re.compile(r"\b(icin|dolayi\w*|yuzunden)\b")
+_WIDE_WORD = re.compile(r"\b(genis\w*|buyuk\w*|(yayil|yayar|yayiyor|dagil|dagit)\w*)")
+_NARROW_WORD = re.compile(r"\b(dar|darl\w*|daracik|kucuk\w*|tek\s+nokta\w*|toplan\w*)\b")
+_LESS_AREA = re.compile(r"\b(az|daha\s+az)\s+(alan|yer|yuzey)\w*|\b(yok|degil\w*)\b")
+_PRESSURE_DOWN = re.compile(r"\bbasinc\w*\s+(\w+\s+)?(azal|dusur|dus|hafifle|hafiflet)\w*")
+_PRESSURE_UP = re.compile(r"\bbasinc\w*\s+(\w+\s+)?(art|yuksel|cogal)\w*")
+_LIGHTER_SHOE = re.compile(
+    # Ağırlığı/kiloyu azaltma, geçişli ve geçişsiz: "ağırlığı azaltır/azalır", "kilosunu düşürür".
+    r"\b(agirli\w*|kilo\w*)\s+(\w+\s+)?(azal|hafifle|hafiflet|dusur|dus)\w*|"
+    # Kişiyi hafifletme (fold kesmeyi boşluğa çevirir: "efe yi"): "Efe'yi hafifletir",
+    # "Efe hafifler".
+    r"\b(onu|efe\w*|ada\w*|kasif\w*)(\s+(y[iu]|n[iu]n|[iu]n))?\s+(\w+\s+)?(hafifle|hafiflet)\w*"
+)
+
+
+def _sinking_reasoned(t: str) -> bool:
+    reduced = _SINK_REDUCED.search(t)
+    raised = None if reduced else _SINK_RAISED.search(t)
+    m = reduced or raised
+    if m is None:
+        return False
+    same, opposite = (_WIDE_WORD, _NARROW_WORD) if reduced else (_NARROW_WORD, _WIDE_WORD)
+    pressure = _PRESSURE_DOWN if reduced else _PRESSURE_UP
+    after, before = t[m.end() :], t[: m.start()]
+    if _REASON_AFTER.search(after):
+        reason = after
+    elif _REASON_BEFORE.search(before):
+        reason = before
+    else:
+        return bool(same.search(m.group(0)))  # gerekçesiz: öznede yönlü alan sözü
+    wrong_pressure = _PRESSURE_UP if reduced else _PRESSURE_DOWN
+    if opposite.search(reason) or _LESS_AREA.search(reason) or _LIGHTER_SHOE.search(reason):
+        return False
+    if wrong_pressure.search(reason):
+        return False  # "geniş ve basıncı artırır" (29.11 denetçi 2. tur)
+    return bool(same.search(reason) or pressure.search(reason))
 
 
 def explains_area(text: str) -> bool:
@@ -127,6 +237,8 @@ def explains_area(text: str) -> bool:
     if not clear_statement(t) or _rejected(t):
         return False
     if _LAW.search(t) or _DEPENDS.search(t) or _SPREAD.search(t):
+        return True
+    if _sinking_reasoned(t):
         return True
     compared = _WIDE_LESS.search(t) or _NARROW_MORE.search(t)
     return bool(compared and _AREA_REASON.search(t))
@@ -268,7 +380,8 @@ def area_leak(sentence: str) -> bool:
         or _NARROW_MORE.search(t)
         or _WIDE_MORE.search(t)
         or _NARROW_LESS.search(t)
-        or _AREA_CAUSE.search(t)
+        or _area_cause_leak(t)
+        or _sinking_leak(t)
         or _NOT_ONLY_WEIGHT.search(t)
         # Sıradan bağımsız: alan sözü + batma/basınç karşılaştırması aynı cümlede ("botlar daha
         # fazla yüzey alanı oluşturur, bu yüzden çamura daha az batar", canlı ölçüm 2).
@@ -279,8 +392,25 @@ def area_leak(sentence: str) -> bool:
 # Alanı sebep gösteren her biçim, soru da olsa: "Yüzey alanı farkı mı bunu etkiler?" (canlı
 # taslak). "Alan önemli değil" yanılgının sözüdür, sızıntı değildir.
 _AREA_CAUSE = re.compile(
-    rf"\b{_AREA}(\s+\w+){{0,3}}\s+(etkile\w*|bagli\w*|belirle\w*|onemli\w*)(?!\s+degil)"
+    # Pencere "değil"i atlamaz (denetci-33c: "genişliği önemli değil, ağırlık önemli" savunmadır).
+    # Pencere olumsuz fiili ve başka bir özneyi (ağırlık) atlamaz: "taban batmayı azaltmaz, ağırlık
+    # önemli" Kiko'nun yanılgı savunmasıdır (denetci-37).
+    rf"\b{_AREA}(\s+(?!degil|\w+m[ae]z\b|agirli)\w+){{0,3}}\s+(etkile\w*|bagli\w*|belirle\w*|onemli\w*)"
+    r"(?!\s+degil)"
 )
+# Muafiyet yalnız sebep iddiasının kendisi soruysa: "tabanı mı önemli, …?", "neyi etkilediğini".
+# "Tabanı batmayı etkiler, sence neden?" iddia + sorudur, sızıntıdır (denetci-34).
+# "Yüzey alanı farkı mı bunu etkiler?" tek "mı"lı onay sorusudur, sızıntıdır; seçmeli soruda iki
+# "mı" vardır ("tabanı mı …, ağırlık mı?").
+_OPEN_CAUSE = re.compile(r"\bne(yi|ye)?\b")
+_QUESTION_PARTICLE = re.compile(r"\bm[iu]\b")
+
+
+def _area_cause_leak(t: str) -> bool:
+    choice = len(_QUESTION_PARTICLE.findall(t)) >= 2
+    return any(not (choice or _OPEN_CAUSE.search(m.group(0))) for m in _AREA_CAUSE.finditer(t))
+
+
 # "Yalnız ağırlığa bağlı değil", "ağırlıktan başka": yanılgının tersi = cevap.
 _NOT_ONLY_WEIGHT = re.compile(
     r"\b(sadece|yalniz\w*)\s+(\w+\s+)?agirli\w*\s+(\w+\s+)?degil|\bagirlik\w*\s+(tan|dan)?\s*baska"
@@ -309,3 +439,31 @@ def nail_leak(sentence: str) -> bool:
 def nail_conclusion(sentence: str) -> bool:
     t = _clean(sentence)
     return bool(_SHARP_WINS.search(t) or _BLUNT_LOSES.search(t))
+
+
+# --- Model niyetleri (savunma, yönlendirici soru) için katı kural (denetci-38) ------------------
+# Alan sözü (yüzey/alan/taban/genişlik/darlık/kar ayakkabısı) batma ya da basınçla ve bir
+# karşılaştırma/değişim sözüyle aynı cümlede geçerse biçimine bakılmadan sızıntıdır. Olumsuz
+# değişim ("azaltmaz") ve "önemli değil" Kiko'nun yanılgı savunmasıdır, sayılmaz.
+_AREA_WORD = re.compile(r"\b(yuzey\w*|alan\w*|taban\w*|genis\w*|dar\b|darl\w*|kar\s+ayakkab\w*)")
+_SINK_WORD = re.compile(r"\b(bat\w*|gom\w*|basin\w*|iz\b|izi\w*)")
+_CHANGE_WORD = re.compile(
+    r"\b(daha\s+(az|cok|fazla|derin|kolay|zor)|az\b|cok\b|fazla\b|yayil\w*|dagil\w*|"
+    r"(azal|artir|art|onle|onley|engel|koru|hafiflet|dusur|etkile|belirle)"
+    r"(?!\w*m[ae]z\b|\w*m[iu]yor)\w*)"
+)
+# Alanı sebep gösteren yüklem, alan sözünden sonra (olumsuz fiil ve "değil" pencereyi keser):
+# "Taban alanı ağırlığın etkisini belirler" sızıntı; "taban batmayı azaltmaz, ağırlık önemli" değil.
+_AREA_CAUSE_STRICT = re.compile(
+    rf"\b{_AREA}(\s+(?!degil|\w+m[ae]z\b|\w+m[iu]yor)\w+){{0,4}}\s+"
+    r"(etkile\w*|bagli\w*|belirle\w*|onemli\w*)(?!\s+degil)"
+)
+
+
+def area_presence(sentence: str) -> bool:
+    t = _clean(sentence)
+    if area_leak(sentence):
+        return True
+    if _AREA_CAUSE_STRICT.search(t):
+        return True
+    return bool(_AREA_WORD.search(t) and _SINK_WORD.search(t) and _CHANGE_WORD.search(t))

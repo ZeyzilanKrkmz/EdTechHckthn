@@ -11,7 +11,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from app.ai.kiko_guard import check_reply
-from app.ai.kiko_prompt import SCRIPTED_INTENTS, ReplyIntent
+from app.ai.kiko_prompt import DEFAULT_SETTING, GOALS, SCRIPTED_INTENTS, ReplyIntent
+from app.ai.kiko_replies import DETERMINISTIC_REPLIES
 from app.simulation.scenario_model import ScenarioSpec
 
 # Ortak cümlesi her senaryoya uyan niyetler ("Ben de emin değilim…", kapanış).
@@ -26,6 +27,15 @@ _TOPIC_INTENTS = frozenset(
         ReplyIntent.restate_transfer,
     }
 )
+# Ortak (Derin Deniz) metni iki tanka özgü olan niyetler: başka ortamlı senaryo bunlara düşemez
+# (denetci-33: "Su kulesi" belgesi cümlesiz "temiz" sayılıyordu, öğrenciye "iki tank" giderdi).
+_TANK_WORDS = ("tank", "Derin Deniz")
+_TANK_REPLIES = frozenset(
+    i
+    for i, texts in DETERMINISTIC_REPLIES.items()
+    if any(w in t for t in texts for w in _TANK_WORDS)
+)
+_TANK_GOALS = frozenset(i for i, goal in GOALS.items() if any(w in goal for w in _TANK_WORDS))
 _NEXT_STEP_KEYS = ("independent", "depth_support", "density_support", "no_depth", "no_density")
 
 
@@ -47,7 +57,13 @@ def review_scenario(spec: ScenarioSpec) -> list[ReviewProblem]:
                     ReviewProblem("guard_violation", f"{index + 1}. cümle: {codes}", intent)
                 )
     if spec.guard_profile != "concepts":
-        return problems  # sıvı senaryoları ortak (Derin Deniz) metinleri kullanabilir
+        if spec.setting == DEFAULT_SETTING:
+            return problems  # Derin Deniz ortak metinlerin sahibidir
+        for intent in _TANK_REPLIES - set(spec.replies):
+            problems.append(ReviewProblem("missing_reply", "ortak cümle iki tanka özgü", intent))
+        for intent in (_TANK_GOALS - SCRIPTED_INTENTS) - set(spec.goals):
+            problems.append(ReviewProblem("missing_goal", "ortak hedef iki tanka özgü", intent))
+        return problems
     for intent in ReplyIntent:
         if intent not in _GENERIC_SAFE and intent not in spec.replies:
             problems.append(ReviewProblem("missing_reply", "senaryoya özgü cümle yok", intent))

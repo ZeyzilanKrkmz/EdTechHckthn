@@ -21,8 +21,7 @@ from app.simulation.state_machine import clear_statement, fold
 _ALL_DIRECTIONS = (
     r"(her\s+yon\w*|butun\s+yon\w*|tum\s+yon\w*|her\s+taraf\w*|her\s+yer\w*|"
     r"dort\s+bir\s+yan\w*|her\s+bir\s+yon\w*|tum\s+yuzey\w*|butun\s+yuzey\w*|"
-    r"her\s+yuzey\w*|butun\s+duvar\w*|tum\s+duvar\w*|(dort\s+bir\s+)?etraf\w*|her\s+yan\w*|"
-    r"cevre\w*)"
+    r"her\s+yuzey\w*|butun\s+duvar\w*|tum\s+duvar\w*|dort\s+bir\s+etraf\w*|her\s+yan\w*)"
 )
 _PUSH = (
     r"(iter\w*|itiyor\w*|bastir\w*|basin\w*|etki\w*|yapar\w*|uygula\w*|siser\w*|"
@@ -32,6 +31,34 @@ _GAP = r"\s+(\w+\s+){0,4}"
 _ALL_WAYS = re.compile(
     rf"\b{_ALL_DIRECTIONS}{_GAP}{_PUSH}|\b{_PUSH}\w*\s+(\w+\s+){{0,2}}{_ALL_DIRECTIONS}"
 )
+# Kiko sızıntısında ters sıra (fiil önce) yalnız çekimli itme fiiliyle: "şişerken her yanını
+# izlersek" gözlem sorusudur, "hava iter her yöne" sızıntıdır (denetci-33c/35).
+# Çekimli fiiller ("şişer", "büyür") devrik sızıntıdır: "Balon şişer her yöne" (denetci-36);
+# "şişerken/şişen" ulaç ve ortaçtır, gözlem sorusunda serbest.
+# Kiko sızıntısı, devrik sıra (fiil önce): kökün her çekimi sayılır ("şişti", "büyüdü", "şişebilir",
+# "itecek"); yalnız olumsuz ekler ve ulaç/ortaç ekleri muaftır (denetci-37: beyaz liste yerine
+# kara liste). "şişerken her yanını izlersek" ve "şişen balonun" gözlem/ortaç kalır.
+_LEAK_FORWARD = re.compile(rf"\b{_ALL_DIRECTIONS}{_GAP}{_PUSH}")
+_PUSH_STEM_INVERTED = re.compile(
+    rf"\b(it|bastir|sis|buyu|genisle|uygula|carp|etki\s+ed|etki\s+et)(\w*)\s+(\w+\s+){{0,2}}"
+    rf"{_ALL_DIRECTIONS}(\s+\w+)?"
+)
+_NONFINITE = re.compile(r"(ken|y?[ea]n|y?[iu]nc[ea]|y?[ea]r[ea]k|y?[iu]p|d[iu]kc[ea]|t[iu]kc[ea])$")
+_NEGATIVE_SUFFIX = re.compile(r"m[ae]z|m[iu]yor|m[ae]d[iu]|[ae]m[ae]z|m[ae]m[ie]")
+_OBSERVE = re.compile(r"\b(izle|bak|gor|incele|gozle)\w*")
+
+
+def _inverted_leak(t: str) -> bool:
+    for m in _PUSH_STEM_INVERTED.finditer(t):
+        suffix = m.group(2)
+        if _NONFINITE.search(suffix) or _NEGATIVE_SUFFIX.search(suffix):
+            continue
+        if m.group(m.lastindex or 0) and _OBSERVE.search(m.group(0).split()[-1]):
+            continue  # "şişer, her yanını izlersek …": yön sözü gözlemin nesnesi
+        return True
+    return False
+
+
 # "Yanlara ve aşağıya da iter", "sadece yukarı değil, yanlara da".
 _SIDES_TOO = re.compile(
     r"\b(yan\w*|asagi\w*)\s+(ve\s+\w+\s+)?(de|da)\s+(\w+\s+)?(iter|itiyor|bastir|etki|basin|siser)\w*|"
@@ -49,14 +76,55 @@ _DIRECTION_NEG = re.compile(
 )
 
 
+# Yanılgının reddi düzeltmedir, olumsuzlama değildir: "sadece yukarı değil", "sadece yukarı
+# çıkmaz/yükselmez/gitmez" (29.11 inceleme). Hafiflik gerekçesinin reddi ("hava hafif değil") da.
+_NOT_ONLY_UP = re.compile(
+    r"\b(sadece|yalniz\w*)\s+yukari\w*\s+(degil\w*|(\w+\s+)?\w+m[ae]z\b|(\w+\s+)?\w+m[iu]yor\w*)"
+)
+_REASON_DENIED = re.compile(r"\b(hafif|sicak|agir)\w*\s+degil\w*")
+
+
 def _clean(text: str) -> str:
-    return " ".join(re.sub(r"\bsadece\s+yukari\w*\s+degil\w*", " her yone ", fold(text)).split())
+    return " ".join(_NOT_ONLY_UP.sub(" her yone ", fold(text)).split())
+
+
+# Dışarıdaki hava özne: "Çevredeki hava balonu iter." iç gazın her yöne itmesi değil (denetci-33c).
+_INSIDE_AIR = re.compile(r"\b(ic\w*|balonun\s+ic\w*)\s+(\w+\s+)?hava\w*")
+_OUTSIDE_AIR = re.compile(r"\b(cevre|etraf|disari|dis)\w*\s+(\w+\s+)?hava\w*")
+
+
+# Yanlış gerekçe (29.11 inceleme): "her yöne" sözü gerekçeyi örtmesin. Hafiflik, ısınma ve
+# yükselme yanılgının kendisidir ("Balon her yöne şişer çünkü sıcak hava yükselir").
+# 1. aşamada her "yüksel" çekimi ret, "yükseldikçe" dahil (güvenli taraf; 2. aşamada "yükseldikçe
+# açık hava basıncı azalır" doğru gerekçedir ve `explains_summit` ayrı denetler). Bilinen sınır:
+# "tanecik hızı yükselir" gibi nadir doğru gerekçeler de 1. aşamada takılır (29.11 denetçi 3. tur).
+# Olumsuz biçim ve "değil" yanılgıyı reddeder, gerekçe değildir: "sadece yukarı yükselmez",
+# "yukarı çıkmaz", "hafif değil".
+# Olumsuz biçim, "değil", "olmasa bile" ve "zorunda değil" yanılgıyı reddeder, gerekçe değildir.
+_NOT_NEG = r"(?!m[ae]z|m[iu]yor|m[ae]d[iu]|\w*(\s+\w+)?\s+(degil|olmasa|olmadan))"
+# "Yükselir" yalnız öznesi hava/gaz iken yanlış gerekçedir; "basıncı yükselir" doğrudur
+# (29.11 denetçi). "Hem yukarı çıkar hem de yanlara iter" ve "her yöne uçar" doğru cevaplardır.
+_WRONG_REASON = re.compile(
+    rf"\b(cunku|zira)\b.*\b(hafif{_NOT_NEG}\w*|sicak{_NOT_NEG}\w*|isin{_NOT_NEG}\w*|"
+    # Her "yüksel" çekimi ve ortacı yanlış gerekçedir; "basıncı yükselir" önceden silinir
+    # (29.11 denetçi 2. tur: özne olmadan "çünkü yükselir", "yükselen hava").
+    rf"yuksel{_NOT_NEG}\w*|havalan\w*|(goge|gokyuzu\w*|havaya)\s+(\w+\s+)?(uc|cik)\w*|"
+    rf"yukari\w*\s+(cik|git|kalk|uc){_NOT_NEG}\w*)|"
+    r"\b(hafif|sicak)\s+(oldug\w*|old\w*)|\b(isin|yuksel)(dig|dug)\w*\s+icin"
+)
+# Basıncın yükselmesi doğru gerekçedir: "içerideki basınç yükselir", "havanın basıncı yükselir".
+_PRESSURE_RISES = re.compile(r"\bbasinc\w*\s+(\w+\s+)?yuksel\w*")
+_BOTH_WAYS = re.compile(r"\bhem\s+yukari\w*\s+\w+\s+hem\s+(de\s+)?")
 
 
 def explains_all_directions(text: str) -> bool:
     """1. aşama: gazın her yöne bastırdığını söyledi mi? ("Hava balonu her yöne iter.")"""
     raw = fold(text)
-    if _DIRECTION_NEG.search(raw):
+    denied = _REASON_DENIED.sub(" ", _NOT_ONLY_UP.sub(" ", raw))
+    reasons = _PRESSURE_RISES.sub(" ", _BOTH_WAYS.sub(" ", raw))
+    if _DIRECTION_NEG.search(denied) or _WRONG_REASON.search(reasons):
+        return False
+    if _OUTSIDE_AIR.search(raw) and not _INSIDE_AIR.search(raw):
         return False
     t = _clean(text)
     if not clear_statement(t):
@@ -162,18 +230,29 @@ def upward_misconception(text: str) -> bool:
 
 
 # --- Kiko sızıntısı (kiko_guard) --------------------------------------------------------------
+_TAG_QUESTION = re.compile(r"\bdegil\s+m[iu]\b")
 _NOT_UP = re.compile(r"\byukari\w*\s+(dogru\s+)?degil\w*")
+
+
+# Kiko sızıntısı: "etrafına/çevresine bastırıyor", "çevreden iter" (29.11 denetçi). Öğrenci
+# tarafında etraf/çevre dış hava olabildiği için (denetci-34) yalnız sızıntıda sayılır;
+# "çevredeki hava" (dış hava öznesi) sızıntı değildir.
+_AROUND_PUSH = re.compile(
+    r"\b(etraf|cevre)(?!\w*?(daki|deki|taki|teki))\w*\s+(\w+\s+)?(it|bastir|basin|carp|yayil|genisle)\w*"
+)
 
 
 def directions_leak(sentence: str) -> bool:
     """1. aşamanın cevabını söyleyen Kiko cümlesi: her yöne / yanlara da / "yukarı doğru değil"
     (canlı taslak: "yukarı doğru değil, dördün etrafında hissedilen basınç")."""
-    raw = fold(sentence)
-    if _NOT_UP.search(raw):
+    # "…, değil mi?" onay ekidir, olumsuzlama değil: "Balon her yöne şişer, değil mi?" sızıntıdır.
+    raw = _TAG_QUESTION.sub(" ", fold(sentence))
+    if _NOT_UP.search(raw) or _AROUND_PUSH.search(raw):
         return True
     if _DIRECTION_NEG.search(raw):
         return False
-    return bool(_ALL_WAYS.search(_clean(sentence)) or _SIDES_TOO.search(raw))
+    cleaned = _clean(raw)
+    return bool(_LEAK_FORWARD.search(cleaned) or _inverted_leak(cleaned) or _SIDES_TOO.search(raw))
 
 
 def summit_leak(sentence: str) -> bool:
@@ -182,3 +261,18 @@ def summit_leak(sentence: str) -> bool:
     t = fold(sentence)
     heat_reason = _HEAT.search(t) and re.search(r"\bsis\w*", t)
     return bool(_HIGH_LOW.search(t) or _HIGH_HIGH.search(t) or _LESS_PUSH.search(t) or heat_reason)
+
+
+# --- Model niyetleri (savunma, yönlendirici soru) için katı kural (denetci-38) ------------------
+# Biçim kovalamak (devrik, ulaç, "-iyor", "şişmez mi", "gördün mü") her turda yeni bir açık
+# bırakıyordu. Model metninde yön kavramı (her yön/taraf/yer/yüzey, yan ve aşağı ile itme kökü)
+# hiç geçemez; yanlış alarm denetlenmiş sabit yedek cümleye düşer.
+_ANY_PUSH_STEM = re.compile(r"\b(it|bastir|sis(?!l)|buyu(?!k)|genisle|uygula|carp|etki)\w*")
+_SIDE_WORD = re.compile(r"\b(yan(?!\w*lis)\w*|asagi\w*|alt\w*)\b")
+
+
+def directions_presence(sentence: str) -> bool:
+    raw = fold(sentence)
+    if directions_leak(sentence) or re.search(rf"\b{_ALL_DIRECTIONS}", raw):
+        return True
+    return bool(_SIDE_WORD.search(raw) and _ANY_PUSH_STEM.search(raw))
