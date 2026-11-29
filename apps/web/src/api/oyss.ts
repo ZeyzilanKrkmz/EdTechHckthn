@@ -6,6 +6,7 @@ import type {
   ErrorResponse,
   ExamConfirmResponse,
   ExamPreviewResponse,
+  StudentOutcomesResponse,
 } from "./types";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
@@ -42,6 +43,8 @@ function form(classId: string, files: readonly File[]): FormData {
 }
 
 export const oyssApi = {
+  studentOutcomes: (studentId: string) =>
+    send<StudentOutcomesResponse>(`/api/teacher/students/${encodeURIComponent(studentId)}/outcomes`),
   classOutcomes: (classId: string, threshold: number) =>
     send<ClassOutcomesResponse>(
       `/api/teacher/classes/${encodeURIComponent(classId)}/outcomes?threshold=${threshold}`,
