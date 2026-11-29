@@ -334,3 +334,9 @@ Dal: `fix/zilan-demo-findings` (`origin/dev` üzerinden).
 - L-2: `splitReasoning` (`features/teacher/evidence.ts`) `ai_reasoning` metnini "Sonraki adım:" işaretinden böler; kartta ayrı "Sonraki adım" kutusu (yeniden yazım yok, işaret yoksa kutu yok). Birim ve e2e testli.
 - S2-06: öğrencinin ilk cevabına kadar sahne yalnız sis ve "Önce senin tahminin: dipteki basınçlar sence nasıl?" sorusu; tank, denizaltı, etiket ve ölçü ilk mesajdan sonra görünür (`fogged` prop, `data-fogged`). Birim ve e2e testli; ekran görüntüsü elle bakıldı, görsel olarak sade.
 - Açık: K-026 b "Cümle başlatıcı iste" yardımı (Gizem `performance_type` bağımlılığı).
+
+### PR #18 inceleme düzeltmeleri (Semra, 2026-11-29)
+- Çubuk etiketleri su türünü yazıyor ("Dar tank · tuzlu su", "Geniş tank · tatlı su"): dar tankın 5,2'si şekil etkisi gibi okunmasın.
+- Basınç okları her aşamada eşit uzunlukta; fark yalnız `ready_to_evaluate` sayılarında.
+- Mock Kiko cümlesi büyük harfle başlıyor.
+- PR açıklamasındaki "formula caption removed" düzeltildi: alt yazı kaldırılmadı, "Göreli model: sayılar mutlak değil, yalnız karşılaştırma içindir." olarak yeniden yazıldı.

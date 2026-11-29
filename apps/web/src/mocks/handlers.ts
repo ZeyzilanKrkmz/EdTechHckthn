@@ -20,7 +20,7 @@ type Step = Pick<ChatResponse, "state" | "kiko_mood" | "performance_type"> & { t
 /** Deterministic mock of the simulation state machine (per session). */
 const STEPS: readonly Step[] = [
   {
-    text: "İlginç bir düşünce! Kabın şeklini ve su miktarını bir kenara bırakalım. geniş ve dar tankta dibe doğru indikçe basınca ne olur sence?",
+    text: "İlginç bir düşünce! Kabın şeklini ve su miktarını bir kenara bırakalım. Geniş ve dar tankta dibe doğru indikçe basınca ne olur sence?",
     kiko_mood: "thinking",
     state: "depth_probe",
     performance_type: "independent",
