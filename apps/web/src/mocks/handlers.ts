@@ -110,7 +110,8 @@ export const handlers = [
       const opening: ChatResponse = {
         session_id: sessionId,
         reply: { role: "kiko", text: KIKO_OPENING },
-        state: "misconception_present",
+        // like the real backend: the opening turn already moves the state on (state_machine._classify)
+        state: "depth_probe",
         kiko_mood: "curious",
         performance_type: "independent",
         turn_index: 0,
