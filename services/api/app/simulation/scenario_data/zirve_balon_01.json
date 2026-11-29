@@ -15,6 +15,7 @@
     "blockers": [],
     "leak": "directions_leak",
     "conclusion": "never",
+    "strict_leak": "directions_presence",
     "title": "Yön",
     "with_phrase": "havanın her yöne ittiğini söyleyerek",
     "at_phrase": "Yön aşamasında",
@@ -31,6 +32,7 @@
     "blockers": [],
     "leak": "summit_leak",
     "conclusion": "never",
+    "strict_leak": "never",
     "title": "Açık hava basıncı",
     "with_phrase": "",
     "at_phrase": "",
@@ -71,7 +73,7 @@
   },
   "goals": {
     "defend_misconception": "Hâlâ 'içerideki hava yalnız yukarı iter, balon sadece yukarı doğru uzar' diye tahmin ediyorsun ve henüz ikna olmadın. Bu fikri söylerken 'bence' ya da 'tahminim' de; kesin bilgi gibi söyleme. İkna olduğunu söyleme, öğrenciyi övme. Kendi fikrini bir cümleyle savun, sonra öğrenciye yalnız tek bir şey sor: neden öyle düşündüğünü. Örnek biçim (aynısını yazma): 'Bence hava yukarı gitmek ister, o yüzden balon yukarı uzar. Sen neden farklı düşünüyorsun?'",
-    "probe_depth": "Öğrencinin söyledikleri seni biraz düşündürdü ama hâlâ emin değilsin; ikna olduğunu söyleme, öğrenciyi övme, onun fikrini kendi cümlenle tekrar etme. Öğrenciye yalnız tek bir soru sor: şişen bir balonu yandan izlesek hangi yönlerde büyüdüğünü görürüz?",
+    "probe_depth": "Öğrencinin söyledikleri seni biraz düşündürdü ama hâlâ emin değilsin; ikna olduğunu söyleme, öğrenciyi övme, onun fikrini kendi cümlenle tekrar etme. Yön, taraf ya da yan sözü kullanmadan öğrenciye yalnız tek bir soru sor: şişirdiğimiz balon nasıl bir şekil alıyor?",
     "concede_and_transfer": "Fikrini değiştiren sensin: öğrenci seni ikna etti. Sadece “Teşekkür ederim!” de. Kuralı tekrar etme. Sonra yalnız şu durumu anlat ve öğrenciye 'sen' diye hitap ederek sor: 'Şimdi dağın eteğinde ağzını kapattığımız cips paketi zirvede şişkin görünüyor. Sence neden?'",
     "hint_density": "Öğrenci paket sorusunu henüz çözemedi. Cevabı verme, öğrenciyi 'doğru' diye onaylama ve önceki mesajlarını tekrarlama. Yalnız tek bir kısa ipucu sorusu sor: zirvede paketin dışındaki havada ne değişmiş olabilir?"
   },
@@ -85,7 +87,7 @@
       "Bunu test etmek için aklına gelen basit bir deney var mı?"
     ],
     "probe_depth": [
-      "Dikkatimi çeken bir şey söyledin. Şişen bir balonu yandan izlesek, hangi yönlerde büyüdüğünü görürüz sence?",
+      "Dikkatimi çeken bir şey söyledin. Şişirdiğimiz balonun biçimini bir düşün. Sence balon nasıl bir şekil alıyor?",
       "Biraz kafam karıştı! Balonu düşünürken bana yardım etmek için bir örnek verir misin?"
     ],
     "concede_and_transfer": [

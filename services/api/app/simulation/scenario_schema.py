@@ -16,7 +16,7 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.ai.kiko_prompt import ReplyIntent
 from app.models import KNOWN_MISCONCEPTIONS, Topic
@@ -48,6 +48,7 @@ class StageDocument(_Strict):
     blockers: list[ConceptName] = Field(default_factory=list, max_length=4)
     leak: ConceptName = "never"
     conclusion: ConceptName = "never"
+    strict_leak: ConceptName = "never"
     title: Annotated[str, Field(min_length=1, max_length=40)]
     with_phrase: Phrase = ""
     at_phrase: Phrase = ""
@@ -56,7 +57,14 @@ class StageDocument(_Strict):
     hint_phrase: Phrase = ""
 
     @field_validator(
-        "explains", "partial", "predicts", "mentions", "restates", "leak", "conclusion"
+        "explains",
+        "partial",
+        "predicts",
+        "mentions",
+        "restates",
+        "leak",
+        "conclusion",
+        "strict_leak",
     )
     @classmethod
     def _known_concept(cls, name: str) -> str:
@@ -108,6 +116,15 @@ class ScenarioDocument(_Strict):
     @classmethod
     def _known_misconception_concept(cls, name: str) -> str:
         return StageDocument._known_concept(name)
+
+    @model_validator(mode="after")
+    def _consistent(self) -> ScenarioDocument:
+        # Yanılgı etiketi konunun önekiyle başlar: kati_basinci_… yalnız katı görevde (denetci-33).
+        if not self.target_misconception.startswith(f"{self.topic.value}_"):
+            raise ValueError("yanılgı etiketi görevin konusuyla uyuşmuyor")
+        if self.scenario_id in self.other_ids or len(set(self.other_ids)) != len(self.other_ids):
+            raise ValueError("other_ids kendi kimliğini ya da yinelenen kimlik içeremez")
+        return self
 
     def to_spec(self) -> ScenarioSpec:
         """Motorun okuduğu değişmez biçim. Aşama ifadeleri eksikse `ValueError`."""
@@ -166,6 +183,7 @@ _STAGE_FIELDS = (
     "restates",
     "leak",
     "conclusion",
+    "strict_leak",
     "title",
     "with_phrase",
     "at_phrase",

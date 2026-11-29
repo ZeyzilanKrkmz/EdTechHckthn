@@ -44,7 +44,7 @@ services:
       dockerfile: infra/web/Dockerfile
       args:
         # Student sentence-starter help (K-026 b); compiled into the web build.
-        VITE_STARTER_HELP: ${VITE_STARTER_HELP:-false}
+        VITE_STARTER_HELP: ${VITE_STARTER_HELP:-true}
     ports:
       - "127.0.0.1:8080:80"
     depends_on:

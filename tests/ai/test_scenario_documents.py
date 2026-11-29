@@ -203,14 +203,15 @@ def test_teacher_text_enters_the_prompt_as_tagged_data() -> None:
     ScenarioDrafter(SETTINGS, [provider]).draft(ZIRVE, [I.probe_depth], options=1)
     system, user = provider.calls[0]
     assert ZIRVE.setting not in system.content
+    assert ZIRVE.goals[I.probe_depth] not in system.content  # denetci-33 #6: hedef de veri
     assert user.content.startswith("<senaryo>")
-    assert ZIRVE.goals[I.probe_depth] in system.content
+    assert f"<hedef>{ZIRVE.goals[I.probe_depth]}</hedef>" in user.content
 
 
 def test_brief_is_used_when_the_scenario_has_no_goal() -> None:
     provider = FakeProvider(["Bunu ben de bilmiyorum! Senin tahminin ne?"])
     ScenarioDrafter(SETTINGS, [provider]).draft(ZIRVE, [I.answer_request_transfer], options=1)
-    assert INTENT_BRIEF[I.answer_request_transfer] in provider.calls[0][0].content
+    assert INTENT_BRIEF[I.answer_request_transfer] in provider.calls[0][1].content
 
 
 def test_model_failure_gives_an_empty_draft_with_its_error_code() -> None:
@@ -302,3 +303,35 @@ def test_published_openings_state_their_misconception(spec: object) -> None:
     for intent in (I.opening_misconception,):
         texts = reply_options(intent, spec.replies)  # type: ignore[attr-defined]
         assert any(not ScenarioDrafter._check(spec, intent, t) for t in texts)  # type: ignore[arg-type]
+
+
+# --- denetci-33 / 33c kapanışları ---------------------------------------------------------------
+def test_new_liquid_document_cannot_fall_back_to_tank_texts() -> None:
+    from app.simulation.scenarios import DERIN_DENIZ
+
+    tower = replace(DERIN_DENIZ, scenario_id="su_kulesi_01", setting="Su kulesinde iki musluk var.")
+    codes = {(p.code, p.intent) for p in review_scenario(tower)}
+    assert ("missing_reply", I.opening_misconception) in codes
+    assert ("missing_goal", I.defend_misconception) in codes
+
+
+def test_topic_and_misconception_prefix_must_match() -> None:
+    data = _raw("bataklik_kar_ayakkabisi_01") | {
+        "target_misconception": "gaz_basinci_sadece_yukari_etki_eder"
+    }
+    with pytest.raises(ValidationError, match="konusuyla uyuşmuyor"):
+        ScenarioDocument.model_validate(data)
+
+
+def test_other_ids_cannot_repeat_the_own_id() -> None:
+    data = _raw("zirve_balon_01") | {"other_ids": ["zirve_balon_01"]}
+    with pytest.raises(ValidationError, match="other_ids"):
+        ScenarioDocument.model_validate(data)
+
+
+def test_teacher_goal_is_tagged_data_in_drafts() -> None:
+    provider = FakeProvider(["Merhaba! Sence ne olur?"])
+    ScenarioDrafter(SETTINGS, [provider]).draft(BATAKLIK, [I.defend_misconception], 1)
+    system, user = provider.calls[0]
+    assert BATAKLIK.goals[I.defend_misconception] not in system.content
+    assert "<hedef>" in user.content
