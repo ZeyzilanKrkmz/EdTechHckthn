@@ -12,6 +12,8 @@ import {
 } from "../../features/mission/pressureModel";
 import "./DeepSeaPressureScene.css";
 
+// arrows are equal on purpose: the difference between the tanks is read from the numbers, not from the drawing
+const ARROW_PX = 40;
 const PX_PER_M = 40; // one scale for both tanks: both hold water 5 m high
 const TOP = 96;
 const WIDE = { x: 90, w: 320 };
@@ -214,13 +216,13 @@ export function DeepSeaPressureScene({
           </g>
         )}
 
-        {/* pressure arrows: A is staggered first, B follows; length follows the relative pressure */}
+        {/* pressure arrows: the narrow tank first, the wide one follows; same length for both */}
         <Arrows
           show={scene.showPressureVectors}
           x={NARROW.x + NARROW.w / 2 - 28}
           bottom={NARROW_BOTTOM}
           count={3}
-          length={Math.min(44, result.narrow * 8)}
+          length={ARROW_PX}
           delayBase={0.3}
           fast={reduced}
         />
@@ -229,7 +231,7 @@ export function DeepSeaPressureScene({
           x={WIDE.x + WIDE.w / 2 - 28}
           bottom={WIDE_BOTTOM}
           count={3}
-          length={Math.min(44, result.wide * 8)}
+          length={ARROW_PX}
           delayBase={1}
           fast={reduced}
         />

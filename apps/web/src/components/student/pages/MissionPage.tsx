@@ -89,14 +89,18 @@ function Comparison({ fill }: { fill: Fill }) {
       <h2 id="compare-title">Göreli basınç karşılaştırması</h2>
       <ul>
         <li>
-          <span>Geniş tank</span>
+          <span>
+            Geniş tank · {WATER_LABEL[fill.wide].toLowerCase()}
+          </span>
           <span className="compare__bar" aria-hidden="true">
             <span style={{ width: `${result.wideShare * 100}%` }} />
           </span>
           <strong>{formatUnits(result.wide)}</strong>
         </li>
         <li>
-          <span>Dar tank</span>
+          <span>
+            Dar tank · {WATER_LABEL[fill.narrow].toLowerCase()}
+          </span>
           <span className="compare__bar" aria-hidden="true">
             <span style={{ width: `${result.narrowShare * 100}%` }} />
           </span>

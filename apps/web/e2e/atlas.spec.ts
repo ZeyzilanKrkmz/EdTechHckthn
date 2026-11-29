@@ -80,6 +80,9 @@ test.describe("mission: scenario and state machine", () => {
     await answer(page, ANSWERS[2], 4);
     await expect(page.getByTestId("readout")).toContainText("5,0 birim");
     await expect(page.getByTestId("readout")).toContainText("5,2 birim");
+    // the bars name the water too: no one can read "narrow = more" as a shape effect
+    await expect(page.getByTestId("comparison")).toContainText("Dar tank · tuzlu su");
+    await expect(page.getByTestId("comparison")).toContainText("Geniş tank · tatlı su");
   });
 
   test("the model is labelled as relative", async ({ page }) => {

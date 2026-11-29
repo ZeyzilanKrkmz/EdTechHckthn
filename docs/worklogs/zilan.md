@@ -358,3 +358,9 @@ Dal: `feat/zilan-starter-help` (PR #18 dalının üstünde).
 
 **CROSS_TEAM_REQUEST → Semra (K-026 b)**
 - Uçtan uca kabul testi: yardım başlatıcılı mesajla gelen oturumun kanıtı `assisted`, bağımsız skor değişmez, yanılgı etiketi durur. `tests/ai` tarafında değişiklik gerekip gerekmediğinin kontrolü (Kiko'nun cümle kurallarına etkisi yok, başlatıcı yalnız öğrenci metnine girer).
+
+### PR #18 inceleme düzeltmeleri (Semra, 2026-11-29)
+- Çubuk etiketleri su türünü yazıyor ("Dar tank · tuzlu su", "Geniş tank · tatlı su"): dar tankın 5,2'si şekil etkisi gibi okunmasın.
+- Basınç okları her aşamada eşit uzunlukta; fark yalnız `ready_to_evaluate` sayılarında.
+- Mock Kiko cümlesi büyük harfle başlıyor.
+- PR açıklamasındaki "formula caption removed" düzeltildi: alt yazı kaldırılmadı, "Göreli model: sayılar mutlak değil, yalnız karşılaştırma içindir." olarak yeniden yazıldı.

@@ -140,6 +140,14 @@ describe("DeepSeaPressureScene", () => {
     cleanup();
     const density = show("density_transfer").container;
     expect(density.querySelector(".scene__arrows")).not.toBeNull();
+    // equal arrows: the drawing does not hint at a winner, only the numbers do
+    const lengths = Array.from(density.querySelectorAll(".scene__arrows")).map((g) => {
+      const m = /^M(-?[\d.]+) \S+ L(-?[\d.]+)/.exec(g.querySelector("path")?.getAttribute("d") ?? "");
+      return m ? Number(m[2]) - Number(m[1]) : NaN;
+    });
+    expect(lengths).toHaveLength(2);
+    expect(lengths[0]).toBe(40);
+    expect(lengths[1]).toBe(40);
     expect(density.textContent).not.toMatch(/birim/);
     cleanup();
     const ready = show("ready_to_evaluate").container;
