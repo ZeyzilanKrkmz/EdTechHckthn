@@ -106,6 +106,12 @@ export function EvidenceComposer({
         </StatusMessage>
       )}
 
+      {chat.restarted && (
+        <StatusMessage kind="info" testId="chat-restarted">
+          Görev yeniden başladı. Kiko'nun sorusunu yanıtlayabilirsin.
+        </StatusMessage>
+      )}
+
       {chat.evaluation.isError && (
         <StatusMessage kind="error" onRetry={chat.evaluation.retry}>
           Kanıt şu an hazırlanamadı. Görevin kayıtlı, tekrar deneyebilirsin.

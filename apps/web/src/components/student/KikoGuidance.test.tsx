@@ -308,3 +308,35 @@ describe("mission start and session memory", () => {
     expect(chat).not.toHaveBeenCalled();
   });
 });
+
+describe("lost session (demo reset while the tab was open)", () => {
+  it("starts the task over instead of a retry that can never work", async () => {
+    const opening = { ...reply, session_id: "s2", reply: { role: "kiko" as const, text: "Yeni açılış." }, state: "misconception_present" as const };
+    const chat = vi
+      .spyOn(api, "chat")
+      .mockRejectedValueOnce(new ApiError(404, "Oturum bulunamadı."))
+      .mockResolvedValueOnce(opening);
+    renderChat();
+    type("Bence derinlik önemli.");
+    fireEvent.click(screen.getByRole("button", { name: "Yanıtı gönder" }));
+
+    expect(await screen.findByTestId("chat-restarted")).toBeTruthy();
+    expect(await screen.findByText("Yeni açılış.")).toBeTruthy();
+    expect(screen.queryByText(/Mesajın gönderilemedi/)).toBeNull();
+    expect(chat).toHaveBeenCalledTimes(2);
+    expect(chat.mock.calls[1][0]).toMatchObject({ session_id: null, message: OPENING_MESSAGE });
+    // the old conversation is gone from the screen and from storage
+    expect(screen.queryByText("Bence derinlik önemli.")).toBeNull();
+    const stored = JSON.parse(window.sessionStorage.getItem("kiko:chat:v1:stu_ece_8a") ?? "{}");
+    expect(stored.sessionId).toBe("s2");
+  });
+
+  it("keeps the normal retry for other errors", async () => {
+    vi.spyOn(api, "chat").mockRejectedValueOnce(new ApiError(500, "boom"));
+    renderChat();
+    type("Bence derinlik önemli.");
+    fireEvent.click(screen.getByRole("button", { name: "Yanıtı gönder" }));
+    expect(await screen.findByText(/Mesajın gönderilemedi/)).toBeTruthy();
+    expect(screen.queryByTestId("chat-restarted")).toBeNull();
+  });
+});
