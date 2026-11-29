@@ -562,3 +562,38 @@ OYSS verisinin bellekte olduğu, K-027 tekrar kuralı, temiz imaj (E4.3).
 | F1.x, F2.x, F5.x | Teslim sonrası (F1.2 ve F5.4 bugün yapıldı) |
 
 Not (süreç): bundan sonra açılan her PR'a Semra inceleyici olarak eklenir; kendi PR'larımızı merge etmeyiz.
+
+## PR #15 inceleme notları + 12:45 provası (E4.3 / V1 ön koşusu) (2026-11-29)
+
+### Semra'nın PR #15 incelemesi (engelleyici yok) — uygulandı
+- nginx: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` (index.html konumunda da; doğrulandı).
+- Kılavuz: isteğe bağlı `ollama pull bge-m3` (öğretmen asistanının kanıt araması; yoksa kelime eşleşmesi).
+- E4.3: Semra'nın notu doğru — AI-08 PR #16'da (`8d0fe9d`); gerçek E4.3 PR #15 ve #16 dev'e girince.
+
+### Prova: dev + PR #15 + PR #16 (geçici birleşim `1bba579`, temiz ağaç)
+- Backend 153 passed; `tests/ai` **1188 passed** (tek kırmızı bilinen Windows 503/504); ruff + mypy (37 dosya) temiz; kontratlar güncel.
+- `build --no-cache api web` + up: 3 container healthy (38 sn); öğretmen AI modülü container'da import ediliyor (yeni bağımlılık yok).
+- Duman: Ece 35 → 70, tekrar +0 `needs_teacher_review`, OYSS 20/20 ve doğru özet, loglarda öğrenci metni yok.
+- **`test:e2e:live` Docker'a karşı 4/5** — PR #16 olmadan 5/5'ti. Kırılan: "student finishes the chat" (`apps/web/e2e/live.spec.ts`).
+
+### Bulgu: PR #16 doğru bir yoğunluk cevabını reddediyor (gerileme)
+Derinlik cevabından sonra (MOCK, aynı kod):
+
+| Yoğunluk cevabı | dev (PR #16 yok) | PR #16 |
+|---|---|---|
+| "Tuzlu su daha yoğun olduğu için dipteki basınç daha büyük olur, çünkü basınç derinlik ve yoğunlukla artar" | `ready_to_evaluate` | `density_transfer` (Kiko: "Tuzlu suyu tatlı sudan farklı kılan şey sence ne?", sonra ipucu) |
+| "Tuzlu su daha yoğun olduğu için dipteki basınç daha yüksek." | `ready_to_evaluate` | `ready_to_evaluate` |
+| "Yoğunluk büyükse basınç artar" | `density_transfer` | `density_transfer` |
+
+Etki: gerekçeyi "çünkü …" ile uzatan doğru cevap ipucu basamağına düşüyor → kanıt yanlışlıkla destekli olabilir.
+
+### CROSS_TEAM_REQUEST → Semra (PR #16, merge öncesi)
+- Yukarıdaki cümle (ve benzerleri: sonuç + "çünkü" + genel kural) yoğunluk aşamasında kabul edilmeli; regresyon testi eklenmeli.
+- Düzeltme gelince `test:e2e:live` (Zilan'ın cümleleri) Docker'a karşı yeniden 5/5 olmalı.
+
+### CROSS_TEAM_REQUEST → Zilan
+- `e2e/live.spec.ts` `ANSWERS` anahtar kelime yığını cümlelerle başlıyor ("Kap şekli önemli", "Yoğunluk büyükse basınç artar"); Semra'nın
+  K-017 kuralı bunları bilerek ilerletmiyor. Demo cümleleriyle (tests/ai/test_api_wiring.py `DEMO`) hizalanması testi sağlamlaştırır.
+
+### Kalan (zamana bağlı)
+- E4.3 + V1: PR #15 (Semra incelemesi) ve PR #16 (gerileme düzeltmesi) dev'e girince: temiz dev'den `build --no-cache`, `test:e2e:live` 5/5, SHA buraya.
