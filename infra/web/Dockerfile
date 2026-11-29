@@ -5,7 +5,11 @@ WORKDIR /web
 COPY apps/web/package.json apps/web/package-lock.json ./
 RUN npm ci --no-audit --no-fund --loglevel=error
 COPY apps/web/ ./
-ENV VITE_USE_MOCK=false \
+# Student "sentence starter" help (K-026 b, Zilan). Off until the team turns it on: set
+# VITE_STARTER_HELP=true in .env and rebuild (`docker compose up --build -d web`).
+ARG VITE_STARTER_HELP=false
+ENV VITE_STARTER_HELP=${VITE_STARTER_HELP} \
+    VITE_USE_MOCK=false \
     VITE_API_BASE_URL= \
     VITE_CHAT_TIMEOUT_MS=25000
 RUN npm run build

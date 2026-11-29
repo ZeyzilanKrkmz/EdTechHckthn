@@ -670,3 +670,23 @@ Etki: gerekçeyi "çünkü …" ile uzatan doğru cevap ipucu basamağına düş
 ### Zilan için
 - Tipler `packages/contracts/generated/contracts.ts` (`ScenarioSummary`), örnek `fixtures/scenario_summary.example.json`. Görev kartı başlığı `title`,
   bölge `zone`, aşama adları `stages[].title`; yardım/destekli başlatma için `assisted_ids[0]`.
+
+## E4.3 — Temiz dev ağacından imaj (AI-08 sonrası) + yardım bayrağı derleme ayarı (2026-11-29)
+
+### E4.3
+- Ağaç: `origin/dev` @ **`cab571c`** (PR #16 AI-08, #17, #18, #19, #21, #22, #23, #24, #26, #29 dahil; worktree, `git status` temiz).
+- `docker compose -p kiko build --no-cache api web` → `kiko-api` `sha256:582c90b75720…`, `kiko-web` `sha256:5d973f15b52e…`; 3 container healthy.
+- Duman: Ece 35 → 70, tekrar +0 `needs_teacher_review`; OYSS 20/20, sınıf özeti doğru (sıvı 12/20); `/api/scenarios` 4 görev;
+  `test:e2e:live` Docker web'ine (8080) karşı **5/5**; container loglarında öğrenci metni yok.
+- Semra (sunum Mac'i): örnek sınıf hiç yüklenmemiş (`stu_ornek_01` → not_found), `down -v` gerekmiyor; Mac'te tek `.env`, şifre değişmedi.
+  Prova `cab571c` ile: temiz kopyadan `docker compose up --build -d --wait` + `--sample-class`.
+
+### Zilan için (K-026 b SHA)
+- K-026 b backend `dev`'de: PR #23 → **`9072788`** (oturum kalıcılığı PR #19 → `efe15e6`). Yardımlı mesaj bağımsız oturumu destekliye düşürür,
+  geri yükseltme 409; Semra birleşme sonrası doğruladı (PR #21 yorumu).
+
+### Yardım bayrağı (`VITE_STARTER_HELP`) Docker'da
+- `infra/web/Dockerfile` `ARG VITE_STARTER_HELP=false`, compose `web.build.args`, `.env.example`. Varsayılan **kapalı**.
+  Açmak: `.env`'de `VITE_STARTER_HELP=true` + `docker compose up --build -d web`.
+- **Henüz açılmamalı (Semra, PR #21):** birinci başlatıcıyla tamamlanan doğru cümleler derinlik açıklaması sayılmıyor (AI düzeltmesi bekleniyor);
+  ayrıca "yardımı açıp okuyup kendi cümlesini yazan öğrenci bağımsız sayılıyor" konusu ürün kararı bekliyor.
