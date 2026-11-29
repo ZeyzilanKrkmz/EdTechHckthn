@@ -126,7 +126,6 @@ export function ContentReviewPage() {
     <div className="stack">
       <PageHeader
         id="content-review-title"
-        eyebrow="İçerik kontrolü"
         title="İçerik Önerileri"
         subtitle="Öğrencilerinize gösterilen içerikler"
       />

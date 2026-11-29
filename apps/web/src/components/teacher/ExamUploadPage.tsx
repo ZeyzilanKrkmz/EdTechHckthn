@@ -68,7 +68,6 @@ export function ExamUploadPage() {
     <div className="stack">
       <PageHeader
         id="exam-upload-title"
-        eyebrow="OYS öğrenci raporları"
         title="Sınav Sonuçları"
         subtitle="Raporları seçin, önizlemeyi kontrol edin, sonra kaydedin. Onaylamadan hiçbir şey saklanmaz."
       />

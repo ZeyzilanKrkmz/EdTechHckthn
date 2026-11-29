@@ -3,7 +3,9 @@ import type { KikoMood } from "../../api/types";
 import type { KikoChatApi } from "../../features/chat/useKikoChat";
 import { MOOD_LABEL } from "../../features/kiko/moods";
 import type { KikoPresenceApi } from "../../features/kiko/usePresence";
-import { StatusMessage } from "../../ui";
+import { useKikoVoice } from "../../features/voice/useKikoVoice";
+import { TTS_AVAILABLE } from "../../features/voice/voiceChannel";
+import { Icon, StatusMessage } from "../../ui";
 import { KikoPresence, SpokenText } from "./KikoPresence";
 import { KikoToken } from "./KikoToken";
 import "../../ui/stage/stage.css";
@@ -24,6 +26,7 @@ export function GuidanceRail({
   presence?: KikoPresenceApi;
 }) {
   const listRef = useRef<HTMLOListElement>(null);
+  const voice = useKikoVoice();
 
   useEffect(() => {
     // Scroll only the list itself; scrollIntoView would also scroll the whole page on load.
@@ -65,6 +68,18 @@ export function GuidanceRail({
                 {m.role === "kiko" ? "Kiko" : "Sen"}
               </span>
               <SpokenText text={m.text} speaking={presence?.speaking?.id === m.id} ms={presence?.speaking?.ms ?? 0} />
+              {TTS_AVAILABLE && m.role === "kiko" && (
+                <button
+                  type="button"
+                  className="gr__listen"
+                  aria-pressed={voice.playingId === m.id}
+                  aria-label={voice.playingId === m.id ? "Durdur" : "Dinle"}
+                  title={voice.playingId === m.id ? "Durdur" : "Kiko'yu dinle (yapay zekâ sesi)"}
+                  onClick={() => voice.toggle(m.id, m.text)}
+                >
+                  <Icon name={voice.playingId === m.id ? "stop" : "volume"} />
+                </button>
+              )}
             </li>
           );
         })}
@@ -77,6 +92,11 @@ export function GuidanceRail({
           </li>
         )}
       </ol>
+      {TTS_AVAILABLE && (
+        <p className="gr__mood" role="status">
+          {voice.failed ? "Ses çalınamadı, metinden devam edebilirsin." : ""}
+        </p>
+      )}
     </section>
   );
 }

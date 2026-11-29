@@ -84,7 +84,6 @@ export function OverviewPage({ data }: { data: TeacherDashboardResponse }) {
     <div className="stack">
       <PageHeader
         id="overview-title"
-        eyebrow="Sınıf durumu"
         title="Genel Bakış"
         subtitle="Öğrencilerinizin bağımsız ve yardımlı performansını bir arada görün."
       />
