@@ -314,3 +314,5 @@ Frontend Zilan'ın alanı; K-028 bu ekranı Zilan'ın onayı ve incelemesi şart
 - Kullanıcı Zilan'ın onay verdiğini belirtti; `apps/web` değişikliği commit edildi, yama dosyası kaldırıldı.
 - Chrome'da (sahte mikrofon) hoparlör, mikrofon ve yazıya çevirme çalıştı; kullanıcı kendi mikrofonuyla da denedi.
 - Compose/8080 kapsam dışı; ses servisi için `ARCHITECTURE_CHANGE_REQUEST` hâlâ Zeynep onayı bekliyor.
+
+- 2026-11-29: Kullanıcı, ekibin (mimari dahil) onay verdiğini belirtti; #37 taslaktan çıkarıldı.
