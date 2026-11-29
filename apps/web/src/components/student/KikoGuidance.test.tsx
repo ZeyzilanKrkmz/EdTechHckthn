@@ -7,7 +7,7 @@ import { saveChatSession } from "../../features/chat/chatSession";
 import { KIKO_OPENING, OPENING_MESSAGE } from "../../features/chat/scenario";
 import { useKikoChat } from "../../features/chat/useKikoChat";
 import { deriveMission } from "../../features/mission/fsm";
-import { SENTENCE_STARTERS, STARTERS_NOTE } from "../../features/mission/starters";
+import { HELP_LABEL, HELP_NOTE, HELP_STARTERS, SENTENCE_STARTERS, STARTERS_NOTE } from "../../features/mission/starters";
 import { eceTwin } from "../../mocks/data";
 import { EvidenceComposer } from "./EvidenceComposer";
 import { GuidanceRail } from "./GuidanceRail";
@@ -167,6 +167,68 @@ describe("sentence starters", () => {
 
   it("never contain a finished answer: every starter is an unfinished sentence", () => {
     for (const s of SENTENCE_STARTERS) expect(s.endsWith("...")).toBe(true);
+  });
+});
+
+describe("starter help (K-026 b)", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("is off by default: no help button, the free starters stay", () => {
+    renderChat();
+    expect(screen.queryByTestId("starter-help")).toBeNull();
+    expect(screen.getByRole("button", { name: SENTENCE_STARTERS[0] })).toBeTruthy();
+  });
+
+  it("is a separate, labelled help that says it makes the task assisted", () => {
+    vi.stubEnv("VITE_STARTER_HELP", "true");
+    renderChat();
+    expect(screen.getByTestId("starter-help-note").textContent).toBe(HELP_NOTE);
+    const toggle = screen.getByRole("button", { name: HELP_LABEL });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("button", { name: HELP_STARTERS[0] })).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    for (const h of HELP_STARTERS) expect(h.endsWith("...")).toBe(true);
+  });
+
+  it("a message sent with a help starter is assisted, and so is every later message", async () => {
+    vi.stubEnv("VITE_STARTER_HELP", "true");
+    const chat = vi.spyOn(api, "chat").mockResolvedValue({ ...reply, performance_type: "assisted" });
+    renderChat();
+    fireEvent.click(screen.getByRole("button", { name: HELP_LABEL }));
+    fireEvent.click(screen.getByRole("button", { name: HELP_STARTERS[1] }));
+    type(`${HELP_STARTERS[1].replace(/\s*\.\.\.$/, "")} artar çünkü ağırlık artar`);
+    fireEvent.click(screen.getByRole("button", { name: "Yanıtı gönder" }));
+    await screen.findByText(reply.reply.text);
+    expect(chat.mock.calls[0][0].performance_type).toBe("assisted");
+
+    type("Başka bir şey düşündüm");
+    fireEvent.click(screen.getByRole("button", { name: "Yanıtı gönder" }));
+    await waitFor(() => expect(chat).toHaveBeenCalledTimes(2));
+    expect(chat.mock.calls[1][0].performance_type).toBe("assisted");
+  });
+
+  it("free starters and own text stay independent", async () => {
+    vi.stubEnv("VITE_STARTER_HELP", "true");
+    const chat = vi.spyOn(api, "chat").mockResolvedValue(reply);
+    renderChat();
+    fireEvent.click(screen.getByRole("button", { name: SENTENCE_STARTERS[0] }));
+    type("Bence derinlik önemli çünkü yükseklik belirler");
+    fireEvent.click(screen.getByRole("button", { name: "Yanıtı gönder" }));
+    await screen.findByText(reply.reply.text);
+    expect(chat.mock.calls[0][0].performance_type).toBe("independent");
+  });
+
+  it("a help starter that was rewritten away is not counted", async () => {
+    vi.stubEnv("VITE_STARTER_HELP", "true");
+    const chat = vi.spyOn(api, "chat").mockResolvedValue(reply);
+    renderChat();
+    fireEvent.click(screen.getByRole("button", { name: HELP_LABEL }));
+    fireEvent.click(screen.getByRole("button", { name: HELP_STARTERS[0] }));
+    type("Kendi cümlemi yazdım, derinlik önemli");
+    fireEvent.click(screen.getByRole("button", { name: "Yanıtı gönder" }));
+    await screen.findByText(reply.reply.text);
+    expect(chat.mock.calls[0][0].performance_type).toBe("independent");
   });
 });
 

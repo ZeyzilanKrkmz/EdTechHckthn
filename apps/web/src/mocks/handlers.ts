@@ -47,6 +47,7 @@ const AI_DISCLAIMER =
   "AI çıkarımları öneridir; kesin öğrenme kararı öğretmen incelemesinden sonra verilir.";
 
 const turns = new Map<string, number>();
+const assistedSessions = new Set<string>();
 const transcripts = new Map<string, string[]>();
 let sessionCounter = 0;
 const importedExams = new Set<string>();
@@ -56,6 +57,7 @@ let evidences: LearningEvidence[] = [];
 /** Test/demo helper: back to Ece's initial state (mirrors POST /api/demo/reset). */
 export function resetMockState(): void {
   turns.clear();
+  assistedSessions.clear();
   transcripts.clear();
   sessionCounter = 0;
   importedExams.clear();
@@ -188,6 +190,7 @@ export const handlers = [
       };
       return HttpResponse.json(opening);
     }
+    if (body.performance_type === "assisted") assistedSessions.add(sessionId);
     const turn = turns.get(sessionId) ?? 0;
     const step = STEPS[Math.min(turn, STEPS.length - 1)];
     turns.set(sessionId, turn + 1);
@@ -197,7 +200,7 @@ export const handlers = [
       reply: { role: "kiko", text: step.text },
       state: step.state,
       kiko_mood: step.kiko_mood,
-      performance_type: step.performance_type,
+      performance_type: assistedSessions.has(sessionId) ? "assisted" : step.performance_type,
       turn_index: turn + 1,
       fallback_used: false,
     };
