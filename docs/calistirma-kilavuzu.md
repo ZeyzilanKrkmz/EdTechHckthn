@@ -1,0 +1,50 @@
+# Kiko — çalıştırma kılavuzu (demo)
+
+Sahibi: Zeynep (E4.2, E4.4). Sunum makinesi: Semra'nın Mac'i. Komutlar repo kökünde çalıştırılır.
+Windows'ta farklı olan satırlar ayrıca yazılı.
+
+## 1. Kurulum (6 adım)
+
+```bash
+cp .env.example .env                       # POSTGRES_PASSWORD'e harf/rakamdan bir şifre yaz
+ollama serve & ollama pull qwen3:8b        # canlı model; modelsiz yedek için 3. bölüme bak
+lsof -i :8000 -i :5433 -i :5173            # boş olmalı (Windows: netstat -ano | findstr ":8000 :5433 :5173")
+docker compose up --build -d --wait        # api + postgres; migrate + seed + model ısınması kendiliğinden
+cd apps/web && npm ci
+VITE_USE_MOCK=false VITE_API_BASE_URL=http://127.0.0.1:8000 VITE_CHAT_TIMEOUT_MS=25000 npm run dev -- --port 5173
+```
+
+Windows (PowerShell) son satır:
+`$env:VITE_USE_MOCK="false"; $env:VITE_API_BASE_URL="http://127.0.0.1:8000"; $env:VITE_CHAT_TIMEOUT_MS="25000"; npm run dev -- --port 5173`
+
+Tarayıcı: http://localhost:5173
+
+## 2. Kontrol
+
+```bash
+curl -s http://127.0.0.1:8000/api/health
+```
+
+Beklenen: `"database":"ok"`. `"ai"`: `ok` (model hazır) · `degraded` (model yok, yedek cevaplar devrede) · `mock` (MOCK_MODE).
+
+- **Port ve CORS (E4.4):** API yalnız `CORS_ORIGINS`'teki adreslere izin verir; varsayılan `http://localhost:5173,http://127.0.0.1:5173`.
+  Web başka portta açılırsa (8000 ya da 5173 doluysa) `.env`'de `CORS_ORIGINS`'i o porta göre değiştir ve `docker compose up -d` ile API'yi yeniden başlat.
+  8000 doluysa başka bir proje çalışıyordur: onu kapat (API portu compose'ta sabit).
+- **Model ısınması:** soğuk açılış 40–99 sn sürebilir. `docker compose logs api | grep warmup` → `warmup ok` görünene kadar ilk Kiko cevabı yedekten gelebilir.
+- **Demo reset:** `curl -s -X POST http://127.0.0.1:8000/api/demo/reset -H "Content-Type: application/json" -d "{}"` → Ece 35, kanıt 0, OYSS verisi silinir.
+
+## 3. Plan B: model olmadan
+
+`.env`'de `MOCK_MODE=true`, sonra `docker compose up -d`. Model hiç çağrılmaz; Kiko kurallı cevaplarla konuşur, Ece 35 → 70 olur, kanıt panelde görünür.
+`/api/health` → `"ai":"mock"`.
+
+## 4. Bilinmesi gerekenler
+
+- **Kalıcılık:** Ece'nin skoru ve Kiko kanıtları Postgres'te; `docker compose restart api` sonrası durur.
+  **OYSS verisi** (yüklenen Excel sonuçları, "Yeni öğrenci ekle" ile eklenenler) şimdilik **bellekte**: API yeniden başlarsa gider.
+  Provadan sonra API'yi yeniden başlatma ya da dosyaları yeniden yükle.
+- **OYSS sentetik dosyaları:** sınıf `cls_8a`. Örnek raporlar `tests/integration/oyss_reports.py` ile üretilir; isimler uydurmadır.
+  Gerçek öğrenci dosyası yüklenmez (giriş yetkisi yok).
+- **Aynı görev ikinci kez** çözülürse bağımsız skor artmaz; kanıt "öğretmen incelemesi" olarak düşer (K-027). Yeniden göstermek için demo reset.
+- **Veritabanı şifresi:** `.env` repoya girmez. Volume eski bir şifreyle oluşturulduysa: `docker compose down -v` (tüm demo verisi silinir).
+- **Temiz imaj (E4.3):** sunumdan önce `git status` temizken `docker compose build --no-cache api`; derlenen commit SHA'sı worklog'a.

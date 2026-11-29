@@ -465,3 +465,12 @@ ve `vbaProject.bin`'e bakıyor (regresyon testi: `test_meb_default_bin_content_t
   eşzamanlı ilk kanıt yeniden denemede görülür (70, 105 değil). Eski kodla 3/5 kırmızı.
 - Backend 153 passed; `tests/ai` 726 passed (tek kırmızı bilinen Windows 503/504 testi); ruff, format, mypy temiz.
 - **Zilan (Y6.2):** ikinci kanıt `teacher_flag=needs_teacher_review` ve `confidence_delta=0` ile gelir; skor değişmez.
+
+## E4.2 + E4.4 — Çalıştırma kılavuzu (2026-11-29)
+
+**Durum:** done. `docs/calistirma-kilavuzu.md`: 6 adımlık kurulum (Mac; Windows farkları yazılı), sağlık kontrolü, port/CORS
+(E4.4: `lsof` adımı, web portu ile `CORS_ORIGINS` eşleşmesi), model ısınması, demo reset, Plan B (`MOCK_MODE=true`),
+OYSS verisinin bellekte olduğu, K-027 tekrar kuralı, temiz imaj (E4.3).
+- Komutlar bu makinede Docker'da denendi (compose `--wait`, health, reset, `MOCK_MODE`/`CORS_ORIGINS` compose'a geçiyor).
+- **E4.5 (Zeynep ya da Gizem):** temiz klondan kılavuz denemesi — Gizem G-9 kurulumunda bu kılavuzu kullanabilir.
+- **E4.3:** Semra AI-08'i commit edince temiz dev ağacından imaj; SHA buraya.
