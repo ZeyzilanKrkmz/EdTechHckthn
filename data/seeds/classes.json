@@ -1,0 +1,13 @@
+[
+  {
+    "class_id": "cls_8a",
+    "name": "8-A",
+    "grade": 8,
+    "members": [
+      {
+        "student_id": "stu_ece_8a",
+        "full_name": "Ece Yıldırım"
+      }
+    ]
+  }
+]

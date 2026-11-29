@@ -160,6 +160,13 @@ Adımlar: (1) migration `0003`, (2) örnek sınıf 8-A (G-6 / DB-07'nin sınıf 
 - Test: DB testleri 103 passed, 2 skipped (gerçek Postgres, geçici veritabanı; `alembic check` testi dahil). API, kontrat ve AI testleri bu adımda çalıştırılmadı. Lint/type-check yapılandırması yok.
 - Geliştirme ve demo veritabanlarına migration uygulanmadı.
 
+### Adım 2 sonucu (örnek sınıf 8-A)
+
+- `data/seeds/`: `classes.json`, `outcome_topics.json` (varsayılan seed), `sample_class.json` (23 sentetik öğrenci; yalnız `python -m app.db.seed --sample-class`).
+- Varsayılan seed Ece'yi `cls_8a`'ya bağlar ve açılışta çalışır; öğrenci sayısı değişmez.
+- Test: DB testleri 107 passed, 2 skipped. `openpyxl` yerel `.venv`'de kurulu olmadığından koşuda yalnız importu geçici olarak taklit edildi; Excel okuma testleri çalıştırılmadı. `--sample-class` komut satırından denenmedi (fonksiyonu testli).
+- Örnek sınıf yüklenirse `student_id` verilmeyen `/api/teacher/dashboard` 24 kart döner. `is_sample` yalnız veritabanında; arayüzde "örnek veri" etiketi için kontrat alanı yok.
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
