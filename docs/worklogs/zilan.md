@@ -404,3 +404,14 @@ Dal: `fix/zilan-closing-resolved` (PR #18 dalının üstünde).
 - Taşınan sayfalar: İçerik Önerileri (ham `input/select` ve özel akordeon gitti), Genel Bakış içgörü kartı, Öğrenci Profilleri, Profilim, Kanıtlar bölümü ve kanıt gerçekleri, Demo Ayarları tehlikeli işlem kartı.
 - `TeacherPages.css` 664 satırdan 78'e indi (kullanılmayan sayfaya özel kurallar silindi); `EvidenceCard.css` ölü kuralları temizlendi.
 - Kapsam dışı (denetlendi, dokunulmadı): öğrenci portalındaki ham `button/textarea/input` (EvidenceComposer, GuidedPathPage, KikoWelcome, GuidanceRail, MissionPage, GalaxyMap): defter temalı öğrenci arayüzü ayrı karar gerektirir.
+
+## Öğrenci portalı: platform bileşenleri, ortak başlık, portal ayrımı (2026-11-29)
+
+**Durum:** kod hazır (`feat/zilan-student-ui`, `feat/zilan-file-button` üzerine).
+- Yeni ortak bileşenler: `IconButton` (`.icon-btn` artık tek yerde), `TextAreaField`, `RadioGroup`.
+- Taşınanlar: cümle başlatıcı çipleri ve yardım düğmesi (`Button`, `TagList`), cevap kutusu (`TextAreaField`), mikrofon, dinle, menü ve Kiko karşılama kapatma düğmeleri (`IconButton`), karşılama ve görsel büyütme düğmeleri (`Button`), rehberli yol fikir kutusu ve mini soru (`TextAreaField`, `RadioGroup`), Profilim ve "Kiko'nun ağzından" (`SectionCard`, `ProfileSummary`, `FactList`, `RowList`). Ölü CSS temizlendi.
+- Görevlerim başlığı tüm sorular için ortak: "Ejderhanı nasıl eğitirsin?" (Ana Sayfa kartı ve senaryo verisi değişmedi).
+- Portal ayrımı: öğrenci kapanış kartındaki "Öğretmen görünümünü aç" ve öğretmen Kanıtlar boş durumundaki "Demo görevini görüntüle" kaldırıldı. Tek geçiş kenar çubuğundaki "portalına geç (demo)" bağlantısı (karar: kalsın). e2e `portals stay apart` içerik alanında çapraz bağlantı olmadığını denetler.
+- Bilerek dokunulmayan öğrenci kontrolleri: GalaxyMap gezegen düğümleri (harita etkileşimi), oyun listeleri (hazine, anahtar, görev; özel görsel tasarım).
+
+**Logo (2026-11-29):** `assests/logo/kikoLogo.jpeg` kaynak olarak repoya eklendi. Beyaz zemini şeffaflığa çevrilmiş sürümü `apps/web/public/brand/kiko-logo.png` (257x104); "k" simgesi `kiko-icon-32/256.png` ve `kiko-apple-touch.png` (favicon). Kenar çubuğunda (iki portal) ve mobil üst çubukta metin "Kiko" ve gezegen simgesi yerine logo kullanılır; eski `.sidebar__mark`/`.sidebar__logo` CSS'i silindi. `favicon.svg` dosyası duruyor ama artık bağlı değil.

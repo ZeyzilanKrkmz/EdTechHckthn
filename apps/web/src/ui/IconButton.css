@@ -1,0 +1,26 @@
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.icon-btn:hover {
+  background: var(--color-shell);
+}
+
+.icon-btn:active {
+  transform: scale(0.96);
+}
+
+.icon-btn .icon {
+  width: 20px;
+  height: 20px;
+}

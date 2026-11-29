@@ -1,13 +1,14 @@
 export { AchievementBadge, type BadgeState } from "./AchievementBadge";
 export { Button } from "./Button";
 export { Card, type CardTone } from "./Card";
-export { ChipGroup, FileField, NumberField, SearchField, SelectField, TextField } from "./fields";
+export { ChipGroup, FileField, NumberField, RadioGroup, SearchField, SelectField, TextAreaField, TextField } from "./fields";
 export { CountUp } from "./CountUp";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { Disclosure } from "./Disclosure";
 export { FactList, type Fact } from "./FactList";
 export { EmptyState } from "./EmptyState";
 export { Icon, type IconName } from "./Icon";
+export { IconButton } from "./IconButton";
 export { PageHeader } from "./PageHeader";
 export { ProfileSummary } from "./ProfileSummary";
 export { PageTransition } from "./PageTransition";

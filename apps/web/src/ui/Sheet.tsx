@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useRef, type ReactNode } from "react";
-import { Icon } from "./Icon";
+import { IconButton } from "./IconButton";
 import { useFocusTrap } from "./useFocusTrap";
 import "./Sheet.css";
 
@@ -53,9 +53,7 @@ export function Sheet({
                 <h2 id="sheet-title" className="sheet__title">{title}</h2>
                 <p id="sheet-description" className="sr-only">{description}</p>
               </div>
-              <button type="button" className="icon-btn" onClick={onClose} aria-label="Menüyü kapat">
-                <Icon name="close" />
-              </button>
+              <IconButton icon="close" label="Menüyü kapat" onClick={onClose} />
             </div>
             <div className="sheet__body">{children}</div>
           </motion.div>

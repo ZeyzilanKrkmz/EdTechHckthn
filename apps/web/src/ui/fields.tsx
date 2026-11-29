@@ -1,4 +1,4 @@
-import { useId, useRef, type ReactNode } from "react";
+import { useId, useRef, type KeyboardEventHandler, type ReactNode, type Ref } from "react";
 import { Button } from "./Button";
 import "./fields.css";
 
@@ -261,5 +261,89 @@ export function SearchField({
         />
       )}
     </FieldShell>
+  );
+}
+
+/** Multi-line text with the same label, hint and error wiring as every other field. */
+export function TextAreaField({
+  label,
+  value,
+  onChange,
+  rows = 3,
+  maxLength,
+  readOnly,
+  busy,
+  hint,
+  error,
+  describedBy: extraDescribedBy,
+  textareaRef,
+  onFocus,
+  onBlur,
+  onKeyDown,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  rows?: number;
+  maxLength?: number;
+  readOnly?: boolean;
+  busy?: boolean;
+  hint?: string;
+  error?: string;
+  /** Id of a note outside the field that should also describe it. */
+  describedBy?: string;
+  textareaRef?: Ref<HTMLTextAreaElement>;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  onKeyDown?: KeyboardEventHandler<HTMLTextAreaElement>;
+}) {
+  return (
+    <FieldShell label={label} hint={hint} error={error}>
+      {({ inputId, describedBy, invalid }) => (
+        <textarea
+          id={inputId}
+          ref={textareaRef}
+          className="ui-input"
+          value={value}
+          rows={rows}
+          maxLength={maxLength}
+          readOnly={readOnly}
+          aria-busy={busy || undefined}
+          aria-invalid={invalid || undefined}
+          aria-describedby={[describedBy, extraDescribedBy].filter(Boolean).join(" ") || undefined}
+          onChange={(e) => onChange(e.target.value)}
+          onFocus={onFocus}
+          onBlur={onBlur}
+          onKeyDown={onKeyDown}
+        />
+      )}
+    </FieldShell>
+  );
+}
+
+/** Single choice as a fieldset of radio buttons drawn as full-width options. */
+export function RadioGroup({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  name: string;
+  options: readonly { value: string; label: string }[];
+  value: string | null;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <fieldset className="ui-radiogroup">
+      <legend className="ui-field__label">{legend}</legend>
+      {options.map((o) => (
+        <label key={o.value} className="ui-radio">
+          <input type="radio" name={name} value={o.value} checked={value === o.value} onChange={() => onChange(o.value)} />
+          <span>{o.label}</span>
+        </label>
+      ))}
+    </fieldset>
   );
 }

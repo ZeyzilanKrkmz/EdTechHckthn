@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { ANSWERS, STUDENT, TEACHER, studentNav, teacherNav } from "./helpers";
+import { ANSWERS, STUDENT, TEACHER, completeChat, studentNav, teacherNav } from "./helpers";
 
 test.describe("student portal sidebar", () => {
   test("shows student-facing tabs and opens Ana Sayfa by default", async ({ page }) => {
@@ -15,7 +15,7 @@ test.describe("student portal sidebar", () => {
 
   const tabs: [string, string, string][] = [
     ["Evren", "Evren", "#/ogrenci/evren"],
-    ["Görevlerim", "İki tank, bir tahmin", "#/ogrenci/gorevlerim"],
+    ["Görevlerim", "Ejderhanı nasıl eğitirsin?", "#/ogrenci/gorevlerim"],
     ["Koleksiyonum", "Koleksiyonum", "#/ogrenci/koleksiyonum"],
     ["Sana Önerilenler", "Sana Önerilenler", "#/ogrenci/oneriler"],
   ];
@@ -126,5 +126,36 @@ test.describe("Evren game layer", () => {
     await expect(page.getByTestId("twin-puzzling")).toContainText("kafama yatmıyor");
     await page.getByRole("button", { name: /Kiko, dijital ikizin/ }).click();
     await expect(page.locator(".kiko-twin__bubble")).toContainText("kafama yatmıyor");
+  });
+});
+
+test.describe("portals stay apart", () => {
+  // The only way across is the labelled portal switch in the sidebar; no page content links to the other portal.
+  const crossLinks = (page: import("@playwright/test").Page, other: "ogretmen" | "ogrenci") =>
+    page.locator(`main a[href*="/${other}/"], main button[data-href*="/${other}/"]`);
+
+  test("no student page has a link or button into the teacher portal", async ({ page }) => {
+    for (const path of Object.values(STUDENT)) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await crossLinks(page, "ogretmen").count(), path).toBe(0);
+    }
+    await completeChat(page);
+    expect(await crossLinks(page, "ogretmen").count(), "closing card").toBe(0);
+  });
+
+  test("no teacher page has a link or button into the student portal", async ({ page }) => {
+    for (const path of Object.values(TEACHER)) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      expect(await crossLinks(page, "ogrenci").count(), path).toBe(0);
+    }
+  });
+
+  test("the sidebar switch is the single way across and says it is a demo", async ({ page }) => {
+    await page.goto(STUDENT.home);
+    await expect(page.getByRole("link", { name: "Öğretmen portalına geç (demo)" })).toHaveCount(1);
+    await page.goto(TEACHER.overview);
+    await expect(page.getByRole("link", { name: "Öğrenci portalına geç (demo)" })).toHaveCount(1);
   });
 });

@@ -2,7 +2,7 @@ import type { TeacherDashboardResponse } from "../../api/types";
 import { label } from "../../features/content/labels";
 import { TOPIC_LABEL } from "../../features/teacher/evidence";
 import { FOCUS_TOPIC } from "../../features/twin/mastery";
-import { Button, EmptyState, PageHeader, SectionCard } from "../../ui";
+import { EmptyState, PageHeader, SectionCard } from "../../ui";
 import { AiNotice } from "./AiNotice";
 import { EvidenceCard } from "./EvidenceCard";
 import "./TeacherPages.css";
@@ -24,11 +24,6 @@ export function EvidencePage({ data }: { data: TeacherDashboardResponse }) {
               title="Henüz öğrenme kanıtı oluşmadı"
               description="Ece bağımsız Derin Deniz simülasyonunu tamamlamadığı için karşılaştırılacak bir öğrenci sözü veya sistem çıkarımı yok. Görev tamamlandığında kanıt otomatik olarak burada görünür."
               testId="evidence-empty"
-              action={
-                <Button href="#/ogrenci/gorevlerim" variant="ghost" icon="play">
-                  Demo görevini görüntüle
-                </Button>
-              }
             />
           ) : (
             <ul className="list-reset stack">

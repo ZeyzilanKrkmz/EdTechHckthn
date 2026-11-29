@@ -40,28 +40,30 @@ export function TeacherProfilePage({
           </Button>
         }
       >
-        <ProfileSummary
-          initials={persona.initials}
-          name={persona.role}
-          detail={persona.school}
-          tag={
-            <Tag tone="info" icon="info">
-              Demo hesabı
-            </Tag>
-          }
-        />
-        <FactList
-          facts={[
-            { label: "Rol", value: persona.role },
-            { label: "Sınıf", value: persona.school },
-            { label: "Öğrenci sayısı", value: students ?? "Yükleniyor veya alınamadı", testId: "teacher-students" },
-            { label: "İncelemeni bekleyen kanıt", value: waiting, testId: "teacher-waiting" },
-          ]}
-        />
-        <p>
-          Yapay zekâ çıkarımları yalnızca öneridir; son karar her zaman sende. Bu demoda oturum açma ve profil
-          düzenleme yok, bu yüzden bilgiler değiştirilemez.
-        </p>
+        <div className="stack">
+          <ProfileSummary
+            initials={persona.initials}
+            name={persona.role}
+            detail={persona.school}
+            tag={
+              <Tag tone="info" icon="info">
+                Demo hesabı
+              </Tag>
+            }
+          />
+          <FactList
+            facts={[
+              { label: "Rol", value: persona.role },
+              { label: "Sınıf", value: persona.school },
+              { label: "Öğrenci sayısı", value: students ?? "Yükleniyor veya alınamadı", testId: "teacher-students" },
+              { label: "İncelemeni bekleyen kanıt", value: waiting, testId: "teacher-waiting" },
+            ]}
+          />
+          <p>
+            Yapay zekâ çıkarımları yalnızca öneridir; son karar her zaman sende. Bu demoda oturum açma ve profil
+            düzenleme yok, bu yüzden bilgiler değiştirilemez.
+          </p>
+        </div>
       </SectionCard>
     </div>
   );

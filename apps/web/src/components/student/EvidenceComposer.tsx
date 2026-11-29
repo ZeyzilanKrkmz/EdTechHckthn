@@ -12,7 +12,7 @@ import {
 import type { KikoPresenceApi } from "../../features/kiko/usePresence";
 import { useDictation } from "../../features/voice/useDictation";
 import { STT_AVAILABLE } from "../../features/voice/voiceChannel";
-import { Icon, StatusMessage, useToast } from "../../ui";
+import { Button, IconButton, StatusMessage, TagList, TextAreaField, useToast } from "../../ui";
 import { TactileButton } from "./TactileButton";
 import "./EvidenceComposer.css";
 
@@ -129,67 +129,54 @@ export function EvidenceComposer({
           <p className="composer__label" id="starters-label">
             Cümle başlatıcılar
           </p>
-          <ul className="starters" aria-labelledby="starters-label">
-            {SENTENCE_STARTERS.map((s, i) => (
-              <li key={s}>
-                <button
-                  type="button"
-                  className={`starter starter--${i % 3}`}
-                  onClick={() => applyStarter(s)}
-                  disabled={chat.isSending}
-                >
-                  <Icon name="plus" />
-                  <span>{s}</span>
-                </button>
-              </li>
+          <TagList label="Cümle başlatıcılar">
+            {SENTENCE_STARTERS.map((s) => (
+              <Button key={s} variant="secondary" icon="plus" onClick={() => applyStarter(s)} disabled={chat.isSending}>
+                {s}
+              </Button>
             ))}
-          </ul>
+          </TagList>
           {helpOn && (
             <div className="starter-help" data-testid="starter-help">
-              <button
-                type="button"
-                className="starter-help__toggle"
+              <Button
+                variant="ghost"
+                icon="help"
                 aria-expanded={helpOpen}
                 aria-controls="help-starters"
                 onClick={() => setHelpOpen((v) => !v)}
                 disabled={chat.isSending}
               >
-                <Icon name="help" />
-                <span>{HELP_LABEL}</span>
-              </button>
+                {HELP_LABEL}
+              </Button>
               <p className="starter-help__note" data-testid="starter-help-note">
                 {HELP_NOTE}
               </p>
               {helpOpen && (
-                <ul id="help-starters" className="starters">
-                  {HELP_STARTERS.map((s) => (
-                    <li key={s}>
-                      <button
-                        type="button"
-                        className="starter starter--help"
+                <div id="help-starters">
+                  <TagList label="Yardım cümle başlatıcıları">
+                    {HELP_STARTERS.map((s) => (
+                      <Button
+                        key={s}
+                        variant="secondary"
+                        icon="plus"
                         onClick={() => applyStarter(s, true)}
                         disabled={chat.isSending}
                       >
-                        <Icon name="plus" />
-                        <span>{s}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                        {s}
+                      </Button>
+                    ))}
+                  </TagList>
+                </div>
               )}
             </div>
           )}
-          <label htmlFor="chat-input" className="composer__label">
-            Cevabını yaz
-          </label>
-          <textarea
-            id="chat-input"
-            ref={input}
-            className="ui-input"
+          <TextAreaField
+            label="Cevabını yaz"
+            textareaRef={input}
             value={draft}
-            onChange={(e) => {
-              setDraft(e.target.value);
-              presence?.box.onInput(e.target.value.length);
+            onChange={(value) => {
+              setDraft(value);
+              presence?.box.onInput(value.length);
             }}
             onFocus={presence?.box.onFocus}
             onBlur={presence?.box.onBlur}
@@ -197,8 +184,8 @@ export function EvidenceComposer({
             rows={3}
             maxLength={500}
             readOnly={chat.isSending}
-            aria-busy={chat.isSending}
-            aria-describedby="starters-note"
+            busy={chat.isSending}
+            describedBy="starters-note"
           />
           <p id="starters-note" className="composer__note" data-testid="starters-note">
             {STARTERS_NOTE}
@@ -207,14 +194,14 @@ export function EvidenceComposer({
             <span className="composer__count" aria-live="off">
               {draft.length}/500
             </span>
-            <button
-              type="button"
-              className="icon-btn composer__mic"
+            <IconButton
+              icon="mic"
+              className="composer__mic"
               disabled={
                 !STT_AVAILABLE || chat.isSending || dictation.state === "starting" || dictation.state === "transcribing"
               }
-              aria-pressed={STT_AVAILABLE ? dictation.state === "recording" : undefined}
-              aria-label={
+              pressed={STT_AVAILABLE ? dictation.state === "recording" : undefined}
+              label={
                 !STT_AVAILABLE
                   ? "Sesle anlat (yakında)"
                   : dictation.state === "recording"
@@ -223,9 +210,7 @@ export function EvidenceComposer({
               }
               title={STT_AVAILABLE ? "Sesle anlat" : "Sesle anlatma yakında"}
               onClick={dictation.toggle}
-            >
-              <Icon name="mic" />
-            </button>
+            />
             <TactileButton type="submit" icon="send" loading={chat.isSending} disabled={!draft.trim()}>
               {chat.isSending ? "Gönderiliyor..." : "Yanıtı gönder"}
             </TactileButton>

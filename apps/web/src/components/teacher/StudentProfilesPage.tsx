@@ -21,18 +21,20 @@ export function StudentProfilesPage({ twin }: { twin: StudentTwin | undefined })
         <StatusMessage kind="empty">Öğrenci verisi henüz yok.</StatusMessage>
       ) : (
         <SectionCard id="current-profile" title={`${twin.name} · mevcut profil`}>
-          <ProfileSummary initials={initialsOf(twin.name)} name={twin.name} detail={`${twin.grade}. sınıf`} />
-          <FactList
-            facts={[
-              { label: "Sınıf", value: `${twin.grade}. sınıf` },
-              ...Object.entries(twin.topic_mastery).map(([topic, m]) => ({
-                label: label(TOPIC_LABEL, topic),
-                value: `${label(STATUS_LABEL, m.status)} · bağımsız ${m.independent_score}/100, destekli ${m.assisted_score}/100${
-                  m.active_misconceptions.length > 0 ? ` · aktif yanılgı: ${m.active_misconceptions.length}` : ""
-                }`,
-              })),
-            ]}
-          />
+          <div className="stack">
+            <ProfileSummary initials={initialsOf(twin.name)} name={twin.name} detail={`${twin.grade}. sınıf`} />
+            <FactList
+              facts={[
+                { label: "Sınıf", value: `${twin.grade}. sınıf` },
+                ...Object.entries(twin.topic_mastery).map(([topic, m]) => ({
+                  label: label(TOPIC_LABEL, topic),
+                  value: `${label(STATUS_LABEL, m.status)} · bağımsız ${m.independent_score}/100, destekli ${m.assisted_score}/100${
+                    m.active_misconceptions.length > 0 ? ` · aktif yanılgı: ${m.active_misconceptions.length}` : ""
+                  }`,
+                })),
+              ]}
+            />
+          </div>
         </SectionCard>
       )}
     </div>

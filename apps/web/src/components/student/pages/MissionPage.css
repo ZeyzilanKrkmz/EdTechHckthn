@@ -123,11 +123,6 @@
   gap: var(--space-3);
 }
 
-.closing__teacher {
-  margin-top: var(--space-2);
-  font-size: var(--text-sm);
-}
-
 .closing__side {
   display: grid;
   gap: var(--space-4);
@@ -181,28 +176,6 @@
 .stage-cap:not(.stage-cap--open) .xs svg {
   max-height: 280px;
   width: 100%;
-}
-
-.stage-cap__toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--color-primary-hover);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-bold);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.stage-cap__toggle:hover {
-  background: var(--color-primary-soft);
 }
 
 .brief__question {

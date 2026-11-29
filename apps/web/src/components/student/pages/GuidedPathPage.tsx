@@ -11,7 +11,7 @@ import {
   type GuideScript,
 } from "../../../features/universe/guide";
 import { setGuideSteps, useGuideProgress } from "../../../features/universe/guideProgress";
-import { Card, StatusMessage, Stepper, Tag } from "../../../ui";
+import { Card, RadioGroup, StatusMessage, Stepper, Tag, TextAreaField } from "../../../ui";
 import { PageHeading } from "../PageHeading";
 import type { RecommendationsState } from "../studentTypes";
 import { TactileButton } from "../TactileButton";
@@ -64,17 +64,13 @@ function IdeaStep({ script, onDone }: Pick<StepProps, "script" | "onDone">) {
         <p>{script.ideaPrompt}</p>
       </KikoSpeech>
       <form className="guide__form" onSubmit={submit}>
-        <label htmlFor="guide-idea" className="guide__label">
-          Kendi cümlenle yaz
-        </label>
-        <textarea
-          id="guide-idea"
-          className="ui-input"
+        <TextAreaField
+          label="Kendi cümlenle yaz"
           rows={3}
           maxLength={400}
           value={text}
-          onChange={(e) => setText(e.target.value)}
-          aria-describedby="guide-idea-hint"
+          onChange={setText}
+          describedBy="guide-idea-hint"
         />
         <p id="guide-idea-hint" className="guide__hint">
           En az {MIN_IDEA_CHARS} karakter yaz. Doğru ya da yanlış yok, düşünmen yeter.
@@ -100,24 +96,16 @@ function CheckStep({ script, onDone }: Pick<StepProps, "script" | "onDone">) {
     <Card labelledBy="step-title" testId="guide-step-check">
       <h2 id="step-title">3. Mini soru</h2>
       <form className="guide__form" onSubmit={submit}>
-        <fieldset className="guide__options">
-          <legend>{script.question}</legend>
-          {script.options.map((o) => (
-            <label key={o.id} className="guide__option">
-              <input
-                type="radio"
-                name="guide-check"
-                value={o.id}
-                checked={choice === o.id}
-                onChange={() => {
-                  setChoice(o.id);
-                  setWrong(false);
-                }}
-              />
-              <span>{o.text}</span>
-            </label>
-          ))}
-        </fieldset>
+        <RadioGroup
+          legend={script.question}
+          name="guide-check"
+          value={choice}
+          options={script.options.map((o) => ({ value: o.id, label: o.text }))}
+          onChange={(id) => {
+            setChoice(id);
+            setWrong(false);
+          }}
+        />
         {wrong && (
           <div data-testid="guide-hint">
             <StatusMessage kind="info">

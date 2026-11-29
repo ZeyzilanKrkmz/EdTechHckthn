@@ -1,6 +1,6 @@
 import kikoImage from "../../../assets/mascot/kiko.jpeg";
 import type { TwinStory as Story } from "../../../features/kiko/twinVoice";
-import { Icon } from "../../../ui";
+import { Icon, RowItem, RowList } from "../../../ui";
 import "./UniverseGame.css";
 
 function Group({ title, icon, lines, testId }: { title: string; icon: "check" | "help" | "clock"; lines: readonly string[]; testId: string }) {
@@ -10,11 +10,11 @@ function Group({ title, icon, lines, testId }: { title: string; icon: "check" | 
       <h3>
         <Icon name={icon} /> {title}
       </h3>
-      <ul>
+      <RowList label={title}>
         {lines.map((l) => (
-          <li key={l}>{l}</li>
+          <RowItem key={l} title={l} />
         ))}
-      </ul>
+      </RowList>
     </div>
   );
 }

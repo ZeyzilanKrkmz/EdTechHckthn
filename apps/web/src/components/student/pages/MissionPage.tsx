@@ -16,6 +16,7 @@ import { ROUTES } from "../../../features/navigation/studentRoutes";
 import { BAROS_TREASURES } from "../../../features/universe/treasures";
 import {
   CountUp,
+  Button,
   EditorialFrame,
   ExperimentStage,
   Icon,
@@ -112,6 +113,9 @@ function Comparison({ fill }: { fill: Fill }) {
   );
 }
 
+/** One heading for the whole Görevlerim page, whatever the question is. */
+const MISSION_PAGE_TITLE = "Ejderhanı nasıl eğitirsin?";
+
 const FOUND_CARD = BAROS_TREASURES[0].card;
 
 /** The closing of the mission: evidence recorded, door opened, one discovery. Sober, no fireworks. */
@@ -188,9 +192,6 @@ function EvidenceClosing({ chat }: { chat: KikoChatApi }) {
               Ne öğrendim?
             </TactileButton>
           </div>
-          <p className="closing__teacher">
-            <a href="#/ogretmen/kanitlar">Öğretmen görünümünü aç</a>
-          </p>
         </div>
         {!unresolved && (
         <div className="closing__side">
@@ -247,7 +248,7 @@ export function MissionPage({ chat, mission, kikoMood }: Props) {
       <PageHeading
         id="mission-title"
         eyebrow={SCENARIO.eyebrow}
-        title={SCENARIO.title}
+        title={MISSION_PAGE_TITLE}
         subtitle={SCENARIO.lead}
       />
       <MissionBrief chat={chat} />
@@ -268,15 +269,9 @@ export function MissionPage({ chat, mission, kikoMood }: Props) {
             <ExperimentStage caption="Göreli model: sayılar mutlak değil, yalnız karşılaştırma içindir.">
               <DeepSeaPressureScene stage={mission.stage} scene={mission.scene} fill={fill} fogged={fogged} />
             </ExperimentStage>
-            <button
-              type="button"
-              className="stage-cap__toggle"
-              aria-expanded={enlarged}
-              onClick={() => setEnlarged((v) => !v)}
-            >
-              <Icon name="image" />
+            <Button variant="ghost" icon="image" aria-expanded={enlarged} onClick={() => setEnlarged((v) => !v)}>
               {enlarged ? "Görseli küçült" : "Görseli büyüt"}
-            </button>
+            </Button>
           </div>
           <Readout view={mission} fill={fill} />
           {mission.scene.showComparison && <Comparison fill={fill} />}
