@@ -30,6 +30,8 @@
 }
 
 .student-chart__bar {
+  align-self: stretch;
+  width: 100%;
   position: relative;
   height: 14px;
   margin: var(--space-1) 0;
@@ -65,4 +67,11 @@
 .student-chart__legend {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
+}
+
+.exam-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: var(--space-3) 0;
 }

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../../api/client";
 import { oyssApi } from "../../api/oyss";
@@ -76,12 +76,11 @@ describe("StudentAnalysis", () => {
     expect(get).toHaveBeenLastCalledWith("stu_b");
   });
 
-  it("stays hidden until the class has saved results", async () => {
-    const summary = vi.spyOn(oyssApi, "classOutcomes").mockRejectedValue(new ApiError(404, "yok"));
-    const get = vi.spyOn(oyssApi, "studentOutcomes");
+  it("still shows the chart when class averages cannot be loaded", async () => {
+    vi.spyOn(oyssApi, "classOutcomes").mockRejectedValue(new ApiError(404, "yok"));
+    vi.spyOn(oyssApi, "studentOutcomes").mockResolvedValue(result);
     renderIt();
-    await waitFor(() => expect(summary).toHaveBeenCalled());
-    expect(screen.queryByText("Öğrenci analizi")).toBeNull();
-    expect(get).not.toHaveBeenCalled();
+    await screen.findByText("19 / 30");
+    expect(document.body.textContent).not.toContain("sınıf ortalaması %");
   });
 });

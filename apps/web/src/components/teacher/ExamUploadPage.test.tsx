@@ -52,6 +52,50 @@ describe("checkExamFiles", () => {
 });
 
 describe("ExamUploadPage", () => {
+  const exam = { academic_year: "2026-2027", course: "Fen Bilimleri", exam_name: "1. Ortak Sınav", grade: 8 };
+  const outcomes = [
+    { outcome: "Sıvı kazanımı", topic: null, points: 4, max_points: 15, ratio: 4 / 15, question_count: 1 },
+  ];
+  const withResult = (name: string, id: string) => row(name, { student_id: id, exam, total_points: 4, outcomes });
+
+  it("shows the chart in the preview and drops it when the file is taken out", async () => {
+    vi.spyOn(oyssApi, "preview").mockResolvedValue(previewOf([withResult("Ali", "stu_a")]));
+    renderPage();
+    pick(xlsx("Ali.xlsx"));
+    fireEvent.click(button(/Önizle/));
+    await screen.findByText("4 / 15");
+    fireEvent.click(button(/Ali: listeden çıkar/));
+    expect(screen.queryByText("4 / 15")).toBeNull();
+    fireEvent.click(button(/Ali: geri al/));
+    expect(screen.getByText("4 / 15")).toBeTruthy();
+  });
+
+  it("opens the analysis of the saved students only after the button", async () => {
+    vi.spyOn(oyssApi, "preview").mockResolvedValue(previewOf([withResult("Ali", "stu_a"), withResult("Can", "stu_c")]));
+    vi.spyOn(oyssApi, "confirm").mockResolvedValue({
+      class_id: "cls_8a",
+      saved_count: 1,
+      rows: [{ file_name: "Can.xlsx", status: "saved", student_id: "stu_c" }],
+    });
+    vi.spyOn(oyssApi, "classOutcomes").mockRejectedValue(new Error("yok"));
+    const get = vi.spyOn(oyssApi, "studentOutcomes").mockResolvedValue({ student_id: "stu_c", exams: [] });
+    renderPage();
+    pick(xlsx("Ali.xlsx"), xlsx("Can.xlsx"));
+    fireEvent.click(button(/Önizle/));
+    await screen.findByRole("button", { name: /Onayla ve kaydet \(2\)/ });
+    fireEvent.click(button(/Ali: listeden çıkar/));
+    fireEvent.click(button(/Onayla ve kaydet/));
+    await screen.findByText(/1 sonuç kaydedildi/);
+    expect(screen.queryByText("Öğrenci analizi")).toBeNull();
+    expect(get).not.toHaveBeenCalled();
+
+    fireEvent.click(button(/Bireysel analizi gör/));
+    await screen.findByText(/kaydedilmiş sınav sonucu yok/);
+    expect(get).toHaveBeenCalledWith("stu_c");
+    const options = screen.getByLabelText("Öğrenci").querySelectorAll("option");
+    expect(Array.from(options, (o) => o.textContent)).toEqual(["Can"]);
+  });
+
   it("explains a non-Excel file and keeps preview disabled", () => {
     renderPage();
     expect(button(/Önizle/).disabled).toBe(true);
@@ -118,6 +162,18 @@ describe("ExamUploadPage", () => {
     fireEvent.click(button(/Önizle/));
     await screen.findByText(/dosya daha önce yüklendi/);
     expect(button(/Onayla ve kaydet \(0\)/).disabled).toBe(true);
+  });
+
+  it("offers the analysis instead of a dead save button when results are already stored", async () => {
+    vi.spyOn(oyssApi, "preview").mockResolvedValue(
+      previewOf([row("Ali", { status: "already_has_result", student_id: "stu_a" })]),
+    );
+    renderPage();
+    pick(xlsx("Ali.xlsx"));
+    fireEvent.click(button(/Önizle/));
+    await screen.findByText(/zaten kayıtlı ve sınıf analizine dahil/);
+    expect(screen.queryByRole("button", { name: /Onayla ve kaydet/ })).toBeNull();
+    expect(button(/Bireysel analizi gör/).disabled).toBe(false);
   });
 
   it("shows the server message, keeps the files and can retry", async () => {
