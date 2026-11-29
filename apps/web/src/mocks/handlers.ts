@@ -2,63 +2,77 @@ import { http, HttpResponse } from "msw";
 import type {
   ChatRequest,
   ChatResponse,
+  DemoResetResponse,
+  ErrorResponse,
   EvaluateRequest,
+  EvaluateResponse,
   LearningEvidence,
   RecommendRequest,
   StudentTwin,
   TeacherDashboardResponse,
 } from "../api/types";
+import { KIKO_OPENING, OPENING_MESSAGE } from "../features/chat/scenario";
+import { masteryOf } from "../features/twin/mastery";
 import { eceTwin, mockRecommendations } from "./data";
 
+type Step = Pick<ChatResponse, "state" | "kiko_mood" | "performance_type"> & { text: string };
+
 /** Deterministic mock of the simulation state machine (per session). */
-const STEPS: Omit<ChatResponse, "session_id" | "fallback_used">[] = [
+const STEPS: readonly Step[] = [
   {
-    kiko_message:
-      "İlginç bir düşünce! Kabın şeklini bir kenara bırakalım. Barajda suyun derinliği arttıkça tabandaki basınca ne olur sence?",
-    mood: "thinking",
+    text: "İlginç bir düşünce! Kabın şeklini ve su miktarını bir kenara bırakalım. A Kuyusu'nda ve B Gölü'nde dibe doğru indikçe basınca ne olur sence?",
+    kiko_mood: "thinking",
     state: "depth_probe",
     performance_type: "independent",
   },
   {
-    kiko_message:
-      "Güzel gözlem! Peki aynı derinlikte, yoğunluğu daha büyük bir sıvı olsaydı basınç nasıl değişirdi?",
-    mood: "curious",
+    text: "Güzel gözlem! Peki aynı derinlikte, yoğunluğu daha büyük bir sıvı olsaydı basınç nasıl değişirdi?",
+    kiko_mood: "curious",
     state: "density_transfer",
     performance_type: "independent",
   },
   {
-    kiko_message: "Harika, bunu kendi cümlelerinle açıkladın. Değerlendirmeye hazırız!",
-    mood: "happy",
+    text: "Harika, bunu kendi cümlelerinle açıkladın. Değerlendirmeye hazırız!",
+    kiko_mood: "happy",
     state: "ready_to_evaluate",
     performance_type: "independent",
   },
 ];
 
-const sessions = new Map<string, number>();
+const AI_DISCLAIMER =
+  "AI çıkarımları öneridir; kesin öğrenme kararı öğretmen incelemesinden sonra verilir.";
+
+const turns = new Map<string, number>();
 const transcripts = new Map<string, string[]>();
+let sessionCounter = 0;
 let twin: StudentTwin = structuredClone(eceTwin);
 let evidences: LearningEvidence[] = [];
 
 /** Test/demo helper: back to Ece's initial state (mirrors POST /api/demo/reset). */
 export function resetMockState(): void {
-  sessions.clear();
+  turns.clear();
   transcripts.clear();
+  sessionCounter = 0;
   twin = structuredClone(eceTwin);
   evidences = [];
 }
 
+/** Same error envelope as the real API (ErrorResponse in the contract). */
+function errorResponse(code: ErrorResponse["error"]["code"], message: string, status: number) {
+  const body: ErrorResponse = { error: { code, message, request_id: "req_mock" } };
+  return HttpResponse.json(body, { status });
+}
+
 function dashboard(): TeacherDashboardResponse {
-  const m = twin.topic_mastery.sivi_basinci;
   return {
+    generated_at: new Date().toISOString(),
+    ai_disclaimer: AI_DISCLAIMER,
     students: [
       {
         student_id: twin.student_id,
         name: twin.name,
-        topic: "sivi_basinci",
-        assisted_score: m.assisted_score,
-        independent_score: m.independent_score,
-        status: m.status,
-        active_misconceptions: m.active_misconceptions,
+        grade: twin.grade,
+        topic_mastery: twin.topic_mastery,
         evidences,
       },
     ],
@@ -66,71 +80,109 @@ function dashboard(): TeacherDashboardResponse {
 }
 
 export const handlers = [
-  http.get("/api/health", () => HttpResponse.json({ status: "ok" })),
+  http.get("/api/health", () =>
+    HttpResponse.json({ status: "ok", contract_version: "1.0.0", components: { api: "mock" } }),
+  ),
   http.get("/api/twin/:studentId", ({ params }) =>
     params.studentId === twin.student_id
       ? HttpResponse.json(twin)
-      : HttpResponse.json({ detail: "not_found" }, { status: 404 }),
+      : errorResponse("not_found", "Student not found", 404),
   ),
   http.post("/api/recommend", async ({ request }) => {
     const body = (await request.json()) as RecommendRequest;
     if (body.student_id !== twin.student_id) {
-      return HttpResponse.json({ detail: "not_found" }, { status: 404 });
+      return errorResponse("not_found", "Student not found", 404);
     }
-    return HttpResponse.json({ recommendations: mockRecommendations });
+    return HttpResponse.json({
+      student_id: body.student_id,
+      topic: body.topic,
+      recommendations: mockRecommendations,
+    });
   }),
   http.post("/api/simulation/chat", async ({ request }) => {
     const body = (await request.json()) as ChatRequest;
     if (!body.message?.trim()) {
-      return HttpResponse.json({ detail: "empty_message" }, { status: 422 });
+      return errorResponse("validation_error", "message must not be empty", 422);
     }
-    const step = Math.min(sessions.get(body.session_id) ?? 0, STEPS.length - 1);
-    sessions.set(body.session_id, step + 1);
-    transcripts.set(body.session_id, [...(transcripts.get(body.session_id) ?? []), body.message]);
-    const res: ChatResponse = { ...STEPS[step], session_id: body.session_id, fallback_used: false };
+    const sessionId = body.session_id ?? `ses_mock_${++sessionCounter}`;
+    // the opening request is not a student turn: it only returns Kiko's first message
+    if (body.message === OPENING_MESSAGE && !body.session_id) {
+      const opening: ChatResponse = {
+        session_id: sessionId,
+        reply: { role: "kiko", text: KIKO_OPENING },
+        state: "misconception_present",
+        kiko_mood: "curious",
+        performance_type: "independent",
+        turn_index: 0,
+        fallback_used: false,
+      };
+      return HttpResponse.json(opening);
+    }
+    const turn = turns.get(sessionId) ?? 0;
+    const step = STEPS[Math.min(turn, STEPS.length - 1)];
+    turns.set(sessionId, turn + 1);
+    transcripts.set(sessionId, [...(transcripts.get(sessionId) ?? []), body.message]);
+    const res: ChatResponse = {
+      session_id: sessionId,
+      reply: { role: "kiko", text: step.text },
+      state: step.state,
+      kiko_mood: step.kiko_mood,
+      performance_type: step.performance_type,
+      turn_index: turn + 1,
+      fallback_used: false,
+    };
     return HttpResponse.json(res);
   }),
   http.post("/api/simulation/evaluate", async ({ request }) => {
     const body = (await request.json()) as EvaluateRequest;
     const said = transcripts.get(body.session_id);
-    if (!said || (sessions.get(body.session_id) ?? 0) < STEPS.length) {
-      return HttpResponse.json({ detail: "not_ready" }, { status: 409 });
+    if (!said || (turns.get(body.session_id) ?? 0) < STEPS.length) {
+      return errorResponse("conflict", "Simulation is not ready to evaluate", 409);
     }
-    // idempotent per session, quote is taken verbatim from the transcript
-    let evidence = evidences.find((e) => e.evidence_id === `ev_${body.session_id}`);
-    if (!evidence) {
-      evidence = {
-        evidence_id: `ev_${body.session_id}`,
-        student_id: twin.student_id,
-        topic: "sivi_basinci",
-        scenario_id: body.scenario_id,
-        performance_type: "independent",
-        misconception_resolved: true,
-        resolved_tag: "sivi_basinci_kap_sekline_baglidir",
-        confidence_delta: 35,
-        student_quote: said[said.length - 1],
-        ai_reasoning: "Öğrenci kap genişliği ile derinliği doğru ayırdı ve yoğunluğa geçiş yaptı.",
-        teacher_flag: "ready_for_gaz_basinci",
-      };
+    const evidenceId = `ev_${body.session_id}`;
+    const existing = evidences.find((e) => e.evidence_id === evidenceId);
+    // idempotent per session; the quote is taken verbatim from the transcript
+    const evidence: LearningEvidence = existing ?? {
+      evidence_id: evidenceId,
+      student_id: twin.student_id,
+      topic: "sivi_basinci",
+      scenario_id: "derin_deniz_baraj_01",
+      performance_type: "independent",
+      misconception_resolved: true,
+      resolved_tag: "sivi_basinci_kap_sekline_baglidir",
+      confidence_delta: 35,
+      student_quote: said[said.length - 1],
+      ai_reasoning: "Öğrenci kap genişliği ile derinliği doğru ayırdı ve yoğunluğa geçiş yaptı.",
+      teacher_flag: "ready_for_gaz_basinci",
+    };
+    if (!existing) {
       evidences = [evidence, ...evidences];
       twin = {
         ...twin,
         topic_mastery: {
+          ...twin.topic_mastery,
           sivi_basinci: {
-            ...twin.topic_mastery.sivi_basinci,
+            ...masteryOf(twin),
             independent_score: 70,
             status: "mastered",
             active_misconceptions: [],
           },
         },
-        kiko_state: { ...twin.kiko_state, mood: "happy" },
+        kiko_state: { ...twin.kiko_state, energy_level: 80, mood: "happy" },
       };
     }
-    return HttpResponse.json({ evidence, twin });
+    const res: EvaluateResponse = { evidence, twin, duplicate: Boolean(existing), fallback_used: false };
+    return HttpResponse.json(res);
   }),
   http.get("/api/teacher/dashboard", () => HttpResponse.json(dashboard())),
   http.post("/api/demo/reset", () => {
     resetMockState();
-    return HttpResponse.json({ status: "ok" });
+    const res: DemoResetResponse = {
+      status: "reset",
+      student_id: twin.student_id,
+      independent_score: masteryOf(twin).independent_score,
+      evidence_count: 0,
+    };
+    return HttpResponse.json(res);
   }),
 ];

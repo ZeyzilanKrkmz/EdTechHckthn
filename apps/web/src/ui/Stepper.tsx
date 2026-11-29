@@ -4,6 +4,8 @@ import "./Stepper.css";
 export interface Step {
   id: string;
   label: string;
+  /** Short explanation, shown only while this step is the current one. */
+  description?: string;
 }
 
 /** Ordered list of steps. State is shown with text + icon, not only color. */
@@ -34,6 +36,9 @@ export function Stepper({
             </span>
             <span className="ui-step__label">
               {step.label}
+              {state === "current" && step.description && (
+                <span className="ui-step__desc">{step.description}</span>
+              )}
               <span className="sr-only">
                 {state === "done" ? " (tamamlandı)" : state === "current" ? " (şu an burada)" : " (sırada)"}
               </span>

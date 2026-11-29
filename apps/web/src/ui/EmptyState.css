@@ -1,0 +1,38 @@
+.empty-state {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  padding: var(--space-6) 0;
+  border-block: 1px solid var(--color-border);
+}
+
+.empty-state__icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--color-info-tint);
+  color: var(--color-info-ink);
+}
+
+.empty-state__icon .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.empty-state h3,
+.empty-state p {
+  margin: 0;
+}
+
+.empty-state p {
+  margin-top: var(--space-1);
+  max-width: 64ch;
+  color: var(--color-text-muted);
+}
+
+.empty-state__action {
+  margin-top: var(--space-4);
+}

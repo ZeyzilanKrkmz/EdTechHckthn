@@ -1,26 +1,31 @@
+/*
+ * The one remaining surface: a flat panel with a hairline border and a small radius.
+ * Tones only add a 3px rule on the left edge: nothing is filled with a loud color.
+ */
 .ui-card {
+  position: relative;
   min-width: 0;
-  padding: var(--space-6);
-  background: var(--color-surface);
-  border: var(--border-w) solid var(--color-line);
+  padding: var(--space-4) var(--space-6);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-subtle);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
-
-.ui-card--brand {
-  background: var(--color-primary-tint);
 }
 
 .ui-card--sunk {
-  background: var(--color-surface-sunk);
+  background: var(--color-shell);
+}
+
+.ui-card--brand,
+.ui-card--note {
+  border-left: 3px solid var(--color-info);
 }
 
 .ui-card--success {
-  background: var(--color-success-tint);
+  border-left: 3px solid var(--color-success);
 }
 
 .ui-card--warning {
-  background: var(--color-warning-tint);
+  border-left: 3px solid var(--color-warning);
 }
 
 @media (max-width: 480px) {

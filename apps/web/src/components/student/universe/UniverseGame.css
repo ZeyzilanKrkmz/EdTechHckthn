@@ -1,0 +1,281 @@
+/* Evren game layer: HUD, quests, twin story. Solid colours only (gradients live in planet and seal files). */
+
+/* ---- HUD ---- */
+.hud {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-w) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.hud__top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.hud__badge {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--color-warning);
+  color: var(--color-on-accent);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  border: 4px solid var(--color-warning-soft);
+  background-clip: padding-box;
+  animation: hud-pulse 2.8s ease-in-out infinite;
+}
+
+.hud__eyebrow {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.hud__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.hud__next {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.hud__tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 720px) {
+  .hud__tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.hud__tile {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3);
+  border: var(--border-w) solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.hud__tile-icon {
+  display: inline-flex;
+  width: 20px;
+  color: var(--color-primary);
+}
+
+.hud__tile-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.hud__tile-value {
+  font-size: var(--text-xl);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud__unit {
+  color: var(--color-text-subtle);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
+
+@keyframes hud-pulse {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.08;
+  }
+}
+
+/* ---- Quests ---- */
+.quests,
+.twin-story {
+  padding: var(--space-4);
+  border: var(--border-w) solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.quests__title,
+.twin-story__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.quests__list {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quest {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border: var(--border-w) solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.quest > a,
+.quest > button {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.quest--next {
+  border-color: var(--color-warning);
+  background: var(--color-warning-soft);
+}
+
+.quest--done {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+}
+
+.quest__mark {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--color-canvas);
+  font-weight: var(--weight-bold);
+}
+
+.quest--done .quest__mark {
+  background: var(--color-success);
+  color: var(--color-on-primary);
+}
+
+.quest__mark svg {
+  width: 18px;
+}
+
+.quest__name {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.quest__detail {
+  margin: 2px 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+/* ---- Twin story ---- */
+.twin-story {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.twin-story__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.twin-story__img {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.twin-story__eyebrow {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.twin-story__intro {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.twin-story__group h3 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.twin-story__group h3 svg {
+  width: 16px;
+}
+
+.twin-story__group--check h3 {
+  color: var(--color-success-ink);
+}
+
+.twin-story__group--help h3 {
+  color: var(--color-warning-ink);
+}
+
+.twin-story__group ul {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.twin-story__group li {
+  margin-bottom: var(--space-1);
+}
+
+.twin-story__pace {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-info-soft);
+  color: var(--color-info-ink);
+}
+
+.twin-story__note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+}
+
+.universe-lower {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1100px) {
+  .universe-lower {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud__badge {
+    animation: none;
+  }
+}

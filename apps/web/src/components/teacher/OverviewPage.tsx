@@ -1,48 +1,60 @@
-import type { TeacherDashboardResponse, TeacherStudentSummary } from "../../api/types";
+import type { TeacherDashboardResponse, TeacherStudentCard } from "../../api/types";
 import { label } from "../../features/content/labels";
-import { STATUS_LABEL, TOPIC_LABEL, evidenceState } from "../../features/teacher/evidence";
-import { Button, Card, PageHeader, Stat, Tag } from "../../ui";
+import { STATUS_LABEL, TOPIC_LABEL } from "../../features/teacher/evidence";
+import { FOCUS_TOPIC, masteryOf } from "../../features/twin/mastery";
+import { Button, MetricStrip, PageHeader, ProgressBar, Tag } from "../../ui";
 import { AiNotice } from "./AiNotice";
 import "./TeacherPages.css";
 
-function StudentRow({ student }: { student: TeacherStudentSummary }) {
+function StudentRow({ student }: { student: TeacherStudentCard }) {
   const headingId = `ov-${student.student_id}`;
+  const mastery = masteryOf(student);
   return (
-    <Card labelledBy={headingId}>
-      <div className="row-head">
+    <section className="teacher-insight fx-soft fx-border fx-edge" aria-labelledby={headingId}>
+      <div className="teacher-insight__head">
+        <div>
+          <p className="teacher-insight__eyebrow">Öncelikli içgörü</p>
         <h2 id={headingId}>
-          {student.name} · {label(TOPIC_LABEL, student.topic)}
+          {student.name} · {label(TOPIC_LABEL, FOCUS_TOPIC)}
         </h2>
-        <Tag tone={student.status === "mastered" ? "success" : "warning"} icon={student.status === "mastered" ? "check" : "warning"}>
-          {label(STATUS_LABEL, student.status)}
-        </Tag>
+        </div>
+        <div className="teacher-insight__action">
+          <Tag tone={mastery.status === "mastered" ? "success" : "warning"} icon={mastery.status === "mastered" ? "check" : "warning"}>
+            {label(STATUS_LABEL, mastery.status)}
+          </Tag>
+          <Button href="#/ogretmen/kanitlar" icon="doc">
+            Kanıtları incele
+          </Button>
+        </div>
       </div>
-      <div className="grid">
-        <Stat
+      <div className="score-compare" aria-label="Bağımsız ve yardımlı skor karşılaştırması">
+        <div>
+          <ProgressBar
           testId="score-independent"
           label="Bağımsız skor"
-          value={student.independent_score}
-          note="Öğrencinin tek başına yaptığı performans"
+          value={mastery.independent_score}
+          tone="brand"
         />
-        <Stat
+          <p>Öğrencinin tek başına yaptığı performans</p>
+        </div>
+        <div>
+          <ProgressBar
           testId="score-assisted"
-          label="Yardımlı skor"
-          value={student.assisted_score}
-          note="Destekle yapılan performans; bağımsız becerinin yerine geçmez"
+          label="Destekli skor"
+          value={mastery.assisted_score}
+          tone="accent"
         />
+          <p>Destekle yapılan performans, bağımsız becerinin yerine geçmez.</p>
+        </div>
       </div>
-      <p className="row-actions">
-        <Button href="#/ogretmen/kanitlar" icon="doc">
-          Kanıtları incele
-        </Button>
-      </p>
-    </Card>
+    </section>
   );
 }
 
 export function OverviewPage({ data }: { data: TeacherDashboardResponse }) {
   const evidences = data.students.flatMap((s) => s.evidences);
-  const waiting = evidences.filter((e) => evidenceState(e) === "needs_review").length;
+  // there is no decision endpoint yet: every evidence waits for the teacher
+  const waiting = evidences.length;
   return (
     <div className="stack">
       <PageHeader
@@ -52,11 +64,14 @@ export function OverviewPage({ data }: { data: TeacherDashboardResponse }) {
         subtitle="Öğrencilerinizin bağımsız ve yardımlı performansını bir arada görün."
       />
       <AiNotice />
-      <div className="grid" aria-label="Özet">
-        <Stat label="Öğrenci" value={data.students.length} />
-        <Stat label="Öğrenme kanıtı" value={evidences.length} />
-        <Stat label="İncelemenizi bekleyen" value={waiting} />
-      </div>
+      <MetricStrip
+        label="Sınıf özeti"
+        items={[
+          { label: "Öğrenci", value: data.students.length },
+          { label: "Öğrenme kanıtı", value: evidences.length },
+          { label: "İnceleme bekleyen", value: waiting },
+        ]}
+      />
       {data.students.map((s) => (
         <StudentRow key={s.student_id} student={s} />
       ))}

@@ -1,0 +1,171 @@
+.planet-art {
+  display: block;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+/* planet colors come from planetCatalog (OKLCH) through --p-* variables */
+.pa-fill-base {
+  fill: var(--p-base);
+}
+
+.pa-fill-light {
+  fill: var(--p-light);
+}
+
+.pa-fill-dark {
+  fill: var(--p-dark);
+}
+
+.pa-fill-glow {
+  fill: var(--p-glow);
+}
+
+.pa-stroke.pa-light {
+  stroke: var(--p-light);
+}
+
+.pa-stroke.pa-glow {
+  stroke: var(--p-glow);
+}
+
+.pa--locked .pa-fill-base,
+.pa--locked .pa-fill-light,
+.pa--locked .pa-fill-dark,
+.pa--locked .pa-fill-glow {
+  filter: saturate(0.25);
+}
+
+.pa-fog {
+  fill: var(--space-star);
+}
+
+/* ---- surface depth, atmosphere, rings (gradients live in the SVG; colors come from --p-* tokens) ---- */
+.pa-stop-light { stop-color: var(--p-light); }
+.pa-stop-base { stop-color: var(--p-base); }
+.pa-stop-dark { stop-color: var(--p-dark); }
+
+.pa-atmosphere {
+  fill: var(--p-glow);
+  opacity: 0.28;
+}
+
+.pa-shine {
+  fill: var(--space-star);
+  opacity: 0.35;
+}
+
+.pa-clouds ellipse {
+  fill: var(--space-star);
+  opacity: 0.3;
+}
+
+.pa-ring {
+  fill: none;
+  stroke: var(--p-glow);
+  stroke-width: 4;
+  opacity: 0.85;
+}
+
+.pa-ring--back {
+  opacity: 0.4;
+}
+
+.pa--locked .pa-atmosphere,
+.pa--locked .pa-ring,
+.pa--locked .pa-shine {
+  filter: saturate(0.2);
+  opacity: 0.2;
+}
+
+.pa--locked circle[fill^="url"] {
+  filter: saturate(0.25) brightness(0.9);
+}
+
+/* state glyphs */
+.pa-badge circle {
+  stroke: var(--space-sky);
+  stroke-width: 2;
+}
+
+.pa-badge--lock circle {
+  fill: var(--space-ink-soft);
+}
+
+.pa-badge--lock path {
+  stroke: var(--space-sky);
+}
+
+.pa-badge--check circle {
+  fill: var(--color-success);
+}
+
+.pa-badge--check path {
+  stroke: var(--color-on-accent);
+}
+
+/* ---- slow, low-intensity motion: transform/opacity only, one cycle is long and soft ---- */
+.pa-spin,
+.pa-orbit {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pa-rotate 60s linear infinite;
+}
+
+.pa-orbit {
+  animation-duration: 90s;
+  animation-direction: reverse;
+}
+
+.pa-drift {
+  animation: pa-drift 9s ease-in-out infinite;
+}
+
+.pa-flicker {
+  animation: pa-fade 3.2s ease-in-out infinite;
+}
+
+.pa-twinkle {
+  animation: pa-fade 3.6s ease-in-out infinite;
+}
+
+.pa-twinkle--late {
+  animation-delay: 1.4s;
+}
+
+/* only the active planet pulses, so the eye goes to the route */
+.pa--active .pa-atmosphere {
+  animation: pa-pulse 3.4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.pa--locked * {
+  animation: none !important;
+}
+
+@keyframes pa-rotate {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pa-drift {
+  0%, 100% { transform: translateX(-3px); }
+  50% { transform: translateX(3px); }
+}
+
+@keyframes pa-fade {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+@keyframes pa-pulse {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pa *,
+  .pa {
+    animation: none !important;
+  }
+}

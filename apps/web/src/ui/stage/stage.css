@@ -1,0 +1,634 @@
+/*
+ * Learning-stage architecture.
+ * A page is one composition (LearningCanvas). Only the learning object gets a frame (EditorialFrame),
+ * notes sit in a rail beside it (AnnotationRail), steps hang on a spine, values on a rail.
+ * At most two surface tones per page: the sand sheet and the raised surface.
+ */
+
+/* ---- LearningCanvas ---- */
+.lc {
+  display: grid;
+  gap: var(--space-8);
+  min-width: 0;
+}
+
+.lc--tight {
+  gap: var(--space-6);
+}
+
+/* canvas with a main column and an annotation rail */
+.lc-split {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+@media (min-width: 1100px) {
+  .lc-split {
+    grid-template-columns: minmax(0, 1fr) 260px;
+    gap: var(--space-8);
+  }
+}
+
+/* ---- EditorialFrame: one calm learning surface, without wireframe corner marks ---- */
+.ef {
+  position: relative;
+  min-width: 0;
+  padding: var(--space-6);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-subtle);
+  border-left: 4px solid var(--color-accent);
+  border-radius: var(--radius-lg);
+}
+
+.ef__label {
+  display: block;
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+/* ---- AnnotationRail ---- */
+.rail {
+  min-width: 0;
+  padding-left: var(--space-4);
+  border-left: 1px solid var(--color-border);
+}
+
+.rail__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.rail__title::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-info);
+}
+
+.rail__body > :last-child {
+  margin-bottom: 0;
+}
+
+/* ---- ExperimentStage ---- */
+.xs {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.xs__body {
+  display: block;
+}
+
+.xs__caption {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--color-border-subtle);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* ---- GuidanceRail ---- */
+.gr {
+  min-width: 0;
+}
+
+.gr__title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.gr__list {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 var(--space-6);
+  display: grid;
+  gap: var(--space-4);
+}
+
+.gr__list::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  background: var(--color-border);
+}
+
+.gr__item {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.gr__item::before {
+  content: "";
+  position: absolute;
+  left: calc(var(--space-6) * -1 + 2px);
+  top: 4px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-info-ink);
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.gr__item--student::before {
+  border-color: var(--color-secondary-strong);
+  border-radius: 2px;
+}
+
+.gr__who {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: 2px;
+  font-weight: var(--weight-bold);
+}
+
+.gr__item p {
+  margin: 0;
+}
+
+/* the latest Kiko question carries the weight */
+.gr__item--active {
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  line-height: 1.5;
+}
+
+.gr__item--active::before {
+  background: var(--color-info);
+}
+
+/* ---- EvidenceRail ---- */
+.er {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.er__head {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.er__axis {
+  position: relative;
+  height: 64px;
+  margin: 0 12px;
+}
+
+.er__line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 31px;
+  height: 2px;
+  background: var(--color-control-border);
+}
+
+.er__tick {
+  position: absolute;
+  top: 27px;
+  width: 1px;
+  height: 10px;
+  background: var(--color-control-border);
+}
+
+.er__tick span {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+
+.er__marker {
+  position: absolute;
+  top: 24px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border: 2px solid var(--color-text);
+  background: var(--color-surface);
+}
+
+.er__marker--independent {
+  transform: rotate(45deg) scale(0.8);
+  background: var(--color-text);
+}
+
+.er__marker--assisted {
+  border-radius: 50%;
+  border-color: var(--color-secondary-strong);
+  background: var(--color-secondary);
+}
+
+.er__marker--energy {
+  border-radius: 2px;
+  border-color: var(--color-info-ink);
+  background: var(--color-info);
+}
+
+.er__value {
+  position: absolute;
+  margin-left: -20px;
+  width: 40px;
+  text-align: center;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+}
+
+.er__legend {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.er__legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.er__legend strong {
+  margin-left: auto;
+}
+
+.er__swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--color-text);
+}
+
+.er__swatch--independent {
+  background: var(--color-text);
+  transform: rotate(45deg) scale(0.8);
+}
+
+.er__swatch--assisted {
+  border-radius: 50%;
+  border-color: var(--color-secondary-strong);
+  background: var(--color-secondary);
+}
+
+.er__swatch--energy {
+  border-radius: 2px;
+  border-color: var(--color-info-ink);
+  background: var(--color-info);
+}
+
+/* ---- CollectionShelf and SpecimenSlot ---- */
+.shelf {
+  min-width: 0;
+}
+
+.shelf__title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.shelf__note {
+  margin: 0 0 var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.shelf__row {
+  list-style: none;
+  margin: 0;
+  padding: 0 var(--space-3);
+  display: grid;
+  gap: var(--space-6) var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  align-items: end;
+}
+
+/* the shelf board the specimens stand on */
+.shelf__board {
+  height: 8px;
+  margin-top: 0;
+  background: var(--color-border);
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.slot {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-2) 0;
+  text-align: center;
+  min-width: 0;
+}
+
+.slot__no {
+  font-size: 11px;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+}
+
+.slot__well {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  color: var(--color-text-muted);
+}
+
+.slot__well .icon {
+  width: 34px;
+  height: 34px;
+}
+
+.slot__name {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.slot__text {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* earned: the object itself is the focus, raised on a plinth */
+.slot--earned .slot__well {
+  width: 92px;
+  height: 92px;
+  border: 2px solid var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.slot--earned .slot__well .icon {
+  color: var(--color-text);
+}
+
+.slot__plinth {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.slot__seal {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--color-success-ink);
+  border-radius: 50%;
+  background: var(--color-success);
+  color: var(--color-on-accent);
+}
+
+/* active: an open slot on the active route */
+.slot--active .slot__well {
+  border: 2px solid var(--color-primary);
+  color: var(--color-text);
+}
+
+/* locked: a quiet silhouette in a thin slot, with the rule to open it */
+.slot--locked .slot__well {
+  border-style: solid;
+  border-color: var(--color-border);
+  background: var(--color-shell);
+  color: var(--color-text-subtle);
+}
+
+.slot--locked .slot__well .icon {
+  opacity: 0.55;
+}
+
+.slot__lock {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* upcoming: a catalog row, not a card */
+.catalog {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.catalog__row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: baseline;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.catalog__row:last-child {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.catalog__no {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-text-muted);
+}
+
+.catalog__name {
+  font-weight: var(--weight-bold);
+}
+
+.catalog__rule {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+/* empty atlas page: one explanatory marker, never a row of blank rectangles */
+.atlas-empty {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  padding: var(--space-4) 0;
+  border-block: 1px solid var(--color-border);
+}
+
+.atlas-empty__page {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-info-tint);
+  color: var(--color-info-ink);
+}
+
+.atlas-empty__page .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.atlas-empty__content > :last-child {
+  margin-bottom: 0;
+}
+
+.atlas-empty__content p {
+  margin: 0;
+  max-width: 54ch;
+}
+
+.er__value,
+.er__legend strong,
+.er__tick span {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- badge progression: an achievement area with a progress track (overrides the museum-shelf look) ---- */
+.shelf {
+  padding: var(--space-6);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.shelf__row {
+  padding: 0;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: stretch;
+}
+
+/* the controlled progress track: a thin rounded rail with a teal fill */
+.shelf__board {
+  position: relative;
+  height: 8px;
+  margin-top: var(--space-4);
+  background: var(--color-canvas);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.shelf__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-success);
+  transition: width var(--motion-slow) var(--ease-out);
+}
+
+.slot {
+  align-content: start;
+  padding: var(--space-4);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.slot--earned {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+}
+
+.slot--active {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+}
+
+.slot--locked {
+  border-color: var(--color-border-subtle);
+  border-style: solid;
+  background: var(--color-shell);
+}
+
+.slot--locked .slot__name {
+  color: var(--color-text-muted);
+}
+
+.slot--earned .slot__plinth {
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.slot--earned .slot__well {
+  border-color: var(--color-success-ink);
+}
+
+.slot--active .slot__well {
+  border-color: var(--color-primary);
+  background: var(--color-surface-raised);
+}
+
+/* empty states and extra sections are surfaces of their own, separated by space */
+.atlas-empty {
+  padding: var(--space-6);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-shell);
+}
+
+.catalog__row,
+.catalog__row:last-child {
+  border: 0;
+  border-radius: var(--radius-md);
+}
+
+.catalog__row:nth-child(odd) {
+  background: var(--color-shell);
+  padding-inline: var(--space-3);
+}
+
+.rail__seals {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.rail__seals .seal-card {
+  grid-template-columns: 1fr;
+  justify-items: start;
+}

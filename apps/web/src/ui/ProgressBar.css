@@ -1,3 +1,7 @@
+.ui-progress__head strong {
+  font-variant-numeric: tabular-nums;
+}
+
 .ui-progress__head {
   display: flex;
   justify-content: space-between;
@@ -7,16 +11,15 @@
 }
 
 .ui-progress__track {
-  height: 16px;
-  border: var(--border-w) solid var(--color-line);
+  height: 10px;
   border-radius: 999px;
-  background: var(--color-surface);
+  background: var(--color-canvas);
   overflow: hidden;
 }
 
 .ui-progress__fill {
   height: 100%;
-  border-right: var(--border-w) solid var(--color-line);
+  border-radius: inherit;
   transition: width var(--motion-slow) var(--ease-out);
 }
 
@@ -29,5 +32,5 @@
 }
 
 .ui-progress__fill--accent {
-  background: var(--color-accent);
+  background: var(--color-warning);
 }

@@ -1,0 +1,70 @@
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+}
+
+.sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklch, var(--color-text) 44%, transparent);
+}
+
+.sheet__panel {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: min(88vw, 340px);
+  background: var(--color-shell);
+  border-right: 1px solid var(--color-border);
+  box-shadow: var(--shadow-raised);
+}
+
+.sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border-subtle);
+}
+
+.sheet__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.sheet__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* square icon-only control, always 44px */
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.icon-btn:hover {
+  background: var(--color-shell);
+}
+
+.icon-btn:active {
+  transform: scale(0.96);
+}
+
+.icon-btn .icon {
+  width: 20px;
+  height: 20px;
+}
