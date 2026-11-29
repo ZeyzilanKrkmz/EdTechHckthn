@@ -1,10 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../../../api/client";
+import type { EvaluateResponse } from "../../../api/types";
 import { saveChatSession } from "../../../features/chat/chatSession";
 import { useKikoChat } from "../../../features/chat/useKikoChat";
 import { deriveMission } from "../../../features/mission/fsm";
+import { eceTwin } from "../../../mocks/data";
 import { ToastProvider } from "../../../ui";
 import { MissionPage } from "./MissionPage";
 
@@ -70,6 +72,31 @@ describe("closing card reads the outcome from the evidence, not from the state",
     expect(screen.queryByTestId("new-badge")).toBeNull();
     expect(screen.queryByTestId("found-card")).toBeNull();
     expect(screen.queryByText(/ikna ettin|altın mühür/)).toBeNull();
+    // no answer box on this screen, so the text must not invite another answer
+    expect(screen.getByTestId("not-resolved").textContent).not.toMatch(/anlatabilirsin/);
+    expect(screen.getByText("Kanıt gönderildi")).toBeTruthy();
+    expect(screen.queryByText("Kanıt tamamlandı")).toBeNull();
+  });
+
+  it("reads the outcome from the evaluate response", async () => {
+    saveChatSession("stu_ece_8a", {
+      sessionId: "s",
+      messages: [{ id: 0, role: "student", text: "Basınç derinliğe bağlı." }],
+      state: "ready_to_evaluate",
+      performance: "independent",
+      fallbackUsed: false,
+      completed: false,
+      scoreChange: null,
+    });
+    // only the fields the hook reads
+    vi.spyOn(api, "evaluate").mockResolvedValue({
+      evidence: { misconception_resolved: false },
+      twin: eceTwin,
+    } as EvaluateResponse);
+    renderPage();
+    fireEvent.click(screen.getByTestId("evaluate-button"));
+    expect(await screen.findByRole("heading", { name: "Kanıtın öğretmenine gitti" })).toBeTruthy();
+    expect(screen.queryByTestId("door-opened")).toBeNull();
   });
 
   it("unknown (a session saved before this field): keeps the earlier wording", () => {

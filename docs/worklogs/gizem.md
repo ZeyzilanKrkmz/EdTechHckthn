@@ -277,3 +277,14 @@ Frontend Zilan'ın alanı; K-028 bu ekranı Zilan'ın onayı ve incelemesi şart
 - Zeynep'in gözlemi: 23 örnek öğrenci aynı durumda olduğu için herkese aynı 3 içerik çıkıyordu.
 - `sample_class.json`'a `profile` eklendi: 7 ipucusuz çözen, 6 destekli, 8 yanılgısı süren, 2 denemeyen (Ece ayrı; sayılar `app/ai/teacher/sample.py` ile aynı).
 - Sınır: bu skorların arkasında kanıt kaydı yoktur (`is_sample=true`). Daha önce yüklenmiş örnek öğrenciler güncellenmez; boş veritabanında yüklenmelidir.
+
+## Kapanış ekranı metni — sahiplik dışı küçük düzeltme (2026-11-29)
+
+- Gizem'in isteğiyle `apps/web` (Zilan'ın alanı) içinde: çözülmeyen kanıtta cevap kutusu olmadığı için "başka örnek anlatabilirsin" daveti kaldırıldı, etiket "Kanıt gönderildi" oldu; sonucun `evaluate` cevabından okunduğunu sınayan test eklendi.
+- Doğrulama (Node 22.21.1, yerel): vitest 212/212, `tsc -b` + build ve oxlint temiz; Playwright (MSW, kurulu Chrome) 98/101. 320px ve 390px erişilebilirlik testi (renk kontrastı) değişikliksiz `dev`'de de düşüyor; klavye testi tek koşuda düştü, 5 tekrarda geçti. Gerçek backend'e karşı çalıştırılmadı.
+- PR #21 ile birlikte deneme birleştirmesi: vitest 217/217, `tsc -b`, oxlint temiz.
+
+### CROSS_TEAM_REQUEST
+
+- Zilan: metin değişikliğini onayla; `quality.spec.ts` 320/390px renk kontrastı hatası `dev`'de duruyor.
+- Semra: "Kiko henüz tam ikna olmadı. Öğretmenin kanıtını inceleyecek." ve "Kanıt gönderildi" metin onayı.
