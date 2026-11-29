@@ -11,7 +11,6 @@ import {
   Disclosure,
   EmptyState,
   LoadingSkeleton,
-  MetricStrip,
   PageHeader,
   RowItem,
   RowList,
@@ -102,15 +101,9 @@ export function ClassOutcomesPage() {
     <div className="stack">
       {header}
       {isNew && <Tag tone="brand" icon="info">Yeni analiz</Tag>}
-      <MetricStrip
-        label="Sınav özeti"
-        items={[
-          { label: "Sınav", value: `${data.exam.course} · ${data.exam.exam_name}` },
-          { label: "Kapsam", value: data.coverage_text },
-        ]}
-      />
       <SelectField
-        label="Başarı eşiği"
+        label="Başarı sınırı"
+        hint="Bir kazanımda bu yüzdenin altında kalan öğrenci sayılır. Sınırı yükseltince sayı artar; sınıf ortalaması değişmez."
         value={String(threshold)}
         onChange={(value) => setThreshold(Number(value))}
         options={THRESHOLDS.map((t) => ({ value: String(t), label: `%${t}` }))}
@@ -185,7 +178,7 @@ function Outcome({ stat, isTop, threshold }: { stat: ClassOutcomeStat; isTop: bo
     >
       <p>
         <strong>
-          {stat.students_with_data} öğrencinin {stat.below_threshold} tanesi eşiğin altında
+          {stat.students_with_data} öğrencinin {stat.below_threshold} tanesi %{threshold} sınırının altında
         </strong>{" "}
         (%{percent(share)}) · {stat.question_count} soruya dayanıyor
       </p>

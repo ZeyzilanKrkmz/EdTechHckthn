@@ -164,6 +164,18 @@ describe("ExamUploadPage", () => {
     expect(button(/Onayla ve kaydet \(0\)/).disabled).toBe(true);
   });
 
+  it("offers the analysis instead of a dead save button when results are already stored", async () => {
+    vi.spyOn(oyssApi, "preview").mockResolvedValue(
+      previewOf([row("Ali", { status: "already_has_result", student_id: "stu_a" })]),
+    );
+    renderPage();
+    pick(xlsx("Ali.xlsx"));
+    fireEvent.click(button(/Önizle/));
+    await screen.findByText(/zaten kayıtlı ve sınıf analizine dahil/);
+    expect(screen.queryByRole("button", { name: /Onayla ve kaydet/ })).toBeNull();
+    expect(button(/Bireysel analizi gör/).disabled).toBe(false);
+  });
+
   it("shows the server message, keeps the files and can retry", async () => {
     const fetchMock = vi
       .fn()

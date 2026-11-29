@@ -56,6 +56,27 @@ export function ExamUploadPage() {
       : [],
   );
 
+  // Nothing new to save, but these students' results are already stored and counted.
+  const recorded =
+    preview.data && preview.data.ready_count === 0
+      ? rows.flatMap((row) =>
+          (row.status === "already_imported" || row.status === "already_has_result") && row.student_id
+            ? [{ student_id: row.student_id, name: row.full_name ?? row.file_name }]
+            : [],
+        )
+      : [];
+  const analysed = confirm.data ? saved : recorded;
+  const actions = (
+    <div className="exam-actions">
+      <Button icon="chart" onClick={() => setShowAnalysis((shown) => !shown)} aria-expanded={showAnalysis}>
+        {showAnalysis ? "Bireysel analizi gizle" : "Bireysel analizi gör"}
+      </Button>
+      <Button variant="secondary" href="#/ogretmen/sinif">
+        Sınıf özetini aç
+      </Button>
+    </div>
+  );
+
   function clearResults() {
     setExcluded(new Set());
     setShowAnalysis(false);
@@ -124,14 +145,23 @@ export function ExamUploadPage() {
               />
             ))}
           </RowList>
-          <Button
-            icon="check"
-            onClick={() => confirm.mutate(chosen)}
-            loading={confirm.isPending}
-            disabled={chosen.length === 0}
-          >
-            Onayla ve kaydet ({chosen.length})
-          </Button>
+          {recorded.length > 0 ? (
+            <>
+              <StatusMessage kind="success">
+                Kaydedilecek yeni sonuç yok: {recorded.length} öğrencinin sonucu zaten kayıtlı ve sınıf analizine dahil.
+              </StatusMessage>
+              {actions}
+            </>
+          ) : (
+            <Button
+              icon="check"
+              onClick={() => confirm.mutate(chosen)}
+              loading={confirm.isPending}
+              disabled={chosen.length === 0}
+            >
+              Onayla ve kaydet ({chosen.length})
+            </Button>
+          )}
           {confirm.isError && (
             <StatusMessage kind="error" onRetry={() => confirm.mutate(chosen)} retryDisabled={busy}>
               Kayıt doğrulanamadı. {confirm.error.message} Tekrar denemek güvenlidir: aynı dosya iki kez kaydedilmez.
@@ -145,16 +175,7 @@ export function ExamUploadPage() {
           <StatusMessage kind={confirm.data.saved_count > 0 ? "success" : "info"}>
             {confirm.data.saved_count} sonuç kaydedildi. Sınav sonuçları Kiko ustalık skorunu değiştirmez.
           </StatusMessage>
-          {saved.length > 0 && (
-            <div className="exam-actions">
-              <Button icon="chart" onClick={() => setShowAnalysis((shown) => !shown)} aria-expanded={showAnalysis}>
-                {showAnalysis ? "Bireysel analizi gizle" : "Bireysel analizi gör"}
-              </Button>
-              <Button variant="secondary" href="#/ogretmen/sinif">
-                Sınıf özetini aç
-              </Button>
-            </div>
-          )}
+          {saved.length > 0 && actions}
           <RowList label="Kayıt sonucu">
             {confirm.data.rows.map((row, index) => (
               <RowItem
@@ -169,7 +190,7 @@ export function ExamUploadPage() {
         </SectionCard>
       )}
 
-      {showAnalysis && saved.length > 0 && <StudentAnalysis students={saved} />}
+      {showAnalysis && analysed.length > 0 && <StudentAnalysis students={analysed} />}
     </div>
   );
 }

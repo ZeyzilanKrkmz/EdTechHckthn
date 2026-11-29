@@ -62,10 +62,10 @@ describe("ClassOutcomesPage", () => {
       ]),
     );
     renderPage();
-    await screen.findByText(/sonucu yüklenen: 20/);
+    await screen.findByRole("heading", { name: "Üzerinde durulması gereken konular" });
 
     const text = document.body.textContent ?? "";
-    expect(text).toContain("20 öğrencinin 12 tanesi eşiğin altında");
+    expect(text).toContain("20 öğrencinin 12 tanesi %50 sınırının altında");
     expect(text).toContain("Deney: farklı yüksekliklerinden delinmiş");
     expect(text).toContain("Eşik altındaki 2 öğrenciye ek çalışma verin.");
     expect(text).toContain("karar öğretmenindir");
@@ -116,9 +116,9 @@ describe("ClassOutcomesPage", () => {
   it("asks the server again with the chosen threshold", async () => {
     const get = vi.spyOn(oyssApi, "classOutcomes").mockResolvedValue(summary([stat("Gaz basıncı")]));
     renderPage();
-    await screen.findByText(/sonucu yüklenen/);
+    await screen.findByRole("heading", { name: "Üzerinde durulması gereken konular" });
     expect(get).toHaveBeenLastCalledWith("cls_8a", 50);
-    fireEvent.change(screen.getByLabelText("Başarı eşiği"), { target: { value: "40" } });
+    fireEvent.change(screen.getByLabelText("Başarı sınırı"), { target: { value: "40" } });
     await waitFor(() => expect(get).toHaveBeenLastCalledWith("cls_8a", 40));
   });
 
@@ -139,7 +139,7 @@ describe("ClassOutcomesPage", () => {
     renderPage();
     expect((await screen.findByRole("alert")).textContent).toContain("Veritabanına erişilemiyor.");
     fireEvent.click(screen.getByRole("button", { name: /Tekrar dene/ }));
-    await screen.findByText(/sonucu yüklenen/);
+    await screen.findByRole("heading", { name: "Üzerinde durulması gereken konular" });
     expect(get).toHaveBeenCalledTimes(2);
   });
 

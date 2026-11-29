@@ -361,3 +361,10 @@ Geri bildirim: sınıf sayfası dosya işleminin tekrarı gibi duruyordu; konu b
 - Kayıttan sonra "Bireysel analizi gör" düğmesi yalnız o yüklemede kaydedilen öğrencileri gösterir. Sayfadan ayrılınca bu liste kaybolur.
 - Sınıf sayfası: ortalamalar çubuk ve düzey etiketiyle; 5'ten az sonuçta "diğer raporları da yükleyin" notu. Ortak parçalar: `ResultBar.tsx`, `features/teacher/resultLevel.ts`.
 - Doğrulama: `npm test` 243 passed (Node 22.14 için geçici yamayla), build ve lint temiz; bellek modunda 24 öğrenci / 20 sonuçla tarayıcıda görüldü.
+
+## Kayıt akışı ve sınıf sayfası düzeltmeleri (2026-11-29, kullanıcı geri bildirimi)
+
+- Yeni kaydedilecek sonuç yokken kapalı "Onayla (0)" yerine "zaten kayıtlı ve sınıf analizine dahil" mesajı, analiz ve sınıf özeti düğmeleri. Mükerrer kayıt kuralı (sunucu) değişmedi.
+- Sınıf sayfasından sınav/kapsam şeridi kaldırıldı (kullanıcı kararı; GAM-09 kapsama satırını istiyordu).
+- Eşik "Başarı sınırı" oldu ve açıklaması eklendi; kartlar sınırı yüzdeyle yazıyor. Sınır zaten çalışıyordu (gaz: %50'de 2, %70'te 7–8 öğrenci).
+- Doğrulama: `npm test` 244 passed (Node 22.14 için geçici yamayla), build ve lint temiz; tarayıcıda 19 sonuçla görüldü.
