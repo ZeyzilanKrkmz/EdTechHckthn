@@ -354,3 +354,30 @@ PR #11 (`origin/feat/semra-ai` @ 73bc711: SEMRA-AI-07 "tahmin" dili, `answer_req
 ### Bilerek yapılmayanlar
 - Öğretmen karar düğmeleri ("onayla / daha fazla kanıt iste"): kilitli API'de olmayan yeni bir endpoint ve kontrat değişikliği gerektiriyor. Ekip kararı bekliyor (Semra O7/O8).
 - Compose `web` servisi: Zilan'ın `apps/web/Dockerfile`'ı bekleniyor.
+
+## ARCHITECTURE_CHANGE_REQUEST — OYSS kazanım uçları (2026-11-29)
+
+**Neden:** OYSS kazanım sonucu yükleme özelliği (`docs/specs/oyss-kazanim-spec.md`, demoya yetişecek: OYSS-K10)
+kilitli API'de (AGENTS.md §7) olmayan uçlar ve modeller gerektiriyor. Teknoloji kararı değişmiyor (§4); yeni
+kütüphaneler yalnız Excel okumak ve güvenli XML için: `openpyxl`, `defusedxml`, dosya yükleme için `python-multipart`.
+Semra'nın öğretmen paneli planındaki Z-1 (K-021) ile tek istek olarak sunulur; sınıf yolları onunla aynı ailededir.
+
+**Eklenecek uçlar (yalnız ekleme; mevcut uçların ve alanların hiçbiri değişmez):**
+
+| Metot | Uç | Amaç | Dilim |
+|---|---|---|---|
+| POST | `/api/teacher/exams/preview` | OYS raporlarını oku, hiçbir şey saklamadan önizleme döndür (sha256 dahil) | Demo |
+| POST | `/api/teacher/exams/confirm` | Dosyalar yeniden gönderilir, sha256 karşılaştırılır, sonuçlar kaydedilir | Demo |
+| GET | `/api/teacher/students/{studentId}/outcomes` | Öğrencinin sınav kazanım sonuçları | Demo |
+| GET | `/api/teacher/classes/{classId}/outcomes` | Sınıf kazanım özeti, en çok zorlanılan kazanım, öneriler (eşik parametresi) | Demo |
+| POST | `/api/students` | "Yeni öğrenci ekle" (OYSS-K8 başlangıç durumuyla) | Demo |
+| POST | `/api/teacher/assignments` | Öneriden atama | Demo sonrası |
+
+**Etkiler:**
+- Kontrat sürümü K-021 değişiklikleriyle birlikte artar; `StudentTwin` dahil mevcut modeller aynı kalır. `full_name`
+  yalnız veritabanında (`student_twins.full_name`), kontrata girmez.
+- `/api/demo/reset` sınıfın OYSS verisini ve eklenen öğrencileri de siler.
+- Kimlik doğrulama yok (mevcut ürün kararı). Bu yüzden demo yalnız sentetik dosyalarla yapılır; gerçek MEB dosyası
+  kullanımı giriş yetkisi ve KVKK aydınlatması gelene kadar kapsam dışıdır.
+
+**Onay:** ekip (Semra, Gizem, Zilan). Onay gelene kadar kod yazılmaz; görevler `docs/specs/oyss-kazanim-gorevler.md`.
