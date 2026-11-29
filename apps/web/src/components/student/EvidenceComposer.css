@@ -149,3 +149,36 @@
     text-align: right;
   }
 }
+
+/* K-026 b: content-bearing starters are an explicit help, shown apart from the free starters */
+.starter-help {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.starter-help__toggle {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.starter-help__toggle:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.starter-help__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}

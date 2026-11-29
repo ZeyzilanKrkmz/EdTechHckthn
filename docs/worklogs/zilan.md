@@ -334,3 +334,14 @@ Dal: `fix/zilan-demo-findings` (`origin/dev` üzerinden).
 - L-2: `splitReasoning` (`features/teacher/evidence.ts`) `ai_reasoning` metnini "Sonraki adım:" işaretinden böler; kartta ayrı "Sonraki adım" kutusu (yeniden yazım yok, işaret yoksa kutu yok). Birim ve e2e testli.
 - S2-06: öğrencinin ilk cevabına kadar sahne yalnız sis ve "Önce senin tahminin: dipteki basınçlar sence nasıl?" sorusu; tank, denizaltı, etiket ve ölçü ilk mesajdan sonra görünür (`fogged` prop, `data-fogged`). Birim ve e2e testli; ekran görüntüsü elle bakıldı, görsel olarak sade.
 - Açık: K-026 b "Cümle başlatıcı iste" yardımı (Gizem `performance_type` bağımlılığı).
+
+## K-026 b: "Cümle başlatıcı iste" yardımı (2026-11-29, başladım)
+
+Dal: `feat/zilan-starter-help` (PR #18 dalının üstünde).
+
+- Serbest başlatıcı "Bence ... çünkü ..." aynen kaldı. İçerikli başlatıcılar (`HELP_STARTERS`) ayrı, açılır bir "Cümle başlatıcı iste" yardımında; yanında "Bu yardımı kullanırsan görev destekli sayılır."
+- Yardım başlatıcısı kutuya konup gönderilen metin hâlâ onu taşıyorsa istek `performance_type: "assisted"` gönderir; sonraki tüm mesajlar da `assisted` gider (backend tek yönlü düşürme yapınca oturum türü uyuşsun diye). Kendi cümlesine çevrilen ya da serbest başlatıcıyla yazılan metin `independent` kalır.
+- **Varsayılan KAPALI** (`VITE_STARTER_HELP=true` ile açılır). Neden: dev'de `services/api/app/orchestration/services.py` `_chat`, oturum `independent` iken `performance_type=assisted` isteğini hâlâ 409 ile reddediyor. Zeynep'in K-026 b düşürme işi dev'e girince bayrak açılacak.
+- Mock `/api/simulation/chat` da `assisted` isteğini oturum boyunca korur.
+- Test: `KikoGuidance.test.tsx` (kapalı varsayılan, etiket ve not, gönderim ve sonraki mesajlar `assisted`, serbest başlatıcı ve yeniden yazılmış metin `independent`). Yerel: tsc, oxlint temiz, vitest 199/199, Playwright 101/101. Backend ile uçtan uca denenmedi.
+- Açık: bayrağın açılması (Zeynep düşürme PR'ı), Gizem'in `performance_type` yazımı, Semra'nın uçtan uca kabul testi.

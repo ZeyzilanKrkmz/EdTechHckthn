@@ -66,6 +66,9 @@ export function useKikoChat(studentId: string) {
     },
   });
 
+  // once the student used the starter help the task is assisted for the rest of the session (K-026 b)
+  const assistedRef = useRef(restored?.performance === "assisted");
+
   const mutation = useMutation<ChatResponse, ApiError, string>({
     mutationFn: (message) =>
       api.chat({
@@ -73,7 +76,7 @@ export function useKikoChat(studentId: string) {
         student_id: studentId,
         scenario_id: SCENARIO_ID,
         message,
-        performance_type: "independent",
+        performance_type: assistedRef.current ? "assisted" : "independent",
       }),
     onSuccess: (res) => {
       sessionId.current = res.session_id;
@@ -127,10 +130,11 @@ export function useKikoChat(studentId: string) {
   }, [studentId]);
 
   const send = useCallback(
-    (raw: string, isRetry = false) => {
+    (raw: string, isRetry = false, usedHelp = false) => {
       const text = raw.trim();
       if (!text || sendingRef.current) return false;
       sendingRef.current = true;
+      if (usedHelp) assistedRef.current = true;
       if (!isRetry) {
         setMessages((m) => [...m, { id: nextId.current++, role: "student", text }]);
       }
