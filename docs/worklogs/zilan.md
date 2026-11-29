@@ -345,3 +345,16 @@ Dal: `feat/zilan-starter-help` (PR #18 dalının üstünde).
 - Mock `/api/simulation/chat` da `assisted` isteğini oturum boyunca korur.
 - Test: `KikoGuidance.test.tsx` (kapalı varsayılan, etiket ve not, gönderim ve sonraki mesajlar `assisted`, serbest başlatıcı ve yeniden yazılmış metin `independent`). Yerel: tsc, oxlint temiz, vitest 199/199, Playwright 101/101. Backend ile uçtan uca denenmedi.
 - Açık: bayrağın açılması (Zeynep düşürme PR'ı), Gizem'in `performance_type` yazımı, Semra'nın uçtan uca kabul testi.
+
+**CROSS_TEAM_REQUEST → Zeynep (K-026 b, backend) · bayrağı açmanın koşulu**
+- Bugün `services/api/app/orchestration/services.py` `_chat`: `performance_type` istekte verilmişse ve oturum türünden farklıysa 409 (`performance_type bu görevin türüyle uyuşmuyor.`). Oturum `independent` iken `assisted` mesaj gelince bu da 409 oluyor.
+- İstenen (Semra K-026 b ile aynı): oturum `independent` iken gelen `performance_type=assisted` mesajı 409 yerine oturumu tek yönlü `assisted`'e düşürsün; `assisted` oturumu `independent`'a yükseltme yine 409. Yanıtın `performance_type` alanı `assisted` dönsün. Kontrat alanı değişmez.
+- Frontend sözleşmesi (PR #21): yardım başlatıcısı kullanılınca ilk `assisted` mesajdan sonra oturumun TÜM mesajları `assisted` gönderilir. Bu yüzden düşürme sonrası `assisted` istek `assisted` oturumda kabul edilmeli (bugün de kabul ediliyor).
+- Kabul: (1) `independent` oturum + `assisted` mesaj: 200, yanıt `assisted`; (2) sonraki `assisted` mesajlar: 200; (3) `assisted` oturum + `independent` mesaj: 409; (4) düşürme sonrası kanıt `assisted`, bağımsız skor 35'te kalır.
+- Zilan: bu iş dev'e girince `VITE_STARTER_HELP=true` açılır (derleme ortamı: `infra/web/Dockerfile` build arg ya da `.env`), tarayıcıda yardım akışı denenir ve `test:e2e:live`'a bir senaryo eklenir. Zeynep: dev'e girince bu worklog'a SHA yaz.
+
+**CROSS_TEAM_REQUEST → Gizem (K-026 b)**
+- Oturum depoları (bellek ve Postgres) düşürülmüş oturumun `performance_type`'ını `assisted` olarak yazsın ve kanıta bu değer taşınsın (Zeynep'in Y12 notu: "oturum depoları `performance_type`'ı yazmalı"). Kabul: düşürme sonrası yeniden yüklenen oturum `assisted`, öğretmen kartı "Destekli (ipucuyla)".
+
+**CROSS_TEAM_REQUEST → Semra (K-026 b)**
+- Uçtan uca kabul testi: yardım başlatıcılı mesajla gelen oturumun kanıtı `assisted`, bağımsız skor değişmez, yanılgı etiketi durur. `tests/ai` tarafında değişiklik gerekip gerekmediğinin kontrolü (Kiko'nun cümle kurallarına etkisi yok, başlatıcı yalnız öğrenci metnine girer).
