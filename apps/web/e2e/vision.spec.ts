@@ -81,18 +81,18 @@ test.describe("Kiko Keşif Atlası theme", () => {
 });
 
 test.describe("teacher: content and data entry", () => {
-  test("content review explains what students see and why items are hidden", async ({ page }) => {
+  test("content review lists only what students are shown, with a student filter", async ({ page }) => {
     await page.goto(TEACHER.content);
-    await expect(page.getByText("Öğrenci ekranı kuralları")).toBeVisible();
+    await expect(page.getByText(/en uygun içerikleri seçip sunuyoruz/)).toBeVisible();
     const shown = page.getByTestId("review-cnt_sivi_04");
     await expect(shown).toContainText("cnt_sivi_04");
     await expect(shown).toContainText("100/100");
-    await expect(shown).toContainText("Öğrenciye gösterilir");
-
-    const hidden = page.getByTestId("review-cnt_sivi_07");
-    await expect(hidden).toContainText("Öğrenciden gizlenir");
-    await expect(hidden).toContainText("https değil");
-    await expect(page.locator("[data-visible=true]")).toHaveCount(3);
+    await expect(shown).toContainText("1 öğrenciye gösteriliyor");
+    // http content is hidden by the student rule and not listed for the teacher either
+    await expect(page.getByTestId("review-cnt_sivi_07")).toHaveCount(0);
+    await expect(page.locator("[data-students]")).toHaveCount(3);
+    await page.getByLabel("Öğrenci").selectOption("stu_ece_8a");
+    await expect(shown).toContainText("Bu öğrenciye gösteriliyor");
   });
 
   test("the profile page is read-only: measured values and no entry form", async ({ page }) => {

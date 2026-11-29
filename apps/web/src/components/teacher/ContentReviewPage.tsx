@@ -1,34 +1,33 @@
-import type { Recommendation, StudentTwin } from "../../api/types";
+import type { TeacherStudentCard } from "../../api/types";
 import { DIFFICULTY_LABEL, FORMAT_LABEL, SIGNAL_LABEL, label } from "../../features/content/labels";
-import {
-  STUDENT_MAX_CARDS,
-  hostOf,
-  isVerifiedSource,
-  studentRecommendations,
-  teacherChecks,
-} from "../../features/content/policy";
-import { useRecommendations } from "../../features/content/useRecommendations";
+import { type ShownContent, shownContent } from "../../features/content/classContent";
+import { hostOf, isVerifiedSource, teacherChecks } from "../../features/content/policy";
+import { useClassContent } from "../../features/content/useClassContent";
 import { MISCONCEPTION_LABEL } from "../../features/teacher/evidence";
-import { masteryOf } from "../../features/twin/mastery";
 import { useId, useState } from "react";
 import { Button, Icon, MetricStrip, PageHeader, StatusMessage, Tag } from "../../ui";
 import "./TeacherPages.css";
 
+function activeMisconceptions(card: TeacherStudentCard | undefined): string[] {
+  return card?.topic_mastery?.sivi_basinci?.active_misconceptions ?? [];
+}
+
 function ContentDetailRow({
-  rec,
-  twin,
-  visibleToStudent,
+  item,
+  misconceptions,
+  single,
 }: {
-  rec: Recommendation;
-  twin: StudentTwin;
-  visibleToStudent: boolean;
+  item: ShownContent;
+  misconceptions: string[];
+  single: boolean;
 }) {
+  const { rec, students } = item;
   const { content } = rec;
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const checks = teacherChecks(rec, masteryOf(twin).active_misconceptions);
+  const checks = teacherChecks(rec, misconceptions);
   return (
-    <li className="content-review fx-soft" data-testid={`review-${content.content_id}`} data-visible={visibleToStudent}>
+    <li className="content-review fx-soft" data-testid={`review-${content.content_id}`} data-students={students.length}>
       <h3 className="content-review__heading">
         <button
           type="button"
@@ -42,8 +41,8 @@ function ContentDetailRow({
             <span>{content.source_platform}</span>
           </span>
           <span className="content-review__status">
-            <Tag tone={visibleToStudent ? "success" : "warning"} icon={visibleToStudent ? "check" : "lock"}>
-              {visibleToStudent ? "Öğrenciye gösterilir" : "Öğrenciden gizlenir"}
+            <Tag tone="success" icon="check">
+              {single ? "Bu öğrenciye gösteriliyor" : `${students.length} öğrenciye gösteriliyor`}
             </Tag>
           </span>
           <span className="content-review__meta">
@@ -60,6 +59,7 @@ function ContentDetailRow({
       <div id={panelId} className={`content-review__panel${open ? " content-review__panel--open" : ""}`} inert={!open}>
         <div className="content-review__detail">
           <dl className="facts content-review__facts">
+            <div><dt>Gösterilen öğrenciler</dt><dd>{students.map((s) => s.name).join(", ")}</dd></div>
             <div><dt>İçerik kimliği</dt><dd>{content.content_id}</dd></div>
             <div><dt>Kaynak adresi</dt><dd>{hostOf(content.url)}</dd></div>
             <div><dt>Hedeflenen yanılgı</dt><dd>{label(MISCONCEPTION_LABEL, content.target_misconception)}</dd></div>
@@ -102,24 +102,25 @@ function ContentDetailRow({
   );
 }
 
-export function ContentReviewPage({ twin }: { twin: StudentTwin | undefined }) {
-  const { data, isPending, isError, refetch, isFetching } = useRecommendations(twin?.student_id ?? "", "sivi_basinci");
-  const all = data?.recommendations ?? [];
-  const visibleIds = new Set(studentRecommendations(all).map((r) => r.content.content_id));
+export function ContentReviewPage() {
+  const { students, perStudent, all, isPending, isError, isFetching, refetch } = useClassContent("sivi_basinci");
+  const [studentId, setStudentId] = useState("all");
   const [query, setQuery] = useState("");
-  const [status, setStatus] = useState<"all" | "shown" | "hidden">("all");
   const [format, setFormat] = useState("all");
-  const formats = [...new Set(all.map((r) => r.content.format))];
+  const cards = new Map(students.map((s) => [s.student_id, s]));
+  const items =
+    studentId === "all" ? all : shownContent(perStudent.filter((p) => p.student.student_id === studentId));
+  const formats = [...new Set(all.map((i) => i.rec.content.format))];
   const needle = query.trim().toLocaleLowerCase("tr-TR");
-  const filtered = all.filter((rec) => {
-    const shown = visibleIds.has(rec.content.content_id);
-    if (status === "shown" && !shown) return false;
-    if (status === "hidden" && shown) return false;
+  const filtered = items.filter(({ rec }) => {
     if (format !== "all" && rec.content.format !== format) return false;
     if (!needle) return true;
     return `${rec.content.title} ${rec.content.source_platform}`.toLocaleLowerCase("tr-TR").includes(needle);
   });
-  const filtering = needle !== "" || status !== "all" || format !== "all";
+  const filtering = needle !== "" || studentId !== "all" || format !== "all";
+  const misconceptionsOf = (item: ShownContent) => [
+    ...new Set(item.students.flatMap((s) => activeMisconceptions(cards.get(s.id)))),
+  ];
 
   return (
     <div className="stack">
@@ -127,24 +128,29 @@ export function ContentReviewPage({ twin }: { twin: StudentTwin | undefined }) {
         id="content-review-title"
         eyebrow="İçerik kontrolü"
         title="İçerik Önerileri"
-        subtitle="Sistemin Ece için seçtiği içerikleri, görünürlük kararını ve teknik gerekçeyi tek listede inceleyin."
+        subtitle="Öğrencilerinize gösterilen içerikler"
       />
-      <aside className="policy-band" aria-labelledby="rules-title">
-        <div>
-          <h2 id="rules-title">Öğrenci ekranı kuralları</h2>
-          <p>Yalnızca https bağlantılı, en yüksek skorlu {STUDENT_MAX_CARDS} içerik gösterilir. Skor, içerik kimliği ve teknik sinyaller öğretmen görünümünde kalır.</p>
-        </div>
-        <Icon name="shield" />
-      </aside>
-      {isPending && twin && <StatusMessage kind="loading">İçerikler yükleniyor...</StatusMessage>}
-      {isError && <StatusMessage kind="error" onRetry={() => refetch()} retryDisabled={isFetching}>İçerik önerileri alınamadı.</StatusMessage>}
-      {data && (
+      <StatusMessage kind="info">
+        Öğrencilerinize en uygun içerikleri seçip sunuyoruz; aşağıdan inceleyebilirsiniz.
+      </StatusMessage>
+      {isPending && <StatusMessage kind="loading">İçerikler yükleniyor...</StatusMessage>}
+      {isError && (
+        <StatusMessage kind="error" onRetry={refetch} retryDisabled={isFetching}>
+          İçerik önerileri alınamadı.
+        </StatusMessage>
+      )}
+      {!isPending && !isError && (
         <>
-          <MetricStrip label="İçerik özeti" items={[
-            { label: "Sistemin önerdiği", value: all.length },
-            { label: "Öğrenciye gösterilen", value: visibleIds.size },
-            { label: "Kuralla gizlenen", value: all.length - visibleIds.size },
-          ]} />
+          <MetricStrip
+            label="İçerik özeti"
+            items={[
+              { label: "Gösterilen içerik", value: items.length },
+              {
+                label: studentId === "all" ? "Öğrenci" : "Seçili öğrenci",
+                value: studentId === "all" ? students.length : 1,
+              },
+            ]}
+          />
           <div className="toolbar" role="search" aria-label="İçerik filtreleri">
             <label className="toolbar__search">
               <span className="sr-only">İçeriklerde ara</span>
@@ -158,11 +164,14 @@ export function ContentReviewPage({ twin }: { twin: StudentTwin | undefined }) {
               />
             </label>
             <label className="toolbar__select">
-              <span>Durum</span>
-              <select className="ui-input" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-                <option value="all">Tümü</option>
-                <option value="shown">Öğrenciye gösterilir</option>
-                <option value="hidden">Öğrenciden gizlenir</option>
+              <span>Öğrenci</span>
+              <select className="ui-input" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
+                <option value="all">Tüm öğrenciler</option>
+                {students.map((s) => (
+                  <option key={s.student_id} value={s.student_id}>
+                    {s.name}
+                  </option>
+                ))}
               </select>
             </label>
             <label className="toolbar__select">
@@ -182,7 +191,7 @@ export function ContentReviewPage({ twin }: { twin: StudentTwin | undefined }) {
                 icon="close"
                 onClick={() => {
                   setQuery("");
-                  setStatus("all");
+                  setStudentId("all");
                   setFormat("all");
                 }}
               >
@@ -191,14 +200,22 @@ export function ContentReviewPage({ twin }: { twin: StudentTwin | undefined }) {
             )}
           </div>
           <p className="toolbar__count" aria-live="polite">
-            {filtered.length} / {all.length} içerik gösteriliyor
+            {filtered.length} içerik
           </p>
           {filtered.length === 0 && (
             <StatusMessage kind="empty">Bu filtrelerle eşleşen içerik yok. Filtreleri temizleyip tekrar deneyin.</StatusMessage>
           )}
-          {twin && <ul className="content-review-list">
-            {filtered.map((rec) => <ContentDetailRow key={rec.content.content_id} rec={rec} twin={twin} visibleToStudent={visibleIds.has(rec.content.content_id)} />)}
-          </ul>}
+          <h2 className="sr-only">Öğrencilere gösterilen içerikler</h2>
+          <ul className="content-review-list">
+            {filtered.map((item) => (
+              <ContentDetailRow
+                key={item.rec.content.content_id}
+                item={item}
+                misconceptions={misconceptionsOf(item)}
+                single={studentId !== "all"}
+              />
+            ))}
+          </ul>
         </>
       )}
     </div>

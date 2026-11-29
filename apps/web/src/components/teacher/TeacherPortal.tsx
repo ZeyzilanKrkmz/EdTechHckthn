@@ -49,7 +49,7 @@ export function TeacherPortal({ path }: { path: string }) {
   } else if (current.path === PROFILES) {
     page = <StudentProfilesPage twin={twin} />;
   } else if (current.path === CONTENT) {
-    page = <ContentReviewPage twin={twin} />;
+    page = <ContentReviewPage />;
   } else if (isPending) {
     page = <LoadingSkeleton label="Öğretmen paneli yükleniyor" />;
   } else if (isError) {
