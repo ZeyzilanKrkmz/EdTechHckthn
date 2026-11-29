@@ -54,3 +54,9 @@ Güçlü yanı: açıklanabilir, aynı girdiye aynı sonuç ve yalnız ölçülm
 | 6 | Alt beceri ayrımı yok ("birleşik kaplarda takıldı") | İçerik parçaları (alt beceri, başlangıç saniyesi, `?t=`) | Sonraya: Gizem, Semra, Zeynep |
 
 1–5 yeni migration (`0003` ve sonrası) ve bazıları kontrat değişikliği gerektirir; `0001` değiştirilmez. 6 bilinçli olarak ertelendi.
+
+## Sınıf ve örnek öğrenciler
+
+- `classes.json`: 8-A ve Ece'nin tam adı. `outcome_topics.json`: kazanım metni → konu. İkisi de varsayılan seed ile yüklenir.
+- `sample_class.json`: 23 sentetik sınıf arkadaşı; adlar `tests/integration/oyss_reports.py` ile aynıdır. Yalnız `python -m app.db.seed --sample-class` ile yüklenir ve `is_sample=true` işaretlenir.
+- Tüm adlar uydurmadır; gerçek öğrenci verisi eklenmez.

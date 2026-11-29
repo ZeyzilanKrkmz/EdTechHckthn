@@ -1,6 +1,7 @@
 """SQLAlchemy tablo tanımları. API kontratı (Pydantic) app/models.py içindedir."""
 
 from datetime import date, datetime
+from decimal import Decimal
 
 from sqlalchemy import (
     CheckConstraint,
@@ -8,6 +9,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     MetaData,
+    Numeric,
     SmallInteger,
     String,
     Text,
@@ -34,6 +36,7 @@ SIMULATION_STATES = (
     "completed",
 )
 PERFORMANCE_TYPES = ("assisted", "independent")
+EXAM_SITTINGS = ("asil", "mazeret")
 
 
 def _quoted(values: tuple[str, ...]) -> str:
@@ -73,6 +76,15 @@ class Base(DeclarativeBase):
     type_annotation_map = {str: Text}
 
 
+class SchoolClass(Base):
+    __tablename__ = "classes"
+    __table_args__ = (*_not_blank("class_id", "name"), _between("grade", 1, 12))
+
+    class_id: Mapped[str] = mapped_column(primary_key=True)
+    name: Mapped[str]
+    grade: Mapped[int] = mapped_column(SmallInteger)
+
+
 class StudentTwin(Base):
     __tablename__ = "student_twins"
     __table_args__ = (
@@ -81,6 +93,9 @@ class StudentTwin(Base):
         _between("grade", 1, 12),
         _between("energy_level", 0, 100),
         _one_of("mood", KIKO_MOODS),
+        *_not_blank("full_name", "full_name_key"),
+        CheckConstraint("(full_name IS NULL) = (full_name_key IS NULL)", name="full_name_with_key"),
+        UniqueConstraint("class_id", "full_name_key"),
     )
 
     student_id: Mapped[str] = mapped_column(primary_key=True)
@@ -90,6 +105,12 @@ class StudentTwin(Base):
     current_zone: Mapped[str]
     mood: Mapped[str]
     updated_at: Mapped[datetime] = _timestamp()
+    # Yalnız veritabanında: kontrattaki StudentTwin değişmez.
+    class_id: Mapped[str | None] = mapped_column(ForeignKey("classes.class_id"))
+    full_name: Mapped[str | None]
+    full_name_key: Mapped[str | None]
+    is_sample: Mapped[bool] = mapped_column(server_default=text("false"))
+    added_in_app: Mapped[bool] = mapped_column(server_default=text("false"))
 
 
 class TopicMastery(Base):
@@ -198,3 +219,74 @@ class LearningEvidence(Base):
     ai_reasoning: Mapped[str]
     teacher_flag: Mapped[str]
     created_at: Mapped[datetime] = _timestamp()
+
+
+class Exam(Base):
+    __tablename__ = "exams"
+    __table_args__ = (
+        *_not_blank("exam_id", "course", "exam_name"),
+        CheckConstraint("academic_year ~ '^[0-9]{4}-[0-9]{4}$'", name="academic_year_format"),
+        _between("grade", 1, 12),
+        UniqueConstraint("class_id", "academic_year", "course", "exam_name"),
+    )
+
+    exam_id: Mapped[str] = mapped_column(primary_key=True)
+    class_id: Mapped[str] = mapped_column(ForeignKey("classes.class_id"))
+    academic_year: Mapped[str]
+    course: Mapped[str]
+    exam_name: Mapped[str]
+    grade: Mapped[int] = mapped_column(SmallInteger)
+    created_at: Mapped[datetime] = _timestamp()
+
+
+class ExamImport(Base):
+    __tablename__ = "exam_imports"
+    __table_args__ = (
+        CheckConstraint("sha256 ~ '^[0-9a-f]{64}$'", name="sha256_format"),
+        _one_of("sitting", EXAM_SITTINGS),
+        *_not_blank("file_name"),
+        # Bir öğrencinin bir sınavda tek sonucu olur (Asıl ya da Mazeret).
+        UniqueConstraint("student_id", "exam_id"),
+        Index(None, "exam_id"),
+    )
+
+    sha256: Mapped[str] = mapped_column(String(64), primary_key=True)
+    exam_id: Mapped[str] = mapped_column(ForeignKey("exams.exam_id", ondelete="CASCADE"))
+    student_id: Mapped[str] = mapped_column(
+        ForeignKey("student_twins.student_id", ondelete="CASCADE")
+    )
+    file_name: Mapped[str]
+    sitting: Mapped[str]
+    created_at: Mapped[datetime] = _timestamp()
+
+
+class ExamQuestionResult(Base):
+    __tablename__ = "exam_question_results"
+    __table_args__ = (
+        CheckConstraint("question_no > 0", name="question_no_positive"),
+        *_not_blank("outcome"),
+        # Üst sınır NaN'ı da reddeder (PostgreSQL'de NaN her sayıdan büyük sayılır).
+        CheckConstraint("max_score > 0 AND max_score <= 1000", name="max_score_range"),
+        CheckConstraint("score >= 0 AND score <= max_score", name="score_range"),
+        ForeignKeyConstraint(
+            ["student_id", "exam_id"],
+            ["exam_imports.student_id", "exam_imports.exam_id"],
+            ondelete="CASCADE",
+        ),
+    )
+
+    student_id: Mapped[str] = mapped_column(primary_key=True)
+    exam_id: Mapped[str] = mapped_column(primary_key=True)
+    question_no: Mapped[int] = mapped_column(primary_key=True, autoincrement=False)
+    outcome: Mapped[str]
+    max_score: Mapped[Decimal] = mapped_column(Numeric)
+    score: Mapped[Decimal] = mapped_column(Numeric)
+
+
+class OutcomeTopic(Base):
+    __tablename__ = "outcome_topic_map"
+    __table_args__ = (*_not_blank("outcome_key", "outcome"), _one_of("topic", TOPICS))
+
+    outcome_key: Mapped[str] = mapped_column(primary_key=True)
+    outcome: Mapped[str]
+    topic: Mapped[str]

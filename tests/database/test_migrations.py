@@ -7,6 +7,11 @@ TABLES = {
     "content_twins",
     "simulation_sessions",
     "learning_evidences",
+    "classes",
+    "exams",
+    "exam_imports",
+    "exam_question_results",
+    "outcome_topic_map",
 }
 
 
@@ -64,6 +69,29 @@ def test_0002_keeps_existing_rows_in_both_directions(engine, alembic_config):
     assert {"duration_min", "duration_verified"} <= _columns(engine, "content_twins")
     with engine.connect() as conn:
         assert sorted(conn.scalars(names)) == ["cnt_x", "stu_x"]
+
+    command.downgrade(alembic_config, "base")  # diğer testlere veri kalmasın
+    command.upgrade(alembic_config, "head")
+
+
+def test_0003_keeps_existing_students_in_both_directions(engine, alembic_config):
+    command.downgrade(alembic_config, "base")
+    command.upgrade(alembic_config, "0002")
+    with engine.begin() as conn:
+        conn.execute(text(
+            "INSERT INTO student_twins (student_id, name, grade, energy_level, current_zone, mood)"
+            " VALUES ('stu_x', 'X', 8, 50, 'derin_deniz_ussu', 'curious')"
+        ))
+    row = text("SELECT class_id, full_name, is_sample, added_in_app FROM student_twins")
+
+    command.upgrade(alembic_config, "head")
+    with engine.connect() as conn:
+        assert conn.execute(row).all() == [(None, None, False, False)]
+
+    command.downgrade(alembic_config, "0002")
+    assert "class_id" not in _columns(engine, "student_twins")
+    with engine.connect() as conn:
+        assert conn.scalars(text("SELECT student_id FROM student_twins")).all() == ["stu_x"]
 
     command.downgrade(alembic_config, "base")  # diğer testlere veri kalmasın
     command.upgrade(alembic_config, "head")

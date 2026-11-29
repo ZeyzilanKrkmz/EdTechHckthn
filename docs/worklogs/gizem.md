@@ -4,7 +4,7 @@ Branch: `feat/gizem-database`
 
 ## Aktif task: GIZEM-DB-01 — PostgreSQL ve pgvector şeması
 
-Durum: tamamlandı, PR incelemede (2026-11-28)
+Durum: tamamlandı, merge edildi (2026-11-28)
 
 ### Beklenen çıktı
 
@@ -130,6 +130,66 @@ Durum: tamamlandı, PR incelemede (2026-11-28)
 
 - Zeynep / Semra: sahte değerlendirici yalnız anahtar kelimeye bakıyor; "Derinlik hiç önemli değil" + "Yoğunluk da önemsiz" cevapları 35 → 70 ve `mastered` veriyor.
 - Zeynep: geçiş kodu (`LearningProfile`, eski anahtarları atan doğrulayıcı) artık kaldırılabilir.
+
+## Kapanış durumu (2026-11-28)
+
+- GIZEM-DB-01..05 ve kontrat v2 uyarlaması `dev`'de (#7, #8 merge edildi). Dal `dev` ile eşitlendi (d604b4a).
+- API container testi: geçici host eşlemesiyle derlendi, boş veritabanında Ece akışı 35 → 70, restart sonrası skor korundu, reset 35.
+- Bu makinede Docker DNS ayarı değiştirildi; Docker Desktop yeniden başlatılamadığı için doğrulanmadı.
+- #9 (geçiş kodunun silinmesi) `dev` üzerinde denendi: API 98 passed; DB testlerinin yalnız veritabanı gerektirmeyen kısmı 38 passed, 2 skipped. PostgreSQL testleri çalıştırılmadı.
+- #10 incelemesi PR yorumu olarak yazıldı.
+
+## GIZEM-DB-06 — OYSS tabloları (2026-11-29, devam ediyor)
+
+Adımlar: (1) migration `0003`, (2) örnek sınıf 8-A (G-6 / DB-07'nin sınıf kısmı), (3) Postgres repository'leri ve reset, (4) doğrulama, (5) PR.
+
+### Varsayımlar
+
+- K-021 G-1'in yalnız `classes` ve `student_twins.class_id` kısmı yapılır; `teachers` eklenmez (demoda giriş yok).
+- `full_name`, `full_name_key`, `is_sample`, `added_in_app` yalnız veritabanında; kontrat değişmez.
+- Ad eşleştirme anahtarı uygulamada üretilir (`app.oyss.parser.tr_normalize`); DB sınıf içinde benzersizliğini korur.
+- Mevcut Ece satırı migration'da değil, seed'de sınıfa bağlanır (adım 2).
+
+### Beklenen çıktı
+
+- İleri ve geri çalışan migration `0003`, `tables.py` ile farksız; kısıt testleri.
+
+### Adım 1 sonucu (migration `0003`)
+
+- Dosyalar: `0003_classes_and_exam_results.py`, `app/db/tables.py`, `tests/database/test_migrations.py`, `tests/database/test_oyss_constraints.py`.
+- Test: DB testleri 103 passed, 2 skipped (gerçek Postgres, geçici veritabanı; `alembic check` testi dahil). API, kontrat ve AI testleri bu adımda çalıştırılmadı. Lint/type-check yapılandırması yok.
+- Geliştirme ve demo veritabanlarına migration uygulanmadı.
+
+### Adım 2 sonucu (örnek sınıf 8-A)
+
+- `data/seeds/`: `classes.json`, `outcome_topics.json` (varsayılan seed), `sample_class.json` (23 sentetik öğrenci; yalnız `python -m app.db.seed --sample-class`).
+- Varsayılan seed Ece'yi `cls_8a`'ya bağlar ve açılışta çalışır; öğrenci sayısı değişmez.
+- Test: DB testleri 107 passed, 2 skipped. `openpyxl` yerel `.venv`'de kurulu olmadığından koşuda yalnız importu geçici olarak taklit edildi; Excel okuma testleri çalıştırılmadı. `--sample-class` komut satırından denenmedi (fonksiyonu testli).
+- Örnek sınıf yüklenirse `student_id` verilmeyen `/api/teacher/dashboard` 24 kart döner. `is_sample` yalnız veritabanında; arayüzde "örnek veri" etiketi için kontrat alanı yok.
+
+### Adım 3–4 sonucu (Postgres repository'leri ve doğrulama)
+
+- `app/repositories/postgres.py`: `PostgresClassDirectory`, `PostgresExamResultRepository`, `PostgresOutcomeTopicMap`; `postgres_repositories()` artık `directory`, `exams`, `outcome_topics` de döndürür.
+- `tests/database/test_oyss_postgres.py`: Zeynep'in `test_oyss.py` testleri aynen Postgres ile geçiyor; ayrıca yarım kalan kayıt, yeniden başlatma ve reset testleri.
+- Test: DB 135 passed, 2 skipped. API + kontrat + entegrasyon 153 passed (art arda 6 koşu); bir ara koşuda 1 test bir kez düştü, adı yakalanamadı. AI testlerinde `test_strict_ai_surfaces_model_outage_as_domain_error` 503 yerine 504 alıyor; temiz `origin/dev` kopyasında da düşüyor (bu bilgisayarda).
+- `python -m app.db.seed --sample-class` geçici veritabanında denendi: 23, ikinci koşuda 0 öğrenci. Lint ve type-check çalıştırılmadı (ruff/mypy kurulu değil).
+- Sınırlar: demo reset OYSS verisini ve öğrenciyi iki ayrı transaction'da siler (servis iki çağrı yapıyor; yarıda kalırsa reset tekrar çalıştırılabilir). Birden çok sınav içeren bir onayda her sınav ayrı transaction'dır. Container'da uçtan uca denenmedi.
+
+### CROSS_TEAM_REQUEST → Zeynep (bağlantı)
+
+`app/dependencies.py` Postgres'te bellek adaptörleri yerine repository'leri kullansın; `DATABASE_URL` yokken bellek sürümü kalsın:
+
+```python
+if os.environ.get("DATABASE_URL"):
+    twins = repos.twins
+    oyss = OyssService(twins, repos.directory, repos.exams, repos.outcome_topics)
+else:
+    directory = MemoryClassDirectory(repos.twins)
+    twins = TwinsWithAdded(repos.twins, directory)
+    oyss = OyssService(twins, directory, MemoryExamRepository(), MemoryOutcomeTopicMap())
+```
+
+Demo verisi için bir kez: `docker compose exec api python -m app.db.seed --sample-class`.
 
 ## Plan ve PR noktaları
 
