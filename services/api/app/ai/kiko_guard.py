@@ -33,6 +33,7 @@ class Violation(StrEnum):
     extra_request = "extra_request"
     repeated = "repeated"  # önceki bir Kiko mesajının tekrarı
     formal_address = "formal_address"  # "siz" hitabı; Kiko "sen" der
+    unhedged_claim = "unhedged_claim"  # yanılgıyı kesin bilgi gibi söyledi (K-018)
 
 
 def tr_lower(text: str) -> str:
@@ -113,7 +114,15 @@ _PREMATURE = re.compile(
     # Canlı testte: öğrenci yanlışken "Yine doğru fark ettin!"
     r"doğru\s+(fark|bul|düşün|söyle|tahmin|cevap)\w*|"
     # Yanılgı aşamasında öğrenciyi övmek yanlış fikri onaylamak gibi okunur (canlı test).
-    r"\bharika\b|\baferin\b|\bmükemmel\b|\bçok\s+iyi\b|\bbravo\b)"
+    r"\bharika\b|\baferin\b|\bmükemmel\b|\bçok\s+iyi\b|\bbravo\b|"
+    # "Haklı olabilirsin!", "Güzel tahmin!" (PR #10 denetimi)
+    r"\bhaklı\w*|\b(güzel|iyi|harika)\s+tahmin\w*)"
+)
+# "neden?" sorusu ipucu taşımamalı: ağırlık/yoğunluk kelimesi ya da tahmini onaylayan cümle
+# (PR #10 denetimi: "Tuzlu su ile tatlı sudan hangisi daha ağır sence?" ipucunun aynısı).
+_REASON_HINT = re.compile(
+    r"yoğun|ağır|hafif|kütle|tuzlu\w*[^.?!]*basın\w*[^.?!]*(fazla|yüksek|büyük|çok)|"
+    r"basın\w*[^.?!]*(fazla|yüksek|büyük)[^.?!]*tuzlu"
 )
 
 # Niyetin konusu: bu kelimelerden biri yoksa cevap hedeften sapmıştır (canlı testte model
@@ -121,6 +130,8 @@ _PREMATURE = re.compile(
 _REQUIRED_TOPIC: dict[ReplyIntent, re.Pattern[str]] = {
     ReplyIntent.concede_and_transfer: re.compile(r"tuzlu|tatlı|zeytinyağ|yoğun|sıvı"),
     ReplyIntent.hint_density: re.compile(r"tuzlu|tatlı|zeytinyağ|yoğun|sıvı|ağır|hafif"),
+    # Hedef "neden öyle düşündüğünü sor" diyor; "Neden öyle düşündün?" konu dışı sayılmamalı.
+    ReplyIntent.ask_density_reason: re.compile(r"tuzlu|tatlı|sıvı|neden|niçin|sebep"),
 }
 _NON_WORD = re.compile(r"[^\w]+")
 # Prompt sızıntısı / rol kayması: Kiko öğrenciden üçüncü şahısla bahsetmez, etiket yazmaz
@@ -145,6 +156,18 @@ _BELITTLING = re.compile(
     r"\b(hayır|maalesef)[,!\s]+yanlış"
 )
 
+# K-018: yanılgı aşamasında basınç karşılaştırması kuran bildirme cümlesi çekince taşımalı
+# (canlı test: "İkinci tankın dibindeki basınç daha fazladır.").
+_PRESSURE_CLAIM = re.compile(
+    r"basın\w*[^.?!]*\b(fazla\w*|yüksek\w*|büyük\w*|daha\s+az|düşük\w*)|"
+    r"\bdaha\s+(çok|fazla)\s+(basın|bastır)\w*"
+)
+# Çekince mesajın herhangi bir yerinde olabilir ("Bence öyle. Geniş tankta basınç daha fazla.").
+_HEDGE = re.compile(
+    r"\b(bence|bana\s+göre|bana\s+kalırsa|kanımca|tahmin\w*|sanırım|galiba|belki|sanki|"
+    r"emin\s+değil\w*|düşünüyorum|zannediyorum|hissediyorum|olmalı)\b|gibi\s+geliyor"
+)
+
 _DEPTH_STRICT = {
     ReplyIntent.opening_misconception,
     ReplyIntent.defend_misconception,
@@ -152,9 +175,13 @@ _DEPTH_STRICT = {
 }
 # Öğrenci henüz doğruyu bulmamışken onay/övgü yasak. hint_density: transfer sorusu henüz
 # çözülmedi (canlı testte yanlış cevaba "Yine doğru fark ettin!").
-_AGREEMENT_FORBIDDEN = _DEPTH_STRICT | {ReplyIntent.hint_density}
+_AGREEMENT_FORBIDDEN = _DEPTH_STRICT | {ReplyIntent.hint_density, ReplyIntent.ask_density_reason}
 # Yoğunluk cevabı: transfer aşamasında bildirme cümlesinde yasak (ipucu sorusu serbest).
-_DENSITY_FORBIDDEN = {ReplyIntent.concede_and_transfer, ReplyIntent.hint_density}
+_DENSITY_FORBIDDEN = {
+    ReplyIntent.concede_and_transfer,
+    ReplyIntent.hint_density,
+    ReplyIntent.ask_density_reason,
+}
 
 
 def word_count(text: str) -> int:
@@ -243,8 +270,16 @@ def check_reply(
         or any(_is_rule_shaped(s) for s in questions if _YES_NO.search(s))
     ):
         violations.append(Violation.direct_answer)
+    if (
+        intent in _DEPTH_STRICT
+        and not _HEDGE.search(low)
+        and any(_PRESSURE_CLAIM.search(s) for s in declaratives)
+    ):
+        violations.append(Violation.unhedged_claim)
     density_targets = declaratives + [s for s in questions if _YES_NO.search(s)]
     if intent in _DENSITY_FORBIDDEN and any(_any(_DENSITY_RULE, s) for s in density_targets):
+        violations.append(Violation.density_answer)
+    if intent is ReplyIntent.ask_density_reason and _REASON_HINT.search(low):
         violations.append(Violation.density_answer)
 
     return violations

@@ -101,8 +101,10 @@ def test_refused_connection_maps_to_ai_unavailable() -> None:
     sock.bind(("127.0.0.1", 0))
     port = sock.getsockname()[1]
     sock.close()  # port artık dinlenmiyor
+    # Windows kapalı yerel porta bağlanmayı ~2 sn yeniden dener; 2 sn sınırda reddi beklemeden
+    # zaman aşımı olurdu (PR #10 incelemesi). Geniş sınır yalnız reddin gelmesini bekler.
     with pytest.raises(AIUnavailableError):
-        provider(f"http://127.0.0.1:{port}").chat(MSGS)
+        provider(f"http://127.0.0.1:{port}", timeout_s=10.0).chat(MSGS)
 
 
 def test_truncated_body_maps_to_ai_unavailable_not_uncaught_error() -> None:

@@ -19,8 +19,8 @@ Env değişkenleri:
     EVALUATOR_LLM          true → kanıt önerisi için LLM evaluator çağrılır (varsayılan: false;
                            K-014: demoda kanıt ve gerekçe kural tabanlı, LLM yalnız Kiko sohbetinde)
     EVIDENCE_HINT_DOWNGRADE  true → ipucuyla çözülen bağımsız oturum `assisted` kanıt olur (K-013).
-                           Varsayılan false: backend tür düşürmeye izin verene kadar geçiş bayrağı;
-                           kapalıyken tür korunur, öğretmen incelemesi istenir, gerekçede
+                           Varsayılan true (PR #9 backend izni verdi). false yalnız eski
+                           backend için: tür korunur, öğretmen incelemesi istenir, gerekçede
                            ipucu yazar.
 """
 
@@ -62,7 +62,7 @@ class AISettings:
     primary: LLMEndpoint | None
     cloud_fallback: LLMEndpoint | None
     evaluator_llm: bool = False
-    evidence_hint_downgrade: bool = False
+    evidence_hint_downgrade: bool = True
 
     @property
     def deterministic_fallback_allowed(self) -> bool:
@@ -93,7 +93,7 @@ class AISettings:
             primary=primary,
             cloud_fallback=cloud,
             evaluator_llm=_bool(e, "EVALUATOR_LLM", default=False),
-            evidence_hint_downgrade=_bool(e, "EVIDENCE_HINT_DOWNGRADE", default=False),
+            evidence_hint_downgrade=_bool(e, "EVIDENCE_HINT_DOWNGRADE", default=True),
         )
 
 

@@ -157,7 +157,59 @@ def _hint_text(g: _Grounding) -> str:
     return " ve ".join(parts)
 
 
+_NEXT_INDEPENDENT = (
+    " Sonraki adım: farklı bir bağlamda ipucusuz kısa bir doğrulama yapın (ör. dalgıcın iki "
+    "farklı derinlikteki ölçümü); tahminini ve gerekçesini birlikte isteyin."
+)
+_NEXT_DEPTH_SUPPORT = (
+    "derinlik karşılaştırmasını genişliği farklı, su yüksekliği aynı iki kapla görsel olarak "
+    "yeniden ele alın"
+)
+_NEXT_DENSITY_SUPPORT = (
+    "yoğunluk karşılaştırmasını aynı derinlikte iki farklı sıvıyı gösteren görsel bir örnekle "
+    "yeniden ele alın"
+)
+_NEXT_AFTER_SUPPORT = "; ardından ipucu vermeden yeni bir örnekte tahminini ve gerekçesini sorun."
+_NEXT_BY_TASK = " Sonraki adım: aynı beceriyi bağımsız bir görevde, ipucu vermeden sınayın."
+_NEXT_RETRACTED = (
+    " Sonraki adım: son mesajını birlikte okuyun; açıklamasını değiştirip değiştirmediğini ve "
+    "gerekçesini ipucu vermeden sorun."
+)
+_NEXT_NO_DEPTH = (
+    " Sonraki adım: aynı sıvıyla dolu, genişliği farklı iki tankın dibindeki basıncı "
+    "karşılaştırmak için neyi sabit tutacağını ipucu vermeden sorun."
+)
+_NEXT_NO_DENSITY = (
+    " Sonraki adım: aynı derinlikte tatlı ve tuzlu su için tahminini ve gerekçesini ipucu "
+    "vermeden isteyin."
+)
+
+
+def _next_step(g: _Grounding, resolved: bool, performance: PerformanceType, by_task: bool) -> str:
+    """Öğretmene sınıfta uygulanabilir tek bir sonraki adım (transcript olgusundan seçilir)."""
+    if not resolved:
+        if g.post_transfer_message:
+            return _NEXT_RETRACTED
+        if g.answer_at(SimulationState.depth_probe) is None:
+            return _NEXT_NO_DEPTH
+        return _NEXT_NO_DENSITY
+    if g.hinted:
+        support = []
+        if g.probes >= _PROBES_AS_HINT:
+            support.append(_NEXT_DEPTH_SUPPORT)
+        if g.density_hints:
+            support.append(_NEXT_DENSITY_SUPPORT)
+        return " Sonraki adım: " + "; ".join(support) + _NEXT_AFTER_SUPPORT
+    if by_task or performance is PerformanceType.assisted:
+        return _NEXT_BY_TASK
+    return _NEXT_INDEPENDENT
+
+
 def _reasoning(g: _Grounding, resolved: bool, performance: PerformanceType, by_task: bool) -> str:
+    return _facts(g, resolved, performance, by_task) + _next_step(g, resolved, performance, by_task)
+
+
+def _facts(g: _Grounding, resolved: bool, performance: PerformanceType, by_task: bool) -> str:
     """Öğretmene giden gerekçe: yalnız transcript'ten sayılabilen olgular."""
     depth = g.answer_at(SimulationState.depth_probe)
     density = g.answer_at(SimulationState.density_transfer)

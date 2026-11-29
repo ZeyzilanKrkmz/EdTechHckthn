@@ -57,17 +57,18 @@ class KikoReplyComposer:
         variant_key: str,
     ) -> ComposedReply:
         """`variant_key` deterministik yedeğin seçimini sabitler (örn. "ses_x:3")."""
+        previous_kiko = [m.text for m in transcript if m.role is ChatRole.kiko]
+        last_kiko = previous_kiko[-1:]
         if intent in SCRIPTED_INTENTS:
             # Sabit metin tasarım gereği; model hatası değil → fallback_used=False (K-011).
             return ComposedReply(
-                text=deterministic_reply(intent, variant_key),
+                text=deterministic_reply(intent, variant_key, avoid=last_kiko),
                 mood=MOODS[intent],
                 fallback_used=False,
                 source=SCRIPTED,
             )
 
         messages = build_messages(intent, transcript, student_message)
-        previous_kiko = [m.text for m in transcript if m.role is ChatRole.kiko]
 
         def ask(provider: LLMProvider) -> Callable[[], str]:
             def _call() -> str:
@@ -91,7 +92,7 @@ class KikoReplyComposer:
             self._settings,
             operation=f"chat:{intent.value}",
             attempts=[(p.name, ask(p)) for p in self._providers],
-            deterministic=lambda: deterministic_reply(intent, variant_key),
+            deterministic=lambda: deterministic_reply(intent, variant_key, avoid=last_kiko),
         )
         return ComposedReply(
             text=outcome.value,
