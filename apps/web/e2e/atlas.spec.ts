@@ -3,7 +3,7 @@ import { eceTwin, mockRecommendations } from "../src/mocks/data";
 import { ANSWERS, STUDENT } from "./helpers";
 
 const QUESTION =
-  "Dar ve 50 metre derin A Kuyusu mu, geniş ve 10 metre derin B Gölü mü denizaltı için daha riskli?";
+  "Geniş ve dar iki tankta su 5 metre yüksekliğinde. Sence iki tankın dibindeki basınç nasıl karşılaştırılır?";
 
 async function answer(page: import("@playwright/test").Page, text: string, kikoCount: number) {
   await page.getByLabel("Cevabını yaz").fill(text);
@@ -12,13 +12,12 @@ async function answer(page: import("@playwright/test").Page, text: string, kikoC
 }
 
 test.describe("mission: scenario and state machine", () => {
-  test("every text speaks about A Kuyusu and B Gölü", async ({ page }) => {
+  test("every text speaks about the two tanks", async ({ page }) => {
     await page.goto(STUDENT.tasks);
-    await expect(page.getByRole("heading", { level: 1, name: "A Kuyusu mu, B Gölü mü?" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "İki tank, bir tahmin" })).toBeVisible();
     await expect(page.getByTestId("mission-question")).toHaveText(QUESTION);
     const opening = await page.locator("[data-role=kiko]").first().innerText();
-    expect(opening).toMatch(/A Kuyusu/);
-    expect(opening).toMatch(/B Gölü/);
+    expect(opening).toMatch(/iki su tankı/);
     expect(opening).not.toMatch(/baraj/i);
     await expect(page.getByText(/baraj/i)).toHaveCount(0);
   });
@@ -30,19 +29,19 @@ test.describe("mission: scenario and state machine", () => {
 
     await expect(scene).toHaveAttribute("data-stage", "misconception_present");
     await expect(steps.nth(0)).toHaveAttribute("data-state", "current");
-    await expect(scene).not.toContainText("50 m");
-    await expect(page.getByRole("group", { name: "Su türü" })).toHaveCount(0);
+    await expect(scene).not.toContainText(/5 m(?!etre)/);
+    await expect(scene.locator(".scene__arrows")).toHaveCount(0);
 
     await answer(page, ANSWERS[0], 2);
     await expect(scene).toHaveAttribute("data-stage", "depth_probe");
     await expect(steps.nth(1)).toHaveAttribute("data-state", "current");
-    await expect(scene).toContainText("50 m");
-    await expect(scene).toContainText("10 m");
+    await expect(scene).toContainText(/5 m(?!etre)/);
 
     await answer(page, ANSWERS[1], 3);
     await expect(scene).toHaveAttribute("data-stage", "density_transfer");
     await expect(steps.nth(2)).toHaveAttribute("data-state", "current");
-    await expect(page.getByRole("group", { name: "Su türü" })).toBeVisible();
+    await expect(scene.locator(".scene__arrows").first()).toBeAttached();
+    await expect(scene).not.toContainText("birim");
     await expect(page.getByTestId("comparison")).toHaveCount(0);
 
     await answer(page, ANSWERS[2], 4);
@@ -53,32 +52,26 @@ test.describe("mission: scenario and state machine", () => {
     await expect(page.getByTestId("comparison")).not.toContainText(/daha riskli|doğru cevap/i);
   });
 
-  test("fresh/salt water control is a keyboard-usable toggle that changes the relative pressure", async ({ page }) => {
+  test("the density step shows a fresh and a salt tank at once, numbers come one step later", async ({ page }) => {
     await page.goto(STUDENT.tasks);
     await answer(page, ANSWERS[0], 2);
     await answer(page, ANSWERS[1], 3);
 
-    const fresh = page.getByRole("button", { name: "Tatlı su" });
-    const salt = page.getByRole("button", { name: "Tuzlu su" });
-    await expect(fresh).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByTestId("readout")).toContainText("50,0 birim");
+    const scene = page.getByTestId("deep-sea-scene");
+    await expect(scene).toContainText("Tatlı su");
+    await expect(scene).toContainText("Tuzlu su");
+    await expect(scene.locator(".scene__salt").first()).toBeAttached();
+    await expect(page.getByTestId("readout")).not.toContainText("birim");
 
-    await salt.focus();
-    await page.keyboard.press("Enter");
-    await expect(salt).toHaveAttribute("aria-pressed", "true");
-    await expect(fresh).toHaveAttribute("aria-pressed", "false");
-    await expect(page.getByTestId("readout")).toContainText("51,5 birim");
-    await expect(page.getByTestId("deep-sea-scene").locator(".scene__salt").first()).toBeAttached();
-
-    await fresh.focus();
-    await page.keyboard.press("Space");
-    await expect(page.getByTestId("readout")).toContainText("50,0 birim");
-    await expect(page.getByTestId("deep-sea-scene").locator(".scene__salt")).toHaveCount(0);
+    await answer(page, ANSWERS[2], 4);
+    await expect(page.getByTestId("readout")).toContainText("5,0 birim");
+    await expect(page.getByTestId("readout")).toContainText("5,2 birim");
   });
 
   test("the model is labelled as relative", async ({ page }) => {
     await page.goto(STUDENT.tasks);
-    await expect(page.getByText(/Göreli model: basınç yoğunluk × derinlik ile orantılıdır/)).toBeVisible();
+    await expect(page.getByText("Göreli model: sayılar mutlak değil, yalnız karşılaştırma içindir.")).toBeVisible();
+    await expect(page.getByText(/orantılı/)).toHaveCount(0);
   });
 
   test("evidence is created only when the student asks, then the scene calms down", async ({ page }) => {
@@ -116,9 +109,9 @@ test.describe("sentence starters", () => {
     );
     await page.goto(STUDENT.tasks);
 
-    await page.getByRole("button", { name: /Bence toplam su miktarından çok/ }).click();
+    await page.getByRole("button", { name: "Bence ... çünkü ..." }).click();
     const box = page.getByLabel("Cevabını yaz");
-    await expect(box).toHaveValue("Bence toplam su miktarından çok ...");
+    await expect(box).toHaveValue("Bence ... çünkü ...");
     await expect(box).toBeFocused();
     await expect(page.getByTestId("starters-note")).toHaveText(
       "Başlatıcılar yalnızca metin alanını doldurur; yanıt sen göndermeden paylaşılmaz.",
@@ -128,7 +121,7 @@ test.describe("sentence starters", () => {
     await expect(page.locator("[data-role=student]")).toHaveCount(0);
 
     // the student finishes the sentence and sends it
-    await box.fill("Bence toplam su miktarından çok derinlik önemli");
+    await box.fill("Bence derinlik önemli çünkü yükseklik belirler");
     await page.getByRole("button", { name: "Yanıtı gönder" }).click();
     await expect(page.locator("[data-role=student]")).toHaveCount(1);
   });

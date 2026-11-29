@@ -1,6 +1,7 @@
 import type { StudentTwin } from "../../../api/types";
 import { deriveZones } from "../../../features/baros/zones";
 import { PREVIEW_BADGES } from "../../../features/baros/badges";
+import { SAME_WATER } from "../../../features/mission/pressureModel";
 import { deriveMission } from "../../../features/mission/fsm";
 import { ROUTES, planetPath } from "../../../features/navigation/studentRoutes";
 import { masteryOf } from "../../../features/twin/mastery";
@@ -25,11 +26,11 @@ function ActiveMission({ done, resume }: { done: boolean; resume: boolean }) {
     <EditorialFrame label="Aktif görev" labelledBy="active-mission-title" testId="active-mission" glow>
       <div className="mission-frame">
         <div className="mission-frame__text">
-          <h2 id="active-mission-title">{done ? "Görevi tamamladın" : "A Kuyusu mu, B Gölü mü?"}</h2>
+          <h2 id="active-mission-title">{done ? "Görevi tamamladın" : "İki tank, bir tahmin"}</h2>
           <p>
             {done
-              ? "Derin Deniz görevini kendi başına tamamladın. Baros'un kapısı açıldı."
-              : "Dar ve 50 metre derin A Kuyusu mu, geniş ve 10 metre derin B Gölü mü denizaltı için daha riskli? Toplam su miktarını mı, derinliği mi karşılaştırmalısın?"}
+              ? "Derin Deniz görevini tamamladın. Kanıtın öğretmenine gitti."
+              : "Derin Deniz Üssü'nde iki su tankı var: biri geniş, biri dar; ikisinde de su 5 metre yüksekliğinde. Kiko'nun bir tahmini var ama emin değil. Ne düşündüğünü ve nedenini ona anlat."}
           </p>
           <p className="mission-frame__meta">
             <Tag icon="bolt">Bağımsız görev</Tag> <Tag icon="clock">≈ 5 dk</Tag>
@@ -38,11 +39,11 @@ function ActiveMission({ done, resume }: { done: boolean; resume: boolean }) {
             href={`#${done ? planetPath("baros") : ROUTES.mission}`}
             icon={done ? "planet" : "play"}
           >
-            {done ? "Gezegenime git" : resume ? "Kaldığın yerden devam et" : "Göreve devam et"}
+            {done ? "Gezegenime git" : resume ? "Kaldığın yerden devam et" : "Göreve başla"}
           </TactileButton>
         </div>
         <div className="mission-frame__scene" aria-hidden="true">
-          <DeepSeaPressureScene stage="misconception_present" scene={preview} water="fresh" />
+          <DeepSeaPressureScene stage="misconception_present" scene={preview} fill={SAME_WATER} />
         </div>
       </div>
     </EditorialFrame>

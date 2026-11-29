@@ -318,3 +318,16 @@ Status: done locally on `feat/zilan-gamification`; not committed or pushed.
 - Profil: `/ogrenci/profil` (seviye, mühür, anahtarlar, konu durumları, ikiz hikâyesi) ve `/ogretmen/profil` (demo kimlik, öğrenci sayısı, bekleyen kanıt). Profil menüsündeki "Profilim" artık gerçekten gider; Ayarlar/Yardım/Bildirim hâlâ "demo sürümünde yok" der.
 - Varsayım: oyun öğeleri (seviye eşikleri, görev metinleri) ürün sahibi onayı bekliyor. Backend'e yeni alan gerekmedi.
 - Test: tsc, oxlint, vitest 188/188, playwright 99/99 (axe + taşma, profil sayfaları dahil), build başarılı. Ekran görüntüleri: artifacts/ui/twin/.
+
+## Demo bulguları (Zeynep E1.6) ve Semra K-022/K-023/K-026 metinleri (2026-11-29)
+
+Dal: `fix/zilan-demo-findings` (`origin/dev` üzerinden).
+
+- Senaryo tek hikâye: sahne, görev kartı, ana ekran, rozet, öğretmen etiketi ve mock cümlesi "iki tank, ikisinde de su 5 m" (K-022). Başlıklar Semra'nın onaylı metinleri.
+- Sahne: geniş tank solda, dar tank sağda; derinlik cetveli ilk gösterim, oklar `density_transfer`'da, sayılar `ready_to_evaluate`'te (K-023). Yoğunluk aşamasında biri tatlı, biri tuzlu su aynı anda görünür; su türü düğmesi kalktı (sabit eşleme).
+- Formül alt yazısı kalktı (K-026 a); tek nötr başlatıcı "Bence ... çünkü ...".
+- Değerlendirme başarılı olunca `["recommend", studentId]` sorgusu yenileniyor ("Sana Önerilenler" eski kalmıyor).
+- Kapanış kartında alıntı zaten noktayla bitiyorsa ikinci nokta eklenmiyor.
+- `e2e/live.spec.ts` cümleleri `tests/ai/test_api_wiring.py` `DEMO` cümleleriyle hizalandı (yedekler duruyor). Canlı (Docker) koşu bu oturumda ÇALIŞTIRILMADI.
+- Doğrulama (yerel): tsc, oxlint temiz, vitest 189/189, Playwright (MSW) 99/99 (`--workers=3`), sahne ekran görüntüsü elle kontrol edildi.
+- Açık: K-026 b "Cümle başlatıcı iste" yardımı (Gizem `performance_type` bağımlılığı), K-027 a (tamamlanmış görev "Tamamlandı"), L-2 sonraki adım kutusu.

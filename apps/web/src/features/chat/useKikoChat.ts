@@ -60,6 +60,8 @@ export function useKikoChat(studentId: string) {
       });
       queryClient.setQueryData(["twin", studentId], res.twin);
       void queryClient.invalidateQueries({ queryKey: ["teacher-dashboard"] });
+      // the recommendations depend on the new score: refetch so "Sana Önerilenler" is not stale
+      void queryClient.invalidateQueries({ queryKey: ["recommend", studentId] });
       setMood("happy");
     },
   });

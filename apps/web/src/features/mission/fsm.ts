@@ -47,8 +47,9 @@ export interface MissionView {
   /** Scene emphasis, all derived from the stage. */
   scene: {
     showDepthMarks: boolean;
+    showNumbers: boolean;
     showPressureVectors: boolean;
-    showDensityControl: boolean;
+    showDensity: boolean;
     showComparison: boolean;
     calm: boolean;
   };
@@ -65,8 +66,10 @@ export function deriveMission(backendState: string, evaluation: EvaluationStatus
     canEvaluate: stage === "ready_to_evaluate" && evaluation !== "pending",
     scene: {
       showDepthMarks: index >= 1,
-      showPressureVectors: index >= 1,
-      showDensityControl: index >= 2,
+      // one step later than the depth ruler: no arrows before the depth answer, no numbers before the density answer
+      showPressureVectors: index >= 2,
+      showDensity: index >= 2,
+      showNumbers: index >= 3,
       showComparison: index >= 3,
       calm: stage === "completed",
     },

@@ -33,7 +33,7 @@ export const MISCONCEPTION_LABEL: Record<string, string> = {
 };
 
 export const SCENARIO_LABEL: Record<string, string> = {
-  derin_deniz_baraj_01: "Derin Deniz: A Kuyusu mu, B Gölü mü?",
+  derin_deniz_baraj_01: "Derin Deniz: İki tank, bir tahmin",
 };
 
 export const TOPIC_LABEL: Record<string, string> = {

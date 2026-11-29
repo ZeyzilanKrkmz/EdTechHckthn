@@ -7,7 +7,10 @@ import {
   WATER_LABEL,
   compare,
   formatUnits,
+  type Fill,
   type Water,
+  FRESH_AND_SALT,
+  SAME_WATER,
 } from "../../../features/mission/pressureModel";
 import { ROUTES } from "../../../features/navigation/studentRoutes";
 import { BAROS_TREASURES } from "../../../features/universe/treasures";
@@ -51,46 +54,27 @@ function MissionBrief({ chat }: { chat: KikoChatApi }) {
   );
 }
 
-function WaterToggle({ water, onChange }: { water: Water; onChange: (w: Water) => void }) {
-  return (
-    <div className="water">
-      <span className="water__label" id="water-label">
-        Su türü
-      </span>
-      <div className="water__group" role="group" aria-labelledby="water-label">
-        {(Object.keys(WATER_LABEL) as Water[]).map((w) => (
-          <button
-            key={w}
-            type="button"
-            className="water__btn"
-            aria-pressed={water === w}
-            onClick={() => onChange(w)}
-          >
-            {WATER_LABEL[w]}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** The same values as text: the drawing carries them visually, this keeps them readable for everyone. */
-function Readout({ view, water }: { view: MissionView; water: Water }) {
-  const result = compare(water);
+function Readout({ view, fill }: { view: MissionView; fill: Fill }) {
+  const result = compare(fill);
+  const water = (w: Water) => (view.scene.showDensity ? `, ${WATER_LABEL[w].toLowerCase()}` : "");
+  const pressure = (n: number) => (view.scene.showNumbers ? `, göreli basınç ${formatUnits(n)} birim` : "");
   return (
     <dl className="sr-only" data-testid="readout">
       <div>
-        <dt>A Kuyusu</dt>
+        <dt>Geniş tank</dt>
         <dd>
-          {view.scene.showDepthMarks ? `${DEPTH_M.well} m derin` : "dar kuyu"}
-          {view.scene.showDensityControl && `, göreli basınç ${formatUnits(result.well)} birim`}
+          {view.scene.showDepthMarks ? `${DEPTH_M.wide} m su` : "geniş tank"}
+          {water(fill.wide)}
+          {pressure(result.wide)}
         </dd>
       </div>
       <div>
-        <dt>B Gölü</dt>
+        <dt>Dar tank</dt>
         <dd>
-          {view.scene.showDepthMarks ? `${DEPTH_M.lake} m derin` : "geniş göl"}
-          {view.scene.showDensityControl && `, göreli basınç ${formatUnits(result.lake)} birim`}
+          {view.scene.showDepthMarks ? `${DEPTH_M.narrow} m su` : "dar tank"}
+          {water(fill.narrow)}
+          {pressure(result.narrow)}
         </dd>
       </div>
     </dl>
@@ -98,25 +82,25 @@ function Readout({ view, water }: { view: MissionView; water: Water }) {
 }
 
 /** Two bars on a ruled section. It never writes the conclusion: the student explains it. */
-function Comparison({ water }: { water: Water }) {
-  const result = compare(water);
+function Comparison({ fill }: { fill: Fill }) {
+  const result = compare(fill);
   return (
     <section className="compare" aria-labelledby="compare-title" data-testid="comparison">
-      <h2 id="compare-title">Göreli basınç karşılaştırması ({WATER_LABEL[water].toLowerCase()})</h2>
+      <h2 id="compare-title">Göreli basınç karşılaştırması</h2>
       <ul>
         <li>
-          <span>A Kuyusu</span>
+          <span>Geniş tank</span>
           <span className="compare__bar" aria-hidden="true">
-            <span style={{ width: `${result.wellShare * 100}%` }} />
+            <span style={{ width: `${result.wideShare * 100}%` }} />
           </span>
-          <strong>{formatUnits(result.well)}</strong>
+          <strong>{formatUnits(result.wide)}</strong>
         </li>
         <li>
-          <span>B Gölü</span>
+          <span>Dar tank</span>
           <span className="compare__bar" aria-hidden="true">
-            <span style={{ width: `${result.lakeShare * 100}%` }} />
+            <span style={{ width: `${result.narrowShare * 100}%` }} />
           </span>
-          <strong>{formatUnits(result.lake)}</strong>
+          <strong>{formatUnits(result.narrow)}</strong>
         </li>
       </ul>
       <p>Karşılaştırmayı kendi cümlenle açıkla: neden bu fark var?</p>
@@ -139,7 +123,7 @@ function EvidenceClosing({ chat }: { chat: KikoChatApi }) {
           <h2 id="complete-title">{assisted ? "Kiko'yu ikna ettin - ipucuyla birlikte!" : "Kiko'yu ikna ettin!"}</h2>
           {quote && (
             <p data-testid="closing-quote">
-              Kiko'nun fikrini değiştiren cümlen: <q>{quote}</q>. Bu cümle öğretmenine gönderildi.
+              Kiko'nun fikrini değiştiren cümlen: <q>{quote}</q>{/[.!?…]$/.test(quote.trim()) ? "" : "."} Bu cümle öğretmenine gönderildi.
             </p>
           )}
           {assisted && (
@@ -211,8 +195,8 @@ interface Props {
  * The experiment stage is the largest thing on the screen.
  */
 export function MissionPage({ chat, mission, kikoMood }: Props) {
-  const [water, setWater] = useState<Water>("fresh");
   const [enlarged, setEnlarged] = useState(false);
+  const fill = mission.scene.showDensity ? FRESH_AND_SALT : SAME_WATER;
   const presence = useKikoPresence(chat);
   // the mission starts when the student opens it: Kiko's opening comes from the backend
   const { start } = chat;
@@ -242,8 +226,8 @@ export function MissionPage({ chat, mission, kikoMood }: Props) {
         </div>
         <div className="split__stage">
           <div className={enlarged ? "stage-cap stage-cap--open" : "stage-cap"}>
-            <ExperimentStage caption="Göreli model: basınç yoğunluk × derinlik ile orantılıdır. Sayılar mutlak değil, karşılaştırma içindir.">
-              <DeepSeaPressureScene stage={mission.stage} scene={mission.scene} water={water} />
+            <ExperimentStage caption="Göreli model: sayılar mutlak değil, yalnız karşılaştırma içindir.">
+              <DeepSeaPressureScene stage={mission.stage} scene={mission.scene} fill={fill} />
             </ExperimentStage>
             <button
               type="button"
@@ -255,9 +239,8 @@ export function MissionPage({ chat, mission, kikoMood }: Props) {
               {enlarged ? "Görseli küçült" : "Görseli büyüt"}
             </button>
           </div>
-          {mission.scene.showDensityControl && <WaterToggle water={water} onChange={setWater} />}
-          <Readout view={mission} water={water} />
-          {mission.scene.showComparison && <Comparison water={water} />}
+          <Readout view={mission} fill={fill} />
+          {mission.scene.showComparison && <Comparison fill={fill} />}
         </div>
       </div>
       {mission.completed && <EvidenceClosing chat={chat} />}
