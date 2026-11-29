@@ -347,3 +347,10 @@ Geri bildirim: sınıf sayfası dosya işleminin tekrarı gibi duruyordu; konu b
 - Compose/8080 kapsam dışı; ses servisi için `ARCHITECTURE_CHANGE_REQUEST` hâlâ Zeynep onayı bekliyor.
 
 - 2026-11-29: Kullanıcı, ekibin (mimari dahil) onay verdiğini belirtti; #37 taslaktan çıkarıldı.
+
+## ZILAN-GAM-08 — Öğrenci sınav analizi (2026-11-29)
+
+- `components/teacher/StudentAnalysis.tsx` + `.css` + test; Sınav Sonuçları sayfasının altında. Öğrenci seçimi, toplam puan, kazanım çubukları (sınıf ortalaması çizgisiyle), düzey yazıyla ("Desteklenmeli" <%50, "Geliştirilebilir" <%70, "İyi").
+- Mevcut uçlar: `students/{id}/outcomes`, sınıf özeti, sınıf panosu (ad listesi). Sınıfta kayıtlı sonuç yoksa bölüm görünmez.
+- %70 sınırı arayüzde seçildi; ekip veya öğretmen onayı yok. Soru bazlı döküm gösterilmiyor (uç kazanım bazında dönüyor).
+- Doğrulama: `npm test` 231 passed (Node 22.14 için geçici yamayla), build ve lint temiz; ayrı bellek-modu sunucusunda 20 sentetik sonuçla tarayıcıda görüldü, yatay taşma yok.

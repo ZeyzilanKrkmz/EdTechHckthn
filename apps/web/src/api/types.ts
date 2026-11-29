@@ -34,6 +34,9 @@ export type {
   ExamFileStatus,
   ExamPreviewResponse,
   ExamPreviewRow,
+  OutcomeScore,
+  StudentExamOutcomes,
+  StudentOutcomesResponse,
   ScenarioStage,
   ScenarioSummary,
 } from "../types/generated";

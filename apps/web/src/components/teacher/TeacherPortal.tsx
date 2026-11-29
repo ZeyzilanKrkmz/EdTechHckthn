@@ -12,6 +12,7 @@ import { ContentReviewPage } from "./ContentReviewPage";
 import { DemoPage } from "./DemoPage";
 import { EvidencePage } from "./EvidencePage";
 import { ExamUploadPage } from "./ExamUploadPage";
+import { StudentAnalysis } from "./StudentAnalysis";
 import { OverviewPage } from "./OverviewPage";
 import { StudentProfilesPage } from "./StudentProfilesPage";
 import { TeacherProfilePage } from "./TeacherProfilePage";
@@ -73,7 +74,12 @@ export function TeacherPortal({ path }: { path: string }) {
   } else if (current.path === CLASS_SUMMARY) {
     page = <ClassOutcomesPage />;
   } else if (current.path === EXAMS) {
-    page = <ExamUploadPage />;
+    page = (
+      <div className="stack">
+        <ExamUploadPage />
+        <StudentAnalysis students={classQuery.data?.students ?? []} />
+      </div>
+    );
   } else if (current.path === CLASS_AI) {
     page = <ClassAiPage names={classStudents} />;
   } else if (current.path === DEMO) {

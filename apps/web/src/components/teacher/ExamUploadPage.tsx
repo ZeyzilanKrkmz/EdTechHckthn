@@ -35,6 +35,7 @@ export function ExamUploadPage() {
     mutationFn: (items: { file: File; sha256: string }[]) => oyssApi.confirm(CLASS_ID, items),
     onSuccess: (result) => {
       if (result.saved_count > 0) setNewAnalysis(true);
+      void queryClient.invalidateQueries({ queryKey: ["student-outcomes"] });
       return queryClient.invalidateQueries({ queryKey: ["class-outcomes"] });
     },
   });
