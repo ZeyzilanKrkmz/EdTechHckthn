@@ -1,16 +1,16 @@
 diff --git a/apps/web/src/components/student/EvidenceComposer.tsx b/apps/web/src/components/student/EvidenceComposer.tsx
-index 3dc1b9f..702f26e 100644
+index 1e8be53..a52448a 100644
 --- a/apps/web/src/components/student/EvidenceComposer.tsx
 +++ b/apps/web/src/components/student/EvidenceComposer.tsx
-@@ -3,6 +3,7 @@ import type { KikoChatApi } from "../../features/chat/useKikoChat";
- import type { MissionView } from "../../features/mission/fsm";
- import { SENTENCE_STARTERS, STARTERS_NOTE } from "../../features/mission/starters";
+@@ -10,6 +10,7 @@ import {
+   starterHelpEnabled,
+ } from "../../features/mission/starters";
  import type { KikoPresenceApi } from "../../features/kiko/usePresence";
 +import { useDictation } from "../../features/voice/useDictation";
  import { STT_AVAILABLE } from "../../features/voice/voiceChannel";
  import { Icon, StatusMessage, useToast } from "../../ui";
  import { TactileButton } from "./TactileButton";
-@@ -26,6 +27,10 @@ export function EvidenceComposer({
+@@ -37,6 +38,10 @@ export function EvidenceComposer({
    const input = useRef<HTMLTextAreaElement>(null);
    const evaluating = chat.evaluation.isPending;
    const toast = useToast();
@@ -21,7 +21,7 @@ index 3dc1b9f..702f26e 100644
  
    // Toast feedback when the reply arrives. Failures stay as the inline alert below (one announcement, not two).
    const wasSending = useRef(false);
-@@ -144,13 +149,22 @@ export function EvidenceComposer({
+@@ -202,13 +207,22 @@ export function EvidenceComposer({
              <span className="composer__count" aria-live="off">
                {draft.length}/500
              </span>
@@ -48,7 +48,7 @@ index 3dc1b9f..702f26e 100644
              >
                <Icon name="mic" />
              </button>
-@@ -158,6 +172,11 @@ export function EvidenceComposer({
+@@ -216,6 +230,11 @@ export function EvidenceComposer({
                {chat.isSending ? "Gönderiliyor..." : "Yanıtı gönder"}
              </TactileButton>
            </div>
