@@ -3,7 +3,7 @@
   "info": {
     "title": "Kiko API",
     "description": "Kiko MVP — 8. sınıf Fen Bilimleri, Basınç ünitesi. Human-in-the-loop.",
-    "version": "2.1.0"
+    "version": "2.2.0"
   },
   "paths": {
     "/api/health": {
@@ -124,6 +124,31 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/scenarios": {
+      "get": {
+        "tags": [
+          "scenarios"
+        ],
+        "summary": "Scenarios",
+        "operationId": "scenarios_api_scenarios_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ScenarioSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Scenarios Api Scenarios Get"
                 }
               }
             }
@@ -1925,6 +1950,102 @@
           "matched_signals"
         ],
         "title": "Recommendation"
+      },
+      "ScenarioStage": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/SimulationState"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state",
+          "title"
+        ],
+        "title": "ScenarioStage",
+        "description": "One of the two stages of a task. State names are fixed: depth_probe = stage 1,\ndensity_transfer = stage 2; the title says what the stage is about in this task."
+      },
+      "ScenarioSummary": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+            "title": "Scenario Id"
+          },
+          "assisted_ids": {
+            "items": {
+              "type": "string",
+              "maxLength": 80,
+              "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Assisted Ids"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/Topic"
+          },
+          "zone": {
+            "$ref": "#/components/schemas/Zone"
+          },
+          "setting": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Setting"
+          },
+          "opening": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Opening",
+            "description": "Kiko'nun açılış cümlesi"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioStage"
+            },
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Stages"
+          },
+          "misconception": {
+            "type": "string",
+            "maxLength": 80,
+            "pattern": "^[a-z0-9]+(_[a-z0-9]+)*$",
+            "title": "Misconception",
+            "description": "Görevin hedeflediği yanılgı etiketi"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "title",
+          "topic",
+          "zone",
+          "setting",
+          "opening",
+          "stages",
+          "misconception"
+        ],
+        "title": "ScenarioSummary",
+        "description": "A Kiko task the student can start. Built from the scenario registry (Semra's specs)."
       },
       "SignalType": {
         "type": "string",
