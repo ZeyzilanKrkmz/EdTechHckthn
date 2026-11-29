@@ -3,7 +3,7 @@ import { label } from "../../features/content/labels";
 import { STATUS_LABEL, TOPIC_LABEL } from "../../features/teacher/evidence";
 import { DEMO_STUDENT_ID } from "../../features/twin/useTwin";
 import { FOCUS_TOPIC, masteryOf } from "../../features/twin/mastery";
-import { Button, MetricStrip, PageHeader, ProgressBar, Tag } from "../../ui";
+import { Button, MetricStrip, PageHeader, ProgressBar, RowItem, RowList, SectionCard, Tag } from "../../ui";
 import { AiNotice } from "./AiNotice";
 import "./TeacherPages.css";
 
@@ -56,23 +56,22 @@ function StudentRow({ student }: { student: TeacherStudentCard }) {
 function ClassRoster({ students }: { students: readonly TeacherStudentCard[] }) {
   if (students.length === 0) return null;
   return (
-    <section className="teacher-section" aria-labelledby="roster-title" data-testid="class-roster">
-      <h2 id="roster-title">Sınıfın diğer öğrencileri</h2>
-      <ul className="roster">
+    <SectionCard id="class-roster" title="Sınıfın diğer öğrencileri" testId="class-roster">
+      <RowList label="Sınıfın diğer öğrencileri">
         {students.map((s) => {
           const m = masteryOf(s);
           return (
-            <li key={s.student_id} className="roster__row" data-testid={`roster-${s.student_id}`}>
-              <strong>{s.name}</strong>
-              <Tag tone={m.status === "mastered" ? "success" : "neutral"}>{label(STATUS_LABEL, m.status)}</Tag>
-              <span>
-                Bağımsız {m.independent_score}/100 · destekli {m.assisted_score}/100
-              </span>
-            </li>
+            <RowItem
+              key={s.student_id}
+              testId={`roster-${s.student_id}`}
+              title={s.name}
+              tag={<Tag tone={m.status === "mastered" ? "success" : "neutral"}>{label(STATUS_LABEL, m.status)}</Tag>}
+              meta={`Bağımsız ${m.independent_score}/100 · destekli ${m.assisted_score}/100`}
+            />
           );
         })}
-      </ul>
-    </section>
+      </RowList>
+    </SectionCard>
   );
 }
 

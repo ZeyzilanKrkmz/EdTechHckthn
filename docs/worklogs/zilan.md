@@ -384,3 +384,14 @@ Dal: `fix/zilan-closing-resolved` (PR #18 dalının üstünde).
 - Bu durum için metin Semra tarafından onaylanmadı (yeni cümle): inceleyip gerekirse değiştirsin.
 - Test: `MissionClosing.test.tsx` (çözüldü, çözülmedi, bilinmiyor). `vision.spec.ts` adım çubuğu testi açılış durumuna göre düzeltildi (yarış koşuluydu; mock açılışı artık `depth_probe`).
 - Yerel: tsc, oxlint temiz, vitest 197/197, Playwright (MSW) 101/101 son tam koşuda 1 yarış hatası verdi, düzeltilip `vision.spec.ts` 10/10 geçti; tam takım düzeltmeden sonra yeniden koşulmadı. Gerçek backend ile denenmedi.
+
+## Semra uçtan uca bulguları, ortak bileşen birliği (2026-11-29)
+
+**Durum:** kod hazır, commit'lenmedi (`feat/zilan-e2e-fixes`, `dev` e1fe353 üzerinden).
+- Kapanış kartı artık `evidence.student_quote`'u gösterir (oturumla birlikte saklanır; eski oturumda son öğrenci mesajı yedek).
+- Yoğunluk sayıları (1,00 / 1,03) `showNumbers` (ready_to_evaluate) adımına ertelendi; yoğunluk adımında yalnız su adı görünür.
+- K-016 / Y6.1: üst unvan "Baros Ustası" yerine "Baros Kaşifi". Sonraki gezegenin yolu (`derivePlanets` üçüncü parametre `approvedTopics`) öğretmen onayına bağlı; kontratta onay alanı olmadığı için şimdilik hiçbir konu onaylı sayılmaz, Kimara "Yolu açıldı" demez. Gezegen sayfası aynı kurala uyar. Ürün sahibi onayı gerekir (isim ve kural benim önerim).
+- `VITE_STARTER_HELP` varsayılan açık (`!== "false"`); kapatmak için `false`. TEACHER_AI bayrağı önceki PR'da kalktı.
+- Ortak bileşenler: `RowList`/`RowItem`, `FileField`, `Disclosure`, `TagList`, `EmptyState.headingLevel`. Sınıf Analizi, Genel Bakış sınıf listesi, Sınav Sonuçları ve Sınav Kazanımları bunları kullanır; `ExcelUpload`, `ExamUploadPage.css`, `.roster`, `.class-ai__*` satır CSS'leri silindi.
+- Kalite taraması Sınav Sonuçları ve Sınıf Kazanımları rotalarını da kapsar (bilinen, bilerek 404 dönen boş durum konsol satırı süzülür).
+- Doğrulama: tsc ve oxlint temiz, vitest 231/231, Playwright mock 102/102. Canlı e2e bu değişikliklerden sonra çalıştırılmadı.

@@ -8,7 +8,7 @@ import {
   citationKind,
   useAskAssistant,
 } from "../../features/teacher/classAi";
-import { Button, SectionCard, StatusMessage, Tag, TextField } from "../../ui";
+import { Button, RowItem, RowList, SectionCard, StatusMessage, Tag, TextField } from "../../ui";
 
 const MAX_QUESTION = 500;
 
@@ -90,27 +90,30 @@ export function AnswerView({ answer, isSample }: { answer: AssistantAnswer; isSa
         )}
         {isSample && <Tag tone="info">Örnek veri</Tag>}
       </div>
-      <ol className="assistant__sentences">
+      <RowList ordered label="Asistanın cümleleri">
         {answer.sentences.map((s, i) => (
-          <li key={i}>
-            <span>{s.text}</span>{" "}
-            <span className="assistant__cites">
-              {s.citations.map((c) => {
-                const kind = citationKind(c);
-                return kind === "evidence" ? (
-                  <a key={c} href="#/ogretmen/kanitlar" className="assistant__cite" title={c}>
-                    {CITATION_LABEL[kind]}
-                  </a>
-                ) : (
-                  <span key={c} className="assistant__cite" title={c}>
-                    {CITATION_LABEL[kind]}
-                  </span>
-                );
-              })}
-            </span>
-          </li>
+          <RowItem
+            key={i}
+            title={s.text}
+            meta={
+              <span className="assistant__cites">
+                {s.citations.map((c) => {
+                  const kind = citationKind(c);
+                  return kind === "evidence" ? (
+                    <a key={c} href="#/ogretmen/kanitlar" className="assistant__cite" title={c}>
+                      {CITATION_LABEL[kind]}
+                    </a>
+                  ) : (
+                    <span key={c} className="assistant__cite" title={c}>
+                      {CITATION_LABEL[kind]}
+                    </span>
+                  );
+                })}
+              </span>
+            }
+          />
         ))}
-      </ol>
+      </RowList>
     </div>
   );
 }

@@ -6,7 +6,7 @@
 // analizden); tek oturum ustalık değildir; kanıt ve sınav ayrı kaynak.
 import type { ClassOverview, GroupKey } from "../../api/types";
 import { useClassOverview } from "../../features/teacher/classAi";
-import { MetricStrip, PageHeader, SectionCard, StatusMessage, Tag, type TagTone } from "../../ui";
+import { MetricStrip, PageHeader, RowItem, RowList, SectionCard, StatusMessage, Tag, type TagTone } from "../../ui";
 import { AiNotice } from "./AiNotice";
 import { AssistantPanel } from "./AssistantPanel";
 import "./ClassAi.css";
@@ -87,21 +87,19 @@ export function ClassAiView({
         title="Gruplar"
         description="Her öğrenci son kanıtına göre tek bir gruptadır."
       >
-        <ul className="list-reset class-ai__groups">
+        <RowList columns={2} label="Gruplar">
           {data.groups.map((g) => (
-            <li key={g.key} className="class-ai__group" data-testid={`group-${g.key}`}>
-              <div className="class-ai__group-head">
-                <Tag tone={GROUP_TONE[g.key]}>{g.label}</Tag>
-                <strong>{share(g.student_ids.length, data.students)}</strong>
-              </div>
-              <p className="class-ai__names">
-                {g.student_ids.length
-                  ? g.student_ids.map((id) => nameOf(names, id)).join(", ")
-                  : "Yok"}
-              </p>
-            </li>
+            <RowItem
+              key={g.key}
+              testId={`group-${g.key}`}
+              tag={<Tag tone={GROUP_TONE[g.key]}>{g.label}</Tag>}
+              meta={share(g.student_ids.length, data.students)}
+              mutedBody
+            >
+              {g.student_ids.length ? g.student_ids.map((id) => nameOf(names, id)).join(", ") : "Yok"}
+            </RowItem>
           ))}
-        </ul>
+        </RowList>
       </SectionCard>
 
       <SectionCard
@@ -109,16 +107,16 @@ export function ClassAiView({
         title="Aşama zorluğu"
         description="Görevin hangi aşamasında Kiko'dan destek alındı."
       >
-        <ul className="list-reset class-ai__stages">
-          {data.stages.map((s) => (
-            <li key={s.stage} data-testid={`stage-${s.stage}`}>
-              <span>{s.label}</span>
-              <strong>
-                {share(s.supported.count, s.supported.total)} öğrenci destek aldı
-              </strong>
-            </li>
+        <RowList label="Aşama zorluğu">
+          {data.stages.map((st) => (
+            <RowItem
+              key={st.stage}
+              testId={`stage-${st.stage}`}
+              title={st.label}
+              meta={`${share(st.supported.count, st.supported.total)} öğrenci destek aldı`}
+            />
           ))}
-        </ul>
+        </RowList>
       </SectionCard>
 
       <SectionCard
@@ -127,11 +125,11 @@ export function ClassAiView({
         description="Kural tabanlı; en fazla üç öneri, sayılar hesaptan."
         tone="teal"
       >
-        <ol className="class-ai__next">
+        <RowList ordered label="Yarınki ders için öneriler">
           {data.next_steps.map((n) => (
-            <li key={n.basis}>{n.text}</li>
+            <RowItem key={n.basis} title={n.text} />
           ))}
-        </ol>
+        </RowList>
       </SectionCard>
 
       <AssistantPanel classId={data.class_id} isSample={data.is_sample} />

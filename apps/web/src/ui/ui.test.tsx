@@ -5,9 +5,15 @@ import {
   AchievementBadge,
   Button,
   ChipGroup,
+  Disclosure,
+  FileField,
   ProgressBar,
+  RowItem,
+  RowList,
   StatusMessage,
   Stepper,
+  Tag,
+  TagList,
   TextField,
 } from "./index";
 
@@ -158,5 +164,62 @@ describe("AchievementBadge", () => {
       </ul>,
     );
     expect(screen.getByText(text)).toBeTruthy();
+  });
+});
+
+describe("RowList", () => {
+  it("renders rows with title, tag and meta, and numbers ordered rows", () => {
+    render(
+      <>
+        <RowList label="Öğrenciler" testId="plain">
+          <RowItem title="Ada" tag={<span>Devam ediyor</span>} meta="35/100" testId="r1">
+            gövde
+          </RowItem>
+        </RowList>
+        <RowList ordered label="Adımlar" testId="steps">
+          <RowItem title="Birinci" />
+          <RowItem title="İkinci" />
+        </RowList>
+      </>,
+    );
+    expect(screen.getByTestId("plain").tagName).toBe("UL");
+    expect(within(screen.getByTestId("r1")).getByText("Ada")).toBeTruthy();
+    expect(within(screen.getByTestId("r1")).getByText("35/100")).toBeTruthy();
+    expect(within(screen.getByTestId("r1")).getByText("gövde")).toBeTruthy();
+    expect(screen.getByTestId("steps").tagName).toBe("OL");
+    expect(within(screen.getByTestId("steps")).getAllByRole("listitem")).toHaveLength(2);
+  });
+});
+
+describe("Disclosure and TagList", () => {
+  it("keeps the long text in the page behind a short summary", () => {
+    render(<Disclosure summary="Kısa özet">Uzun metnin tamamı</Disclosure>);
+    expect(screen.getByText("Kısa özet").tagName).toBe("SUMMARY");
+    expect(screen.getByText("Uzun metnin tamamı")).toBeTruthy();
+  });
+
+  it("groups tags under a label", () => {
+    render(
+      <TagList label="Etiketler">
+        <Tag>Bir</Tag>
+        <Tag>İki</Tag>
+      </TagList>,
+    );
+    expect(within(screen.getByRole("group", { name: "Etiketler" })).getAllByText(/Bir|İki/)).toHaveLength(2);
+  });
+});
+
+describe("FileField", () => {
+  it("is labelled like every field and reports a real pick only", () => {
+    const onChange = vi.fn();
+    render(<FileField label="Rapor" accept=".xlsx" multiple onChange={onChange} hint="En fazla 60 dosya" />);
+    const input = screen.getByLabelText("Rapor");
+    expect(input.getAttribute("type")).toBe("file");
+    expect(input.getAttribute("aria-describedby")).toBeTruthy();
+    fireEvent.change(input, { target: { files: [] } });
+    expect(onChange).not.toHaveBeenCalled();
+    const file = new File(["x"], "a.xlsx");
+    fireEvent.change(input, { target: { files: [file] } });
+    expect(onChange).toHaveBeenCalledWith([file]);
   });
 });

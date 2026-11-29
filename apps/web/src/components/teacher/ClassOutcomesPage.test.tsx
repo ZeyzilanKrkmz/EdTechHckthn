@@ -61,8 +61,10 @@ describe("ClassOutcomesPage", () => {
     await screen.findByText(/sonucu yüklenen: 20/);
     expect(screen.getByRole("heading", { name: "En çok zorlanılan kazanım" })).toBeTruthy();
     const items = screen.getAllByRole("listitem");
+    // the top struggle card, then the server order
     expect(items[0].textContent).toContain("Sınıfla tekrar öner");
-    expect(items[1].textContent).toContain("Veri az");
+    expect(items[1].textContent).toContain("Sınıfla tekrar öner");
+    expect(items[2].textContent).toContain("Veri az");
     expect(screen.getAllByText(LONG).length).toBeGreaterThan(0);
   });
 

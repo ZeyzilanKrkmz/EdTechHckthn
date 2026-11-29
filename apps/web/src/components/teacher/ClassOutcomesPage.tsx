@@ -7,17 +7,21 @@ import { TOPIC_LABEL } from "../../features/teacher/evidence";
 import { hasNewAnalysis, setNewAnalysis } from "../../features/teacher/newAnalysis";
 import {
   Button,
+  Disclosure,
   EmptyState,
   LoadingSkeleton,
+  MetricStrip,
   PageHeader,
+  RowItem,
+  RowList,
   SectionCard,
   SelectField,
   StatusMessage,
   Tag,
+  TagList,
 } from "../../ui";
 import { CLASS_ID } from "./ExamUploadPage";
 import "./TeacherPages.css";
-import "./ExamUploadPage.css";
 
 const THRESHOLDS = [40, 50, 60, 70, 80];
 /** The server's default; sent explicitly so the picker and the summary always agree. */
@@ -60,6 +64,7 @@ export function ClassOutcomesPage() {
         {header}
         <EmptyState
           icon="doc"
+          headingLevel={2}
           title="Henüz sınav sonucu yok"
           description="Sınıf özeti, OYS raporları yüklenip onaylandıktan sonra görünür."
           action={<Button href="#/ogretmen/sinavlar">Sınav raporu yükle</Button>}
@@ -91,63 +96,65 @@ export function ClassOutcomesPage() {
     <div className="stack">
       {header}
       {isNew && <Tag tone="brand" icon="info">Yeni analiz</Tag>}
-      <p>
-        <strong>
-          {data.exam.course} · {data.exam.exam_name}
-        </strong>
-        <br />
-        {data.coverage_text}
-      </p>
+      <MetricStrip
+        label="Sınav özeti"
+        items={[
+          { label: "Sınav", value: `${data.exam.course} · ${data.exam.exam_name}` },
+          { label: "Kapsam", value: data.coverage_text },
+        ]}
+      />
       <SelectField
         label="Başarı eşiği"
         value={String(threshold)}
         onChange={(value) => setThreshold(Number(value))}
         options={THRESHOLDS.map((t) => ({ value: String(t), label: `%${t}` }))}
       />
-      <div aria-live="polite">{isFetching && <p>Güncelleniyor…</p>}</div>
+      {isFetching && <StatusMessage kind="loading">Güncelleniyor…</StatusMessage>}
 
       <SectionCard id="top-struggle" title="En çok zorlanılan kazanım" tone="accent">
         {top ? (
-          <Outcome stat={top} />
+          <RowList label="En çok zorlanılan kazanım">
+            <RowItem>
+              <Outcome stat={top} />
+            </RowItem>
+          </RowList>
         ) : (
-          <p>Bu eşikte öne çıkan kazanım yok: ya eşik altında öğrenci yok ya da veri 5 öğrenciden az.</p>
+          <StatusMessage kind="empty">
+            Bu eşikte öne çıkan kazanım yok: ya eşik altında öğrenci yok ya da veri 5 öğrenciden az.
+          </StatusMessage>
         )}
       </SectionCard>
 
       <SectionCard id="all-outcomes" title="Tüm kazanımlar" description="En zayıftan güçlüye sıralıdır.">
-        <ol className="exam-rows">
+        <RowList label="Tüm kazanımlar">
           {data.outcomes.map((stat) => (
-            <li key={stat.outcome} className="exam-row">
+            <RowItem key={stat.outcome}>
               <Outcome stat={stat} />
-            </li>
+            </RowItem>
           ))}
-        </ol>
+        </RowList>
       </SectionCard>
 
-      <p>{data.disclaimer}</p>
+      <StatusMessage kind="info">{data.disclaimer}</StatusMessage>
     </div>
   );
 }
 
 function Outcome({ stat }: { stat: ClassOutcomeStat }) {
+  const isLong = stat.outcome.length > SHORT_TEXT;
   return (
-    <div className="outcome">
-      {stat.outcome.length > SHORT_TEXT ? (
-        <details>
-          <summary>{stat.outcome.slice(0, SHORT_TEXT).trimEnd()}…</summary>
-          <p>{stat.outcome}</p>
-        </details>
+    <>
+      {isLong ? (
+        <Disclosure summary={`${stat.outcome.slice(0, SHORT_TEXT).trimEnd()}…`}>{stat.outcome}</Disclosure>
       ) : (
-        <p>
-          <strong>{stat.outcome}</strong>
-        </p>
+        <strong>{stat.outcome}</strong>
       )}
-      <div className="outcome__tags">
+      <TagList>
         {stat.topic && <Tag>{TOPIC_LABEL[stat.topic] ?? stat.topic}</Tag>}
         {stat.low_data && <Tag tone="warning">Veri az</Tag>}
         <Tag tone={stat.action === "none" ? "neutral" : "info"}>{ACTION[stat.action]}</Tag>
-      </div>
+      </TagList>
       <p>{stat.reason}</p>
-    </div>
+    </>
   );
 }
