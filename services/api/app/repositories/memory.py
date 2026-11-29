@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from app.models import ComponentHealth, ContentTwin, LearningEvidence, StudentTwin, Topic
 from app.orchestration.ports import SimulationSession
 from app.repositories import errors
-from app.repositories.rules import checked_mastery
+from app.repositories.rules import checked_mastery, checked_performance_type
 
 
 class _Store:
@@ -116,6 +116,9 @@ class MemorySimulationSessionRepository:
                 raise errors.session_missing()
             if session.transcript[: len(stored.transcript)] != stored.transcript:
                 raise errors.conflict("Oturum başka bir istekle güncellendi.")
+            stored.performance_type = checked_performance_type(
+                stored.performance_type, session.performance_type
+            )
             stored.state = session.state
             stored.transcript = copy.deepcopy(session.transcript)
 
