@@ -1,9 +1,11 @@
 import { useTeacherDashboard } from "../../features/teacher/evidence";
+import { useNewAnalysis } from "../../features/teacher/newAnalysis";
 import { useTwin } from "../../features/twin/useTwin";
 import { LoadingSkeleton, PageTransition, ProfileMenu, StatusMessage, useToast } from "../../ui";
 import { profileItems } from "../layout/profileItems";
 import { AppShell } from "../layout/AppShell";
 import { Sidebar, type NavItem } from "../layout/Sidebar";
+import { ClassOutcomesPage } from "./ClassOutcomesPage";
 import { ContentReviewPage } from "./ContentReviewPage";
 import { DemoPage } from "./DemoPage";
 import { EvidencePage } from "./EvidencePage";
@@ -17,6 +19,7 @@ const PROFILES = "/ogretmen/ogrenciler";
 const EVIDENCE = "/ogretmen/kanitlar";
 const CONTENT = "/ogretmen/icerikler";
 const EXAMS = "/ogretmen/sinavlar";
+const CLASS_SUMMARY = "/ogretmen/sinif";
 const DEMO = "/ogretmen/demo";
 const PROFILE = "/ogretmen/profil";
 
@@ -25,6 +28,7 @@ const TEACHER = { name: "Demo Öğretmen", initials: "DÖ", role: "Fen Bilimleri
 
 export function TeacherPortal({ path }: { path: string }) {
   const toast = useToast();
+  const newAnalysis = useNewAnalysis();
   const { data, isPending, isError, refetch, isFetching } = useTeacherDashboard();
   const { data: twin } = useTwin();
   const waiting =
@@ -38,6 +42,7 @@ export function TeacherPortal({ path }: { path: string }) {
     { path: EVIDENCE, label: "Öğrenme Kanıtları", icon: "doc", badge: waiting },
     { path: CONTENT, label: "İçerik Önerileri", icon: "book" },
     { path: EXAMS, label: "Sınav Sonuçları", icon: "tasks" },
+    { path: CLASS_SUMMARY, label: newAnalysis ? "Sınıf Kazanımları · Yeni analiz" : "Sınıf Kazanımları", icon: "chart" },
     { path: DEMO, label: "Demo Ayarları", icon: "refresh" },
   ];
   const current = items.find((i) => i.path === path) ?? items[0];
@@ -47,6 +52,8 @@ export function TeacherPortal({ path }: { path: string }) {
   let page;
   if (onProfile) {
     page = <TeacherProfilePage persona={TEACHER} waiting={waiting} students={data?.students.length} />;
+  } else if (current.path === CLASS_SUMMARY) {
+    page = <ClassOutcomesPage />;
   } else if (current.path === EXAMS) {
     page = <ExamUploadPage />;
   } else if (current.path === DEMO) {

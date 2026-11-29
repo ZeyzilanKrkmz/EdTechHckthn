@@ -2,6 +2,7 @@ import { http, HttpResponse } from "msw";
 import type {
   ChatRequest,
   ChatResponse,
+  ClassOutcomesResponse,
   DemoResetResponse,
   ErrorResponse,
   ExamConfirmResponse,
@@ -101,6 +102,37 @@ async function examRows(request: Request): Promise<ExamPreviewRow[]> {
 }
 
 export const handlers = [
+  http.get("/api/teacher/classes/:classId/outcomes", ({ request }) => {
+    if (importedExams.size === 0) return errorResponse("not_found", "Bu sınıf için sınav sonucu yok.", 404);
+    const threshold = Number(new URL(request.url).searchParams.get("threshold") ?? 50);
+    const stat: ClassOutcomesResponse["outcomes"][number] = {
+      outcome: "Sıvı basıncını etkileyen değişkenleri deneyerek açıklar.",
+      topic: "sivi_basinci",
+      students_with_data: 20,
+      below_threshold: 12,
+      average_ratio: 0.35,
+      question_count: 1,
+      lost_points: 195,
+      low_data: false,
+      action: "class_review",
+      reason: `Eşik (%${threshold}) altı: 12 / 20 öğrenci (%60); ortalama %35; 1 soruya dayanıyor.`,
+      below_threshold_students: [],
+    };
+    const body: ClassOutcomesResponse = {
+      class_id: "cls_8a",
+      exam_id: "exm_mock",
+      exam: { academic_year: "2026-2027", course: "Fen Bilimleri", exam_name: "1. Dönem 1. Ortak Yazılı Sınavı", grade: 8 },
+      threshold,
+      roster_size: 24,
+      students_with_results: 20,
+      coverage_text: "Sınıf: 24 öğrenci · sonucu yüklenen: 20.",
+      top_struggles: [stat],
+      outcomes: [stat],
+      disclaimer: "Sınav sonuçları Kiko ustalık skorunu değiştirmez; tek sınav kesin teşhis değildir.",
+      generated_at: new Date().toISOString(),
+    };
+    return HttpResponse.json(body);
+  }),
   http.post("/api/teacher/exams/preview", async ({ request }) => {
     const rows = await examRows(request);
     const body: ExamPreviewResponse = { class_id: "cls_8a", rows, ready_count: rows.filter((r) => r.status === "ready").length };

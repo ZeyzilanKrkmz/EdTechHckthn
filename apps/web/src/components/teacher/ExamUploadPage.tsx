@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { oyssApi } from "../../api/oyss";
 import type { ExamFileStatus, ExamPreviewRow } from "../../api/types";
 import { checkExamFiles, type FileSelection } from "../../features/teacher/examFiles";
+import { setNewAnalysis } from "../../features/teacher/newAnalysis";
 import { Button, PageHeader, SectionCard, StatusMessage, Tag, type TagTone } from "../../ui";
 import { ExcelUpload } from "./ExcelUpload";
 import "./TeacherPages.css";
@@ -32,7 +33,10 @@ export function ExamUploadPage() {
   const preview = useMutation({ mutationFn: (files: File[]) => oyssApi.preview(CLASS_ID, files) });
   const confirm = useMutation({
     mutationFn: (items: { file: File; sha256: string }[]) => oyssApi.confirm(CLASS_ID, items),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["class-outcomes"] }),
+    onSuccess: (result) => {
+      if (result.saved_count > 0) setNewAnalysis(true);
+      return queryClient.invalidateQueries({ queryKey: ["class-outcomes"] });
+    },
   });
 
   const busy = preview.isPending || confirm.isPending;
@@ -135,6 +139,7 @@ export function ExamUploadPage() {
           <StatusMessage kind={confirm.data.saved_count > 0 ? "success" : "info"}>
             {confirm.data.saved_count} sonuç kaydedildi. Sınav sonuçları Kiko ustalık skorunu değiştirmez.
           </StatusMessage>
+          {confirm.data.saved_count > 0 && <Button href="#/ogretmen/sinif">Sınıf özetini aç</Button>}
           <ul className="exam-rows">
             {confirm.data.rows.map((row, index) => (
               <li key={index} className="exam-row">

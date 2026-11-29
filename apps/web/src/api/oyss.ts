@@ -1,18 +1,22 @@
-// OYSS exam upload calls (contract 2.1). Separate from client.ts because these send multipart
-// bodies and show the server's own message to the teacher.
+// OYSS calls (contract 2.1). Separate from client.ts because uploads send multipart bodies and
+// these screens show the server's own message to the teacher.
 import { ApiError } from "./client";
-import type { ErrorResponse, ExamConfirmResponse, ExamPreviewResponse } from "./types";
+import type {
+  ClassOutcomesResponse,
+  ErrorResponse,
+  ExamConfirmResponse,
+  ExamPreviewResponse,
+} from "./types";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
-const UPLOAD_TIMEOUT_MS = 60_000;
+const TIMEOUT_MS = 60_000;
 
-async function upload<T>(path: string, body: FormData): Promise<T> {
+async function send<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${BASE_URL}${path}`, {
-      method: "POST",
-      body, // the browser sets the multipart boundary itself
-      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+      ...init,
+      signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch (err) {
     if ((err as { name?: string } | null)?.name === "TimeoutError") {
@@ -27,6 +31,9 @@ async function upload<T>(path: string, body: FormData): Promise<T> {
   return (await res.json()) as T;
 }
 
+// No Content-Type header: the browser sets the multipart boundary itself.
+const upload = <T>(path: string, body: FormData) => send<T>(path, { method: "POST", body });
+
 function form(classId: string, files: readonly File[]): FormData {
   const body = new FormData();
   body.append("class_id", classId);
@@ -35,6 +42,10 @@ function form(classId: string, files: readonly File[]): FormData {
 }
 
 export const oyssApi = {
+  classOutcomes: (classId: string, threshold: number) =>
+    send<ClassOutcomesResponse>(
+      `/api/teacher/classes/${encodeURIComponent(classId)}/outcomes?threshold=${threshold}`,
+    ),
   preview: (classId: string, files: readonly File[]) =>
     upload<ExamPreviewResponse>("/api/teacher/exams/preview", form(classId, files)),
   /** The same files are re-sent with the preview's hashes, in the same order. */

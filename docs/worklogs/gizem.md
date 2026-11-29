@@ -192,3 +192,12 @@ Frontend Zilan'ın alanı; K-028 bu ekranı Zilan'ın onayı ve incelemesi şart
 - Gerçek API (bellek modu) ile tarayıcıda: Excel dışı dosya mesajı, önizleme, ad eşleşmedi, kayıt, aynı dosyada "daha önce yüklendi"; 375 px'te yatay taşma ve konsol hatası yok.
 - Çalıştırılmadı: Playwright e2e, ekran okuyucu denemesi, mock modunda tarayıcı denemesi.
 - Sırada: GAM-09 (sınıf sayfasında "Sınav Kazanımları").
+
+## ZILAN-GAM-09 — Sınıf kazanım özeti (K-028, 2026-11-29)
+
+- Yeni: `components/teacher/ClassOutcomesPage.tsx` + test, `features/teacher/newAnalysis.ts`. Değişen: `api/oyss.ts`, `TeacherPortal.tsx` ("Sınıf Kazanımları" sekmesi), `ExamUploadPage.tsx` (özet bağlantısı), `ExamUploadPage.css`, `mocks/handlers.ts`.
+- Kapsama satırı, en çok zorlanılan kazanım, eşik seçimi (%40–80, varsayılan sunucudaki gibi %50), zayıftan güçlüye liste, gerekçeli öneri, "Yeni analiz" işareti (localStorage).
+- K-021'in sınıf sayfası (L-4) henüz yok; bölüm ayrı sekme olarak açıldı. L-4 gelince oraya taşınmalı.
+- Eşik altındaki öğrencilerin adları gösterilmiyor (özet yalnız kimlik döndürüyor). Atama düğmesi demo sonrası.
+- Doğrulama: `npm test` 199 passed (Node 22.14 için geçici yamayla), build ve lint temiz. Gerçek API (bellek modu) + 20 sentetik rapor ile tarayıcıda: sıvı basıncı 12/20, ortalama %35; gaz 2/19; 375 px'te yatay taşma yok. Konsolda yalnız yükleme öncesi beklenen 404.
+- Çalıştırılmadı: Playwright e2e, mock modunda tarayıcı denemesi.
