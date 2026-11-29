@@ -2,6 +2,8 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
   testDir: "./e2e",
+  // live.spec.ts needs a real backend: run it with `npm run test:e2e:live`.
+  testIgnore: "live.spec.ts",
   use: {
     baseURL: "http://localhost:4173",
     // Kiko's first-visit bubble is already dismissed in every test except its own spec (which clears this).

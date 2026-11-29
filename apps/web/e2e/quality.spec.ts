@@ -65,7 +65,7 @@ test("the whole task is usable with the keyboard only", async ({ page }) => {
   // the student sends the evidence on purpose, also by keyboard
   await page.getByTestId("evaluate-button").focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByText(/Kanıtın öğretmenine gönderildi/)).toBeVisible();
+  await expect(page.getByText(/Bu cümle öğretmenine gönderildi/)).toBeVisible();
 });
 
 test("focused links show a visible focus ring", async ({ page }) => {

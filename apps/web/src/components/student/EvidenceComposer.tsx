@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import type { KikoChatApi } from "../../features/chat/useKikoChat";
 import type { MissionView } from "../../features/mission/fsm";
 import { SENTENCE_STARTERS, STARTERS_NOTE } from "../../features/mission/starters";
+import type { KikoPresenceApi } from "../../features/kiko/usePresence";
+import { STT_AVAILABLE } from "../../features/voice/voiceChannel";
 import { Icon, StatusMessage, useToast } from "../../ui";
 import { TactileButton } from "./TactileButton";
 import "./EvidenceComposer.css";
@@ -10,7 +12,16 @@ import "./EvidenceComposer.css";
  * Where the student builds the evidence: the answer box, calm sentence starters and one action.
  * It lives under the stage (not in a box of its own); the label is always visible.
  */
-export function EvidenceComposer({ chat, mission }: { chat: KikoChatApi; mission: MissionView }) {
+export function EvidenceComposer({
+  chat,
+  mission,
+  presence,
+}: {
+  chat: KikoChatApi;
+  mission: MissionView;
+  /** Reports interaction signals (focus, typing) so Kiko can listen; it never receives the text. */
+  presence?: KikoPresenceApi;
+}) {
   const [draft, setDraft] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const evaluating = chat.evaluation.isPending;
@@ -18,14 +29,17 @@ export function EvidenceComposer({ chat, mission }: { chat: KikoChatApi; mission
 
   // Toast feedback when the reply arrives. Failures stay as the inline alert below (one announcement, not two).
   const wasSending = useRef(false);
+  const wasOpening = useRef(false);
   useEffect(() => {
-    if (wasSending.current && !chat.isSending && !chat.failure) {
+    // the opening request is Kiko speaking first: no toast and no focus change for it
+    if (wasSending.current && !chat.isSending && !chat.failure && !wasOpening.current) {
       toast.show("success", "Yanıtın Kiko'ya ulaştı. Şimdi birlikte düşünelim.");
       // keyboard flow: the next answer can be typed right away
       input.current?.focus();
     }
     wasSending.current = chat.isSending;
-  }, [chat.isSending, chat.failure, toast]);
+    wasOpening.current = chat.isOpening;
+  }, [chat.isSending, chat.isOpening, chat.failure, toast]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -110,7 +124,12 @@ export function EvidenceComposer({ chat, mission }: { chat: KikoChatApi; mission
             ref={input}
             className="ui-input"
             value={draft}
-            onChange={(e) => setDraft(e.target.value)}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              presence?.box.onInput(e.target.value.length);
+            }}
+            onFocus={presence?.box.onFocus}
+            onBlur={presence?.box.onBlur}
             onKeyDown={onEnter}
             rows={3}
             maxLength={500}
@@ -125,6 +144,16 @@ export function EvidenceComposer({ chat, mission }: { chat: KikoChatApi; mission
             <span className="composer__count" aria-live="off">
               {draft.length}/500
             </span>
+            {/* speech-to-text will plug in here; until then the microphone is visible but off */}
+            <button
+              type="button"
+              className="icon-btn composer__mic"
+              disabled={!STT_AVAILABLE}
+              aria-label="Sesle anlat (yakında)"
+              title="Sesle anlatma yakında"
+            >
+              <Icon name="mic" />
+            </button>
             <TactileButton type="submit" icon="send" loading={chat.isSending} disabled={!draft.trim()}>
               {chat.isSending ? "Gönderiliyor..." : "Yanıtı gönder"}
             </TactileButton>

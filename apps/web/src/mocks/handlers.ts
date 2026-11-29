@@ -11,6 +11,7 @@ import type {
   StudentTwin,
   TeacherDashboardResponse,
 } from "../api/types";
+import { KIKO_OPENING, OPENING_MESSAGE } from "../features/chat/scenario";
 import { masteryOf } from "../features/twin/mastery";
 import { eceTwin, mockRecommendations } from "./data";
 
@@ -104,6 +105,19 @@ export const handlers = [
       return errorResponse("validation_error", "message must not be empty", 422);
     }
     const sessionId = body.session_id ?? `ses_mock_${++sessionCounter}`;
+    // the opening request is not a student turn: it only returns Kiko's first message
+    if (body.message === OPENING_MESSAGE && !body.session_id) {
+      const opening: ChatResponse = {
+        session_id: sessionId,
+        reply: { role: "kiko", text: KIKO_OPENING },
+        state: "misconception_present",
+        kiko_mood: "curious",
+        performance_type: "independent",
+        turn_index: 0,
+        fallback_used: false,
+      };
+      return HttpResponse.json(opening);
+    }
     const turn = turns.get(sessionId) ?? 0;
     const step = STEPS[Math.min(turn, STEPS.length - 1)];
     turns.set(sessionId, turn + 1);

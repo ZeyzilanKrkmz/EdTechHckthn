@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError, api } from "../../api/client";
 import type { ChatResponse, EvaluateResponse } from "../../api/types";
+import { saveChatSession } from "../../features/chat/chatSession";
+import { KIKO_OPENING, OPENING_MESSAGE } from "../../features/chat/scenario";
 import { useKikoChat } from "../../features/chat/useKikoChat";
 import { deriveMission } from "../../features/mission/fsm";
 import { SENTENCE_STARTERS, STARTERS_NOTE } from "../../features/mission/starters";
@@ -45,7 +47,24 @@ function renderChat() {
 const box = () => screen.getByLabelText("Cevabını yaz") as HTMLTextAreaElement;
 const type = (text: string) => fireEvent.change(box(), { target: { value: text } });
 
-beforeEach(() => vi.restoreAllMocks());
+/** A started mission: Kiko's opening is already on the rail, as after the opening request. */
+function seedStartedMission() {
+  saveChatSession("stu_ece_8a", {
+    sessionId: "s",
+    messages: [{ id: 0, role: "kiko", text: KIKO_OPENING }],
+    state: "misconception_present",
+    performance: "independent",
+    fallbackUsed: false,
+    completed: false,
+    scoreChange: null,
+  });
+}
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+  window.sessionStorage.clear();
+  seedStartedMission();
+});
 afterEach(cleanup);
 
 describe("guidance rail and evidence composer", () => {
@@ -174,5 +193,54 @@ describe("explicit evaluation", () => {
 
     fireEvent.click(button);
     await waitFor(() => expect(evaluate).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("mission start and session memory", () => {
+  /** Mounts the hook and starts the mission, as the mission page does. */
+  function StartHarness() {
+    const chat = useKikoChat("stu_ece_8a");
+    return (
+      <>
+        <button type="button" onClick={() => void chat.start()}>
+          start
+        </button>
+        <GuidanceRail chat={chat} kikoMood="curious" />
+      </>
+    );
+  }
+  const mount = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <StartHarness />
+      </QueryClientProvider>,
+    );
+
+  it("asks the backend for Kiko's opening once and shows no student bubble for it", async () => {
+    window.sessionStorage.clear();
+    const chat = vi.spyOn(api, "chat").mockResolvedValue({ ...reply, reply: { role: "kiko", text: "Benim bir tahminim var." }, state: "misconception_present" });
+    mount();
+    fireEvent.click(screen.getByText("start"));
+    fireEvent.click(screen.getByText("start"));
+    await screen.findByText("Benim bir tahminim var.");
+    expect(chat).toHaveBeenCalledTimes(1);
+    expect(chat.mock.calls[0][0].message).toBe(OPENING_MESSAGE);
+    expect(document.querySelectorAll("[data-role=student]")).toHaveLength(0);
+  });
+
+  it("falls back to the built-in opening when the request fails: the task is never blocked", async () => {
+    window.sessionStorage.clear();
+    vi.spyOn(api, "chat").mockRejectedValue(new ApiError(0, "net", "network"));
+    mount();
+    fireEvent.click(screen.getByText("start"));
+    expect(await screen.findByText(/Benim bir tahminim var ama emin değilim/)).toBeTruthy();
+  });
+
+  it("restores the conversation after a remount without asking the backend again", () => {
+    const chat = vi.spyOn(api, "chat");
+    mount();
+    fireEvent.click(screen.getByText("start"));
+    expect(screen.getByText(/Benim bir tahminim var ama emin değilim/)).toBeTruthy();
+    expect(chat).not.toHaveBeenCalled();
   });
 });

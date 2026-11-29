@@ -8,19 +8,16 @@ import type { Recommendation } from "../../api/types";
 /** Students see a short, focused list, never a catalogue. */
 export const STUDENT_MAX_CARDS = 3;
 
-/** Students only see content they can finish within their attention span. */
-export function studentRecommendations(
-  recs: readonly Recommendation[],
-  attentionSpanMin: number,
-): Recommendation[] {
+/** Students only see https content, best score first. The contract has no duration or profile. */
+export function studentRecommendations(recs: readonly Recommendation[]): Recommendation[] {
   return recs
-    .filter((r) => r.content.duration_min <= attentionSpanMin && isHttpsUrl(r.content.url))
+    .filter((r) => isHttpsUrl(r.content.url))
     .toSorted((a, b) => b.score - a.score)
     .slice(0, STUDENT_MAX_CARDS);
 }
 
 export interface TeacherCheck {
-  id: "duration" | "https" | "misconception";
+  id: "https" | "misconception";
   label: string;
   ok: boolean;
   detail: string;
@@ -29,22 +26,12 @@ export interface TeacherCheck {
 /** Teachers see everything, plus checks that explain why a student might not see an item. */
 export function teacherChecks(
   rec: Recommendation,
-  attentionSpanMin: number,
   activeMisconceptions: readonly string[],
 ): TeacherCheck[] {
   const { content } = rec;
-  const durationOk = content.duration_min <= attentionSpanMin;
   const target = content.target_misconception;
   const targetsActive = target !== null && activeMisconceptions.includes(target);
   return [
-    {
-      id: "duration",
-      label: "Süre uygunluğu",
-      ok: durationOk,
-      detail: durationOk
-        ? `${content.duration_min} dk, öğrencinin ${attentionSpanMin} dk dikkat süresine sığıyor`
-        : `${content.duration_min} dk, ${attentionSpanMin} dk dikkat süresini aşıyor: öğrenciye gösterilmez`,
-    },
     {
       id: "https",
       label: "Güvenli bağlantı",

@@ -1,4 +1,4 @@
-import type { Recommendation, StudentTwin } from "../../../api/types";
+import type { Recommendation } from "../../../api/types";
 import type { RecommendationsState } from "../studentTypes";
 import {
   STUDENT_DIFFICULTY_LABEL,
@@ -24,7 +24,6 @@ export function StudentContentCard({ rec }: { rec: Recommendation }) {
           {content.title}
         </h2>
         <p className="content-item__meta">
-          <span>{content.duration_min} dk</span>
           <span>{label(STUDENT_FORMAT_LABEL, content.format)}</span>
           <span>{label(STUDENT_DIFFICULTY_LABEL, content.difficulty)}</span>
         </p>
@@ -50,9 +49,8 @@ export function StudentContentCard({ rec }: { rec: Recommendation }) {
   );
 }
 
-export function RecommendationsPage({ twin, recs }: { twin: StudentTwin; recs: RecommendationsState }) {
-  const span = twin.learning_profile.attention_span_min;
-  const shown = studentRecommendations(recs.recommendations, span);
+export function RecommendationsPage({ recs }: { recs: RecommendationsState }) {
+  const shown = studentRecommendations(recs.recommendations);
 
   return (
     <>
@@ -60,7 +58,7 @@ export function RecommendationsPage({ twin, recs }: { twin: StudentTwin; recs: R
         id="content-title"
         eyebrow="Öğrenme çantan"
         title="Sana Önerilenler"
-        subtitle={`Dikkat süren ${span} dakika, bu yüzden sana en fazla ${STUDENT_MAX_CARDS} kısa içerik seçtik.`}
+        subtitle={`Takıldığın yere göre sana en fazla ${STUDENT_MAX_CARDS} içerik seçtik.`}
       />
       {recs.isPending && <StatusMessage kind="loading">Öneriler hazırlanıyor...</StatusMessage>}
       {recs.isError && (

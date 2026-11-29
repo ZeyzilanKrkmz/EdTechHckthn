@@ -26,11 +26,7 @@ function ContentDetailRow({
   const { content } = rec;
   const [open, setOpen] = useState(false);
   const panelId = useId();
-  const checks = teacherChecks(
-    rec,
-    twin.learning_profile.attention_span_min,
-    masteryOf(twin).active_misconceptions,
-  );
+  const checks = teacherChecks(rec, masteryOf(twin).active_misconceptions);
   return (
     <li className="content-review fx-soft" data-testid={`review-${content.content_id}`} data-visible={visibleToStudent}>
       <h3 className="content-review__heading">
@@ -52,7 +48,6 @@ function ContentDetailRow({
           </span>
           <span className="content-review__meta">
             <span>{label(FORMAT_LABEL, content.format)}</span>
-            <span>{content.duration_min} dk</span>
             <span>{label(DIFFICULTY_LABEL, content.difficulty)}</span>
             <strong>{rec.score}/100</strong>
           </span>
@@ -83,7 +78,7 @@ function ContentDetailRow({
               </ul>
             </section>
             <section aria-labelledby={`checks-${content.content_id}`}>
-              <h4 id={`checks-${content.content_id}`}>Kaynak ve süre kontrolleri</h4>
+              <h4 id={`checks-${content.content_id}`}>Kaynak ve eşleşme kontrolleri</h4>
               <ul className="checks">
                 {checks.map((check) => (
                   <li key={check.id} className={`check ${check.ok ? "" : "check--bad"}`} data-ok={check.ok}>
@@ -109,9 +104,8 @@ function ContentDetailRow({
 
 export function ContentReviewPage({ twin }: { twin: StudentTwin | undefined }) {
   const { data, isPending, isError, refetch, isFetching } = useRecommendations(twin?.student_id ?? "", "sivi_basinci");
-  const span = twin?.learning_profile.attention_span_min ?? 0;
   const all = data?.recommendations ?? [];
-  const visibleIds = new Set(studentRecommendations(all, span).map((r) => r.content.content_id));
+  const visibleIds = new Set(studentRecommendations(all).map((r) => r.content.content_id));
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<"all" | "shown" | "hidden">("all");
   const [format, setFormat] = useState("all");
@@ -138,7 +132,7 @@ export function ContentReviewPage({ twin }: { twin: StudentTwin | undefined }) {
       <aside className="policy-band" aria-labelledby="rules-title">
         <div>
           <h2 id="rules-title">Öğrenci ekranı kuralları</h2>
-          <p>Yalnızca {span} dakikaya sığan en fazla {STUDENT_MAX_CARDS} içerik gösterilir. Skor, içerik kimliği ve teknik sinyaller öğretmen görünümünde kalır.</p>
+          <p>Yalnızca https bağlantılı, en yüksek skorlu {STUDENT_MAX_CARDS} içerik gösterilir. Skor, içerik kimliği ve teknik sinyaller öğretmen görünümünde kalır.</p>
         </div>
         <Icon name="shield" />
       </aside>

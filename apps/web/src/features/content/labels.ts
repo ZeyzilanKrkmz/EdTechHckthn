@@ -7,16 +7,16 @@
 export const STUDENT_SIGNAL_LABEL: Record<string, string> = {
   base: "Konuna uygun",
   misconception_match: "Takıldığın konuya uygun",
-  format_preference: "Sevdiğin türden",
-  attention_span_fit: "Kısa ve rahat",
   difficulty_fit: "Sana uygun seviye",
-  duration_penalty: "Biraz uzun",
+  active_format: "Şu an işine yarayan türden",
 };
 
 export const STUDENT_FORMAT_LABEL: Record<string, string> = {
   interactive_sim: "Dene ve gör",
   short_video: "İzle",
   reading: "Oku",
+  quiz: "Kendini dene",
+  experiment: "Deney yap",
 };
 
 export const STUDENT_DIFFICULTY_LABEL: Record<string, string> = {
@@ -29,16 +29,16 @@ export const STUDENT_DIFFICULTY_LABEL: Record<string, string> = {
 export const SIGNAL_LABEL: Record<string, string> = {
   base: "Konu eşleşmesi",
   misconception_match: "Aktif yanılgı eşleşmesi",
-  format_preference: "Format tercihi uyumu",
-  attention_span_fit: "Dikkat süresi uyumu",
   difficulty_fit: "Zorluk seviyesi uyumu",
-  duration_penalty: "Süre aşımı cezası",
+  active_format: "Aktif içerik formatı uyumu",
 };
 
 export const FORMAT_LABEL: Record<string, string> = {
   interactive_sim: "Etkileşimli simülasyon",
   short_video: "Kısa video",
   reading: "Okuma metni",
+  quiz: "Quiz",
+  experiment: "Deney",
 };
 
 export const DIFFICULTY_LABEL: Record<string, string> = {

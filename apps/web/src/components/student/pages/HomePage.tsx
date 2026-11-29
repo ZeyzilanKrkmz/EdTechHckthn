@@ -19,7 +19,7 @@ import { TactileButton } from "../TactileButton";
 import "./HomePage.css";
 
 /** The active mission as the centre of the page: question, why it matters, one action, a preview of the stage. */
-function ActiveMission({ done }: { done: boolean }) {
+function ActiveMission({ done, resume }: { done: boolean; resume: boolean }) {
   const preview = deriveMission("misconception_present", "idle").scene;
   return (
     <EditorialFrame label="Aktif görev" labelledBy="active-mission-title" testId="active-mission" glow>
@@ -38,7 +38,7 @@ function ActiveMission({ done }: { done: boolean }) {
             href={`#${done ? planetPath("baros") : ROUTES.mission}`}
             icon={done ? "planet" : "play"}
           >
-            {done ? "Gezegenime git" : "Göreve devam et"}
+            {done ? "Gezegenime git" : resume ? "Kaldığın yerden devam et" : "Göreve devam et"}
           </TactileButton>
         </div>
         <div className="mission-frame__scene" aria-hidden="true">
@@ -134,7 +134,7 @@ function KikoNote() {
   );
 }
 
-export function HomePage({ twin }: { twin: StudentTwin }) {
+export function HomePage({ twin, resume = false }: { twin: StudentTwin; /** A conversation is in progress: the mission link says so. */ resume?: boolean }) {
   const done = masteryOf(twin).status === "mastered";
   return (
     <LearningCanvas>
@@ -144,7 +144,7 @@ export function HomePage({ twin }: { twin: StudentTwin }) {
         title={`Merhaba ${twin.name}!`}
         subtitle="Bugünkü öğrenme rotan hazır."
       />
-      <ActiveMission done={done} />
+      <ActiveMission done={done} resume={resume} />
       <div className="dash-grid">
         <Evidence twin={twin} />
         <div className="dash-stack">

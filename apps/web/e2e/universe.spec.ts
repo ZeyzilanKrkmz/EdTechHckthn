@@ -125,7 +125,8 @@ test.describe("proof key (independent path)", () => {
     await expect(page.getByTestId("door-opened")).toContainText("altın mührü");
     await expect(page.getByTestId("found-card")).toContainText("Basınç kaba değil, derinliğe bağlıdır");
 
-    await page.getByRole("link", { name: "Baros'a dön" }).click();
+    await page.getByRole("link", { name: "Haritaya dön" }).click();
+    await page.goto(STUDENT.planet);
     await expect(page.getByTestId("seal").first()).toHaveAttribute("data-seal", "gold");
     await expect(page.getByTestId("chest-derin_deniz")).toHaveAttribute("data-state", "opened");
     await expect(page.getByTestId("card-derin_deniz")).toContainText("derinlik");

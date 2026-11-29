@@ -3,8 +3,8 @@ import type { ProfileMenuItem } from "../../ui";
 type Notify = (message: string) => void;
 
 /**
- * The profile menus are real, keyboard-operable controls. The pages behind them do not exist in this
- * demo build, so selecting an item says so honestly instead of pretending to navigate.
+ * The profile menus are real, keyboard-operable controls. "Profilim" opens the portal's profile page;
+ * the other pages do not exist in this demo build, so selecting them says so honestly.
  */
 export function profileItems(
   kind: "student" | "teacher",
@@ -13,7 +13,14 @@ export function profileItems(
 ): readonly ProfileMenuItem[] {
   const soon = (label: string) => () => notify(`${label} demo sürümünde henüz açık değil.`);
   const common: ProfileMenuItem[] = [
-    { id: "profile", label: "Profilim", icon: "user", onSelect: soon("Profilim") },
+    {
+      id: "profile",
+      label: "Profilim",
+      icon: "user",
+      onSelect: () => {
+        window.location.hash = kind === "student" ? "/ogrenci/profil" : "/ogretmen/profil";
+      },
+    },
     { id: "settings", label: "Ayarlar", icon: "settings", onSelect: soon("Ayarlar") },
   ];
   const middle: ProfileMenuItem[] =

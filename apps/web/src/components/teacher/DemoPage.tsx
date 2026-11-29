@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { clearChatSession } from "../../features/chat/chatSession";
 import { DEMO_STUDENT_ID } from "../../features/twin/useTwin";
 import { resetGuideProgress } from "../../features/universe/guideProgress";
 import { Button, ConfirmDialog, PageHeader, StatusMessage, useToast } from "../../ui";
@@ -14,6 +15,7 @@ export function DemoPage() {
     mutationFn: () => api.resetDemo(DEMO_STUDENT_ID),
     onSuccess: async () => {
       resetGuideProgress();
+      clearChatSession(DEMO_STUDENT_ID);
       setConfirmOpen(false);
       toast.show("success", "Demo başlangıç durumuna döndü.");
       await queryClient.invalidateQueries();

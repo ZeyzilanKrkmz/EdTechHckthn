@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import type { Recommendation, StudentTwin } from "../../../api/types";
+import type { Recommendation } from "../../../api/types";
 import { STUDENT_FORMAT_LABEL, label } from "../../../features/content/labels";
 import { studentRecommendations } from "../../../features/content/policy";
 import { planetPath } from "../../../features/navigation/studentRoutes";
@@ -36,7 +36,6 @@ function LookStep({ rec, script, onDone }: StepProps) {
         <Tag tone="warning" icon="star">
           Destekli görev
         </Tag>
-        <Tag icon="clock">{content.duration_min} dk</Tag>
         <Tag icon="play">{label(STUDENT_FORMAT_LABEL, content.format)}</Tag>
       </p>
       <div className="guide__actions">
@@ -150,11 +149,9 @@ function KeyEarned({ planetId }: { planetId: string }) {
 }
 
 export function GuidedPathPage({
-  twin,
   planetId,
   recs,
 }: {
-  twin: StudentTwin;
   planetId: string;
   recs: RecommendationsState;
 }) {
@@ -170,7 +167,7 @@ export function GuidedPathPage({
       </StatusMessage>
     );
   } else {
-    const visible = studentRecommendations(recs.recommendations, twin.learning_profile.attention_span_min);
+    const visible = studentRecommendations(recs.recommendations);
     const picked = pickGuidedContent(visible);
     if (!picked) {
       body = (

@@ -14,6 +14,7 @@ export const STUDENT = {
   tasks: "/#/ogrenci/gorevlerim",
   badges: "/#/ogrenci/koleksiyonum",
   recommended: "/#/ogrenci/oneriler",
+  profile: "/#/ogrenci/profil",
 };
 
 export const TEACHER = {
@@ -22,6 +23,7 @@ export const TEACHER = {
   evidence: "/#/ogretmen/kanitlar",
   content: "/#/ogretmen/icerikler",
   demo: "/#/ogretmen/demo",
+  profile: "/#/ogretmen/profil",
 };
 
 export function studentNav(page: Page) {
@@ -43,7 +45,7 @@ export async function completeChat(page: Page) {
   }
   // the evidence is only created when the student asks for it
   await page.getByTestId("evaluate-button").click();
-  await expect(page.getByText(/Kanıtın öğretmenine gönderildi/)).toBeVisible();
+  await expect(page.getByText(/Bu cümle öğretmenine gönderildi/)).toBeVisible();
 }
 
 export function overflowOf(page: Page) {

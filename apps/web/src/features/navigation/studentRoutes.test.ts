@@ -23,6 +23,10 @@ describe("resolveStudentRoute", () => {
     expect(resolveStudentRoute(planetPath("yok")).page).toEqual({ kind: "universe" });
   });
 
+  it("opens the profile page without highlighting a sidebar tab", () => {
+    expect(resolveStudentRoute("/ogrenci/profil")).toEqual({ page: { kind: "profile" }, navPath: "/ogrenci/profil" });
+  });
+
   it("falls back to home for unknown paths", () => {
     expect(resolveStudentRoute("/ogrenci/yok").page).toEqual({ kind: "home" });
     expect(resolveStudentRoute("").page).toEqual({ kind: "home" });

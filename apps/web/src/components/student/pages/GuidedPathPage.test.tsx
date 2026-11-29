@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { mockRecommendations } from "../../../mocks/data";
 import { resetGuideProgress } from "../../../features/universe/guideProgress";
-import { eceTwin, mockRecommendations } from "../../../mocks/data";
 import type { RecommendationsState } from "../studentTypes";
 import { GuidedPathPage } from "./GuidedPathPage";
 
@@ -15,7 +15,7 @@ const state = (over: Partial<RecommendationsState> = {}): RecommendationsState =
 });
 
 function renderPath(recs: RecommendationsState = state()) {
-  return render(<GuidedPathPage twin={eceTwin} planetId="baros" recs={recs} />);
+  return render(<GuidedPathPage planetId="baros" recs={recs} />);
 }
 
 beforeEach(() => {

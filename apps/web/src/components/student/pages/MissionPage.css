@@ -256,3 +256,34 @@
 .split {
   gap: var(--space-4);
 }
+
+/* Kiko first: the character column is wider, the scene is the supporting stage */
+.split--kiko {
+  align-items: start;
+}
+
+.split__kiko {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .split.split--kiko {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  }
+}
+
+/* the latest thing Kiko says is the biggest text on the page */
+.split__kiko .gr__item--active {
+  font-size: var(--text-lg);
+}
+
+.composer__mic {
+  margin-left: auto;
+}
+
+.composer__mic:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

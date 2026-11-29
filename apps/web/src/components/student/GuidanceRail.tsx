@@ -2,7 +2,9 @@ import { useEffect, useRef } from "react";
 import type { KikoMood } from "../../api/types";
 import type { KikoChatApi } from "../../features/chat/useKikoChat";
 import { MOOD_LABEL } from "../../features/kiko/moods";
+import type { KikoPresenceApi } from "../../features/kiko/usePresence";
 import { StatusMessage } from "../../ui";
+import { KikoPresence, SpokenText } from "./KikoPresence";
 import { KikoToken } from "./KikoToken";
 import "../../ui/stage/stage.css";
 import "./GuidanceRail.css";
@@ -11,7 +13,16 @@ import "./GuidanceRail.css";
  * Kiko's guidance as notes on a vertical rail (not a chat window).
  * The latest Kiko question is large; older notes are quiet. Kiko's face appears only beside it.
  */
-export function GuidanceRail({ chat, kikoMood }: { chat: KikoChatApi; kikoMood: KikoMood }) {
+export function GuidanceRail({
+  chat,
+  kikoMood,
+  presence,
+}: {
+  chat: KikoChatApi;
+  kikoMood: KikoMood;
+  /** When given, Kiko listens and speaks live (presence mechanism); without it the rail is static. */
+  presence?: KikoPresenceApi;
+}) {
   const listRef = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -27,6 +38,7 @@ export function GuidanceRail({ chat, kikoMood }: { chat: KikoChatApi; kikoMood: 
       <h2 id="chat-title" className="gr__title">
         Kiko rehberliği
       </h2>
+      {presence && <KikoPresence presence={presence} />}
       <p className="gr__mood" data-testid="mission-mood" data-mood={kikoMood}>
         Kiko şu an: <strong>{MOOD_LABEL[kikoMood].toLowerCase()}</strong>
       </p>
@@ -52,7 +64,7 @@ export function GuidanceRail({ chat, kikoMood }: { chat: KikoChatApi; kikoMood: 
                 {active && <KikoToken size={26} />}
                 {m.role === "kiko" ? "Kiko" : "Sen"}
               </span>
-              <p>{m.text}</p>
+              <SpokenText text={m.text} speaking={presence?.speaking?.id === m.id} ms={presence?.speaking?.ms ?? 0} />
             </li>
           );
         })}
@@ -61,7 +73,7 @@ export function GuidanceRail({ chat, kikoMood }: { chat: KikoChatApi; kikoMood: 
             <span className="gr__who">
               <KikoToken size={26} /> Kiko
             </span>
-            <p>Kiko düşünüyor, bu biraz sürebilir...</p>
+            <p>{chat.messages.length === 0 ? "Kiko hazırlanıyor, bu biraz sürebilir..." : "Kiko düşünüyor, bu biraz sürebilir..."}</p>
           </li>
         )}
       </ol>

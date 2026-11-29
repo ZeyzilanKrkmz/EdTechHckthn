@@ -87,7 +87,9 @@ describe("TeacherView", () => {
     const card = await screen.findByTestId("evidence-ev_9021");
     expect(within(card).getByText(/Kap şekli değil, derinlik ve yoğunluk önemlidir/)).toBeTruthy();
     expect(within(card).getByText(evidence.ai_reasoning)).toBeTruthy();
-    expect(within(card).getByText("Yapay zekâ çıkarımı (öneri)")).toBeTruthy();
+    expect(within(card).getByText("AI'ın önerisi")).toBeTruthy();
+    expect(within(card).getByText(/Bağımsız skor \+35 güncellendi/)).toBeTruthy();
+    expect(within(card).getByText("İncelemenizi bekliyor")).toBeTruthy();
     expect(card.dataset.state).toBe("suggests_resolved");
     expect(screen.getByTestId("ai-notice").textContent).toMatch(/kesin karar değildir/);
   });
@@ -99,7 +101,8 @@ describe("TeacherView", () => {
     renderView();
     const card = await screen.findByTestId("evidence-ev_9021");
     expect(card.dataset.state).toBe("needs_review");
-    expect(within(card).getByText(/İnceleme gerekli/)).toBeTruthy();
+    expect(within(card).getByText("İncelemenizi bekliyor")).toBeTruthy();
+    expect(within(card).getByText(/Kanıtı onaylama ve ek kanıt isteme yakında/)).toBeTruthy();
   });
 
   it("names the sidebar tabs for teachers and badges items waiting for review", async () => {

@@ -6,29 +6,12 @@ import {
   TEACHER_FLAG_LABEL,
   evidenceState,
 } from "../../features/teacher/evidence";
-import { Button, Icon, Tag } from "../../ui";
+import { Icon, Tag } from "../../ui";
 import "./EvidenceCard.css";
-
-/** Vision: the teacher's own decision. Disabled on purpose until a decision endpoint exists. */
-function ReviewActions() {
-  return (
-    <div className="evidence__review" role="group" aria-label="Öğretmen kararı (önizleme)">
-      <Tag tone="warning" icon="clock">
-        Önizleme · yakında
-      </Tag>
-      <Button variant="secondary" icon="check" disabled>
-        Kanıtı onayla
-      </Button>
-      <Button variant="ghost" icon="refresh" disabled>
-        Daha fazla kanıt iste
-      </Button>
-    </div>
-  );
-}
 
 export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
   const state = evidenceState(evidence);
-  const needsReview = state === "needs_review";
+  const assisted = evidence.performance_type !== "independent";
   const titleId = `evidence-title-${evidence.evidence_id}`;
 
   return (
@@ -40,12 +23,10 @@ export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
     >
       <header className="evidence__head">
         <h3 id={titleId}>{label(SCENARIO_LABEL, evidence.scenario_id)}</h3>
-        <Tag tone={needsReview ? "warning" : "success"} icon={needsReview ? "warning" : "check"}>
-          {needsReview ? "İnceleme gerekli" : "AI önerisi: yanılgı çözülmüş görünüyor"}
+        <Tag tone="warning" icon="clock">
+          İncelemenizi bekliyor
         </Tag>
-        <Tag icon="bolt">
-          {evidence.performance_type === "independent" ? "Bağımsız görev" : "Destekli görev"}
-        </Tag>
+        <Tag icon="bolt">{assisted ? "Destekli (ipucuyla)" : "Bağımsız görev"}</Tag>
       </header>
 
       <div className="evidence__compare">
@@ -55,7 +36,7 @@ export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
         </figure>
         <div className="evidence__ai">
           <h4>
-            <Icon name="bolt" /> <span>Yapay zekâ çıkarımı (öneri)</span> <Tag tone="info">Karar değil</Tag>
+            <Icon name="bolt" /> <span>AI'ın önerisi</span> <Tag tone="info">Karar değil</Tag>
           </h4>
           <p>{evidence.ai_reasoning}</p>
         </div>
@@ -63,8 +44,18 @@ export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
           <h4>
             <Icon name="user" /> Öğretmen kararı
           </h4>
-          <p>Karar henüz verilmedi. Onay veya ek kanıt talebi yalnızca sizin elinizde.</p>
-          <ReviewActions />
+          <p>İnceleyin; karar düğmeleri yakında.</p>
+          <p className="evidence__system" data-testid="evidence-system">
+            <strong>Sistemin yaptığı (otomatik):</strong>{" "}
+            {assisted
+              ? "Destekle keşif puanı güncellendi; bağımsız skor değişmedi."
+              : `Bağımsız skor +${evidence.confidence_delta} güncellendi${
+                  evidence.misconception_resolved
+                    ? `; "${label(MISCONCEPTION_LABEL, evidence.resolved_tag)}" yanılgı etiketi kaldırıldı.`
+                    : "."
+                }`}
+          </p>
+          <p className="evidence__soon">Kanıtı onaylama ve ek kanıt isteme yakında.</p>
         </div>
       </div>
 

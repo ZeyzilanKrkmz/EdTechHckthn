@@ -15,6 +15,7 @@ import { GuidedPathPage } from "./pages/GuidedPathPage";
 import { HomePage } from "./pages/HomePage";
 import { MissionPage } from "./pages/MissionPage";
 import { PlanetPage } from "./pages/PlanetPage";
+import { StudentProfilePage } from "./pages/StudentProfilePage";
 import { RecommendationsPage } from "./pages/RecommendationsPage";
 import { UniversePage } from "./pages/UniversePage";
 
@@ -70,7 +71,7 @@ export function StudentExperience({ path }: { path: string }) {
         page = <PlanetPage twin={twin} planetId={route.planetId} />;
         break;
       case "guide":
-        page = <GuidedPathPage twin={twin} planetId={route.planetId} recs={recs} />;
+        page = <GuidedPathPage planetId={route.planetId} recs={recs} />;
         break;
       case "mission":
         page = <MissionPage chat={chat} mission={mission} kikoMood={kikoMood} />;
@@ -78,11 +79,14 @@ export function StudentExperience({ path }: { path: string }) {
       case "collection":
         page = <CollectionPage twin={twin} />;
         break;
+      case "profile":
+        page = <StudentProfilePage twin={twin} />;
+        break;
       case "recommended":
-        page = <RecommendationsPage twin={twin} recs={recs} />;
+        page = <RecommendationsPage recs={recs} />;
         break;
       default:
-        page = <HomePage twin={twin} />;
+        page = <HomePage twin={twin} resume={chat.messages.length > 1 && !mission.completed} />;
     }
   }
 

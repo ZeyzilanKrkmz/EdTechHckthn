@@ -1,6 +1,6 @@
 import type { TeacherDashboardResponse, TeacherStudentCard } from "../../api/types";
 import { label } from "../../features/content/labels";
-import { STATUS_LABEL, TOPIC_LABEL, evidenceState } from "../../features/teacher/evidence";
+import { STATUS_LABEL, TOPIC_LABEL } from "../../features/teacher/evidence";
 import { FOCUS_TOPIC, masteryOf } from "../../features/twin/mastery";
 import { Button, MetricStrip, PageHeader, ProgressBar, Tag } from "../../ui";
 import { AiNotice } from "./AiNotice";
@@ -53,7 +53,8 @@ function StudentRow({ student }: { student: TeacherStudentCard }) {
 
 export function OverviewPage({ data }: { data: TeacherDashboardResponse }) {
   const evidences = data.students.flatMap((s) => s.evidences);
-  const waiting = evidences.filter((e) => evidenceState(e) === "needs_review").length;
+  // there is no decision endpoint yet: every evidence waits for the teacher
+  const waiting = evidences.length;
   return (
     <div className="stack">
       <PageHeader

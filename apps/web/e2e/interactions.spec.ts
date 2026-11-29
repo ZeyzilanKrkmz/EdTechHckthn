@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { eceTwin } from "../src/mocks/data";
 import { STUDENT } from "./helpers";
 
 test.describe("Kiko's first-visit introduction", () => {
@@ -46,7 +47,8 @@ test.describe("Kiko on the universe map", () => {
     await page.getByTestId("gnode-baros").focus();
     await kiko.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByText(/Rotamız Baros gezegeninden başlıyor/)).toBeVisible();
+    // Kiko greets with the twin's own words (measured data), not a fixed route hint
+    await expect(page.locator(".kiko-twin__bubble")).toContainText(/Merhaba!.*kafama yatmıyor/);
     await expect(page.getByTestId("galaxy-info")).toHaveAttribute("data-planet", "baros");
   });
 });
@@ -96,8 +98,7 @@ test.describe("answer box keyboard flow", () => {
     const box = page.getByLabel("Cevabını yaz");
     await box.fill("Derinlik önemli");
     await box.press("Shift+Enter");
-    await expect(box).toHaveValue("Derinlik önemli
-");
+    await expect(box).toHaveValue("Derinlik önemli\n");
     await box.fill("Derinlik önemli");
     await box.press("Enter");
     await expect(page.getByText("Derinlik önemli", { exact: true })).toBeVisible();
@@ -105,5 +106,74 @@ test.describe("answer box keyboard flow", () => {
     // an empty box never sends
     await box.press("Enter");
     await expect(page.locator("[data-role=student]")).toHaveCount(1);
+  });
+});
+
+test.describe("Kiko listens during the simulation", () => {
+  test.use({ serviceWorkers: "block" });
+
+  // default API for every test here: instant answers (a test may add a slower route on top)
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/twin/**", (r) => r.fulfill({ json: eceTwin }));
+    await page.route("**/api/simulation/chat", (r) =>
+      r.fulfill({
+        json: {
+          session_id: "s",
+          reply: { role: "kiko", text: "Merhaba kaşif! Benim bir tahminim var ama emin değilim." },
+          kiko_mood: "curious",
+          turn_index: 0,
+          state: "misconception_present",
+          performance_type: "independent",
+          fallback_used: false,
+        },
+      }),
+    );
+  });
+
+  test("he turns toward the box, hears typing, thinks, speaks and settles", async ({ page }) => {
+    // answer by hand (service worker blocked) so the thinking state lasts long enough to observe
+    const reply = (text: string, state: string) => ({
+      session_id: "s",
+      reply: { role: "kiko", text },
+      kiko_mood: "curious",
+      turn_index: 1,
+      state,
+      performance_type: "independent",
+      fallback_used: false,
+    });
+    await page.route("**/api/twin/**", (r) => r.fulfill({ json: eceTwin }));
+    await page.route("**/api/simulation/chat", async (route) => {
+      if (route.request().postDataJSON().message === "Başlayalım!") {
+        return route.fulfill({ json: reply("Merhaba kaşif! Benim bir tahminim var ama emin değilim.", "misconception_present") });
+      }
+      await new Promise((r) => setTimeout(r, 1200));
+      await route.fulfill({ json: reply("Güzel! Peki derinlik arttıkça ne olur?", "depth_probe") });
+    });
+    await page.goto(STUDENT.tasks);
+    const kiko = page.getByTestId("kiko-presence");
+    // Kiko first speaks his opening, then rests
+    await expect(kiko).toHaveAttribute("data-mode", "idle", { timeout: 8000 });
+
+    const box = page.getByLabel("Cevabını yaz");
+    await box.focus();
+    await expect(kiko).toHaveAttribute("data-mode", "listening");
+    await box.pressSequentially("Derinlik", { delay: 30 });
+    await expect(kiko).toHaveAttribute("data-mode", "hearing");
+    // a pause is not an interruption: Kiko keeps listening, he does not prompt
+    await expect(kiko).toHaveAttribute("data-mode", "listening", { timeout: 4000 });
+
+    await box.press("Enter");
+    await expect(kiko).toHaveAttribute("data-mode", "thinking");
+    await expect(kiko).toHaveAttribute("data-mode", /speaking|encouraging|listening/, { timeout: 6000 });
+    // the reply is complete and readable once he finished speaking
+    await expect(page.locator("[data-role=kiko]").last()).toContainText(/\w+/);
+    await expect(kiko).toHaveAttribute("data-mode", "listening", { timeout: 6000 });
+  });
+
+  test("with reduced motion the caption still says what Kiko does, nothing moves", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(STUDENT.tasks);
+    await page.getByLabel("Cevabını yaz").focus();
+    await expect(page.getByTestId("kiko-presence")).toContainText("Kiko seni dinliyor");
   });
 });

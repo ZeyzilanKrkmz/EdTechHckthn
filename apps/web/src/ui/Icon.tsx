@@ -31,7 +31,8 @@ export type IconName =
   | "bell"
   | "search"
   | "send"
-  | "image";
+  | "image"
+  | "mic";
 
 const PATHS: Record<IconName, string> = {
   check: "m3 8.5 3.2 3L13 4.5",
@@ -66,6 +67,7 @@ const PATHS: Record<IconName, string> = {
   bell: "M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3L4 11Zm2.5 3h3",
   search: "M7 11.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm3.5 0 3 3",
   send: "M14 2 7 9m7-7-4.5 12L7 9 2 6.5 14 2Z",
+  mic: "M8 10a2 2 0 0 0 2-2V4a2 2 0 1 0-4 0v4a2 2 0 0 0 2 2Zm-4-2a4 4 0 0 0 8 0M8 12v2",
   image: "M2.5 3h11v10h-11V3Zm0 8 3.5-3.5 3 3 2-2 2.5 2.5M10.5 6.2h.01",
 };
 

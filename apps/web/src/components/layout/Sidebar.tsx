@@ -140,7 +140,7 @@ export function Sidebar(props: SidebarProps) {
         <span className="sidebar__logo">Kiko</span>
         <span className="sidebar__notebook">{props.atlasName}</span>
       </span>
-      <span className="topbar__current">{props.items.find((i) => i.path === props.currentPath)?.label}</span>
+      <span className="topbar__current">{props.items.find((i) => i.path === props.currentPath)?.label ?? "Profilim"}</span>
       <Sheet
         open={open}
         onClose={() => setOpen(false)}

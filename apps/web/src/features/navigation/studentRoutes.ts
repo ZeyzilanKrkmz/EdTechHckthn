@@ -7,7 +7,8 @@ export type StudentPage =
   | { kind: "guide"; planetId: string }
   | { kind: "mission" }
   | { kind: "collection" }
-  | { kind: "recommended" };
+  | { kind: "recommended" }
+  | { kind: "profile" };
 
 export interface ResolvedRoute {
   page: StudentPage;
@@ -21,6 +22,7 @@ export const ROUTES = {
   mission: "/ogrenci/gorevlerim",
   collection: "/ogrenci/koleksiyonum",
   recommended: "/ogrenci/oneriler",
+  profile: "/ogrenci/profil",
 } as const;
 
 export const planetPath = (id: string) => `/ogrenci/gezegen/${id}`;
@@ -46,6 +48,9 @@ export function resolveStudentRoute(path: string): ResolvedRoute {
       return { page: { kind: "mission" }, navPath: ROUTES.mission };
     case ROUTES.collection:
       return { page: { kind: "collection" }, navPath: ROUTES.collection };
+    case ROUTES.profile:
+      // not a sidebar tab: no item stays highlighted
+      return { page: { kind: "profile" }, navPath: ROUTES.profile };
     case ROUTES.recommended:
       return { page: { kind: "recommended" }, navPath: ROUTES.recommended };
     default:

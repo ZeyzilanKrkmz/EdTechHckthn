@@ -1,4 +1,4 @@
-import { useTeacherDashboard, evidenceState } from "../../features/teacher/evidence";
+import { useTeacherDashboard } from "../../features/teacher/evidence";
 import { useTwin } from "../../features/twin/useTwin";
 import { LoadingSkeleton, PageTransition, ProfileMenu, StatusMessage, useToast } from "../../ui";
 import { profileItems } from "../layout/profileItems";
@@ -9,12 +9,14 @@ import { DemoPage } from "./DemoPage";
 import { EvidencePage } from "./EvidencePage";
 import { OverviewPage } from "./OverviewPage";
 import { StudentProfilesPage } from "./StudentProfilesPage";
+import { TeacherProfilePage } from "./TeacherProfilePage";
 
 const HOME = "/ogretmen/genel-bakis";
 const PROFILES = "/ogretmen/ogrenciler";
 const EVIDENCE = "/ogretmen/kanitlar";
 const CONTENT = "/ogretmen/icerikler";
 const DEMO = "/ogretmen/demo";
+const PROFILE = "/ogretmen/profil";
 
 /** Demo persona: the build has no sign-in, so the teacher identity is a fixed sample. */
 const TEACHER = { name: "Demo Öğretmen", initials: "DÖ", role: "Fen Bilimleri Öğretmeni", school: "8-A · Demo Okulu" };
@@ -26,7 +28,7 @@ export function TeacherPortal({ path }: { path: string }) {
   const waiting =
     data?.students
       .flatMap((s) => s.evidences)
-      .filter((e) => evidenceState(e) === "needs_review").length ?? 0;
+      .length ?? 0;
 
   const items: readonly NavItem[] = [
     { path: HOME, label: "Genel Bakış", icon: "chart" },
@@ -38,8 +40,11 @@ export function TeacherPortal({ path }: { path: string }) {
   const current = items.find((i) => i.path === path) ?? items[0];
 
   // These pages do not depend on the dashboard response.
+  const onProfile = path === PROFILE;
   let page;
-  if (current.path === DEMO) {
+  if (onProfile) {
+    page = <TeacherProfilePage persona={TEACHER} waiting={waiting} students={data?.students.length} />;
+  } else if (current.path === DEMO) {
     page = <DemoPage />;
   } else if (current.path === PROFILES) {
     page = <StudentProfilesPage twin={twin} />;
@@ -68,7 +73,7 @@ export function TeacherPortal({ path }: { path: string }) {
           atlasName="Gözlem Atlası"
           menuLabel="Öğretmen menüsü"
           items={items}
-          currentPath={current.path}
+          currentPath={onProfile ? PROFILE : current.path}
           profile={
             <ProfileMenu
               triggerLabel={`${TEACHER.name} profil menüsü`}

@@ -15,6 +15,7 @@ export function KikoTwin({
   left,
   top,
   planetName,
+  greeting,
   celebrate,
   onPoint,
 }: {
@@ -22,6 +23,8 @@ export function KikoTwin({
   left: number;
   top: number;
   planetName: string;
+  /** What Kiko says when selected: the twin's own words about the student (falls back to the route hint). */
+  greeting?: string;
   /** Flips to true for a moment when a new planet has just opened. */
   celebrate: boolean;
   /** Called when the student selects Kiko: the map selects the active planet. */
@@ -50,7 +53,7 @@ export function KikoTwin({
 
   const greet = () => {
     onPoint();
-    say("greet", `Merhaba! Rotamız ${planetName} gezegeninden başlıyor. Birlikte keşfedelim.`, 4500);
+    say("greet", greeting ?? `Merhaba! Rotamız ${planetName} gezegeninden başlıyor. Birlikte keşfedelim.`, greeting ? 7000 : 4500);
   };
 
   // transform-only keyframes; reduced motion gets no movement at all

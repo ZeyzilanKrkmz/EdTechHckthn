@@ -21,7 +21,7 @@ test("a finished student task shows up in the teacher portal without a reload", 
   const card = page.locator("[data-testid^=evidence-ev_]");
   await expect(card).toHaveCount(1);
   await expect(card.getByText(/Yoğunluk büyükse basınç artar/)).toBeVisible();
-  await expect(card.getByText("Yapay zekâ çıkarımı (öneri)")).toBeVisible();
+  await expect(card.getByText("AI'ın önerisi")).toBeVisible();
   await expect(card).toHaveAttribute("data-state", "suggests_resolved");
 });
 

@@ -173,7 +173,7 @@ function PlanetInfo({ view, kikoHere }: { view: PlanetView; kikoHere: boolean })
   );
 }
 
-export function GalaxyMap({ views, kikoAt }: { views: readonly PlanetView[]; kikoAt: string }) {
+export function GalaxyMap({ views, kikoAt, greeting }: { views: readonly PlanetView[]; kikoAt: string; greeting?: string }) {
   const [selectedId, setSelectedId] = useState(views[0]?.def.id ?? "baros");
   const phone = useMediaQuery("(max-width: 640px)");
 
@@ -218,6 +218,7 @@ export function GalaxyMap({ views, kikoAt }: { views: readonly PlanetView[]; kik
             left={(points[kikoIndex].x / W) * 100}
             top={((points[kikoIndex].y - NODE / 2 - 30) / H) * 100}
             planetName={views[kikoIndex].def.name}
+            greeting={greeting}
             celebrate={cheer}
             onPoint={() => setSelectedId(views[kikoIndex].def.id)}
           />

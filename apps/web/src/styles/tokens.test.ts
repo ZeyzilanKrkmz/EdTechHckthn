@@ -120,7 +120,7 @@ describe("learning-stage rules (no dashboard look)", () => {
   });
 
   it("has no heavy static shadows: box-shadow only on raised or focused things", () => {
-    const allowed = ["TactileButton.css", "Stepper.css", "base.css", "fields.css", "ConfirmDialog.css", "ProfileMenu.css", "Sheet.css", "Toast.css", "interactions.css", "KikoTwin.css", "KikoWelcome.css", "SealMedal.css", "SectionCard.css", "GalaxyMap.css"];
+    const allowed = ["TactileButton.css", "Stepper.css", "base.css", "fields.css", "ConfirmDialog.css", "ProfileMenu.css", "Sheet.css", "Toast.css", "interactions.css", "KikoPresence.css", "KikoTwin.css", "KikoWelcome.css", "SealMedal.css", "SectionCard.css", "GalaxyMap.css"];
     const offenders = css.filter(
       (f) => !allowed.some((a) => f.endsWith(a)) && /box-shadow:\s*(?!none)/.test(read(f)),
     );

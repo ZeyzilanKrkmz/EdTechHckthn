@@ -9,7 +9,6 @@ export type {
   KikoMood,
   KikoState,
   LearningEvidence,
-  LearningProfile,
   MatchedSignal,
   PerformanceType,
   Recommendation,

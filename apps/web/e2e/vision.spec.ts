@@ -20,13 +20,13 @@ test.describe("gamification flow", () => {
   test("completing the mission shows score change, a new badge and next steps", async ({ page }) => {
     await completeChat(page);
     const done = page.getByTestId("mission-complete");
-    await expect(done.getByRole("heading", { name: "Sandık açıldı!" })).toBeVisible();
+    await expect(done.getByRole("heading", { name: "Kiko'yu ikna ettin!" })).toBeVisible();
     await expect(page.getByTestId("score-change")).toContainText("70/100");
     await expect(page.getByTestId("new-badge")).toContainText("Derin Deniz Kaşifi");
     const steps = page.getByRole("list", { name: "Keşif yolu" }).getByRole("listitem");
     for (let i = 0; i < 4; i++) await expect(steps.nth(i)).toHaveAttribute("data-state", "done");
 
-    await done.getByRole("link", { name: "Koleksiyonumu gör" }).click();
+    await done.getByRole("link", { name: "Ne öğrendim?" }).click();
     await expect(page.getByTestId("badge-derin_deniz_kasifi")).toHaveAttribute("data-state", "earned");
   });
 
@@ -86,46 +86,34 @@ test.describe("teacher: content and data entry", () => {
     await expect(page.getByText("Öğrenci ekranı kuralları")).toBeVisible();
     const shown = page.getByTestId("review-cnt_sivi_04");
     await expect(shown).toContainText("cnt_sivi_04");
-    await expect(shown).toContainText("90/100");
+    await expect(shown).toContainText("100/100");
     await expect(shown).toContainText("Öğrenciye gösterilir");
 
     const hidden = page.getByTestId("review-cnt_sivi_07");
     await expect(hidden).toContainText("Öğrenciden gizlenir");
-    await expect(hidden).toContainText("dikkat süresini aşıyor");
     await expect(hidden).toContainText("https değil");
     await expect(page.locator("[data-visible=true]")).toHaveCount(3);
   });
 
-  test("the profile form validates, then builds an unsaved draft", async ({ page }) => {
+  test("the profile page is read-only: measured values and no entry form", async ({ page }) => {
     await page.goto(TEACHER.profiles);
     await expect(page.getByText(/elle girilmez/)).toBeVisible();
-    await expect(page.getByTestId("profile-draft")).toHaveCount(0);
-
-    await page.getByRole("button", { name: "Taslağı kontrol et" }).click();
-    await expect(page.getByLabel("Öğrencinin adı")).toHaveAttribute("aria-invalid", "true");
-    await expect(page.getByText("En az bir içerik türü seçin.")).toBeVisible();
-    await expect(page.getByTestId("profile-draft")).toHaveCount(0);
-
-    await page.getByLabel("Öğrencinin adı").fill("Deniz Yılmaz");
-    await page.getByLabel(/Dikkat süresi/).fill("7");
-    await page.getByRole("checkbox", { name: "Kısa video" }).check();
-    await page.getByRole("group", { name: "Güçlü yönleri" }).getByRole("checkbox", { name: "Grafik okuma" }).check();
-    await page.getByRole("button", { name: "Taslağı kontrol et" }).click();
-
-    const draft = page.getByTestId("profile-draft");
-    await expect(draft).toContainText("Taslak hazır: Deniz Yılmaz");
-    await expect(draft).toContainText("7 dakika");
-    await expect(draft).toContainText("henüz kaydedilmedi");
+    await expect(page.getByRole("heading", { name: /Ece · mevcut profil/ })).toBeVisible();
+    await expect(page.getByRole("textbox")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Taslağı kontrol et" })).toHaveCount(0);
   });
 
-  test("evidence review buttons are visibly a preview and disabled", async ({ page }) => {
+  test("evidence card says who did what: the system, the AI suggestion and the teacher's pending decision", async ({ page }) => {
     await completeChat(page);
     await page.getByRole("link", { name: /Öğretmen portalına geç/ }).click();
     await teacherNav(page).getByRole("link", { name: "Öğrenme Kanıtları" }).click();
-    const group = page.getByRole("group", { name: "Öğretmen kararı (önizleme)" });
-    await expect(group).toContainText("Önizleme · yakında");
-    await expect(group.getByRole("button", { name: "Kanıtı onayla" })).toBeDisabled();
-    await expect(group.getByRole("button", { name: "Daha fazla kanıt iste" })).toBeDisabled();
+    const card = page.locator("[data-testid^=evidence-ev_]");
+    await expect(card).toContainText("İncelemenizi bekliyor");
+    await expect(page.getByTestId("evidence-system")).toContainText("Sistemin yaptığı (otomatik): Bağımsız skor +35 güncellendi");
+    await expect(card).toContainText("AI'ın önerisi");
+    await expect(card).toContainText("Kanıtı onaylama ve ek kanıt isteme yakında.");
+    // no decision buttons exist yet, and none pretend to work
+    await expect(card.getByRole("button")).toHaveCount(0);
   });
 
   test("student and teacher see the same content with different vocabulary", async ({ page }) => {

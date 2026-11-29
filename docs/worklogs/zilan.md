@@ -310,3 +310,11 @@ Status: done locally on `feat/zilan-gamification`; not committed or pushed.
 - Ürün kararları: apps/web/design/simulation-spec.md. Senaryo yapılandırması, onaylı ifadeler, ses kanalı soyutlaması ve Kiko-odaklı düzen uygulandı.
 - CROSS_TEAM_REQUEST: Zeynep (senaryo listesi, onaylı konu bayrağı, değişken adım), Semra (gezegen başına problem/akış), Gizem (senaryo+onay saklama), ses sağlayıcısı kararı.
 - Test: vitest 170, playwright 96, tsc ve oxlint temiz.
+
+## Dijital ikiz sesi, Evren oyunlaştırması, profil sayfaları (2026-11-29)
+- `features/kiko/twinVoice.ts`: Kiko öğrencinin dijital ikizi olarak birinci ağızdan konuşur ("... öğrendim", "... kafama yatmıyor"). Yalnızca ölçülen veriden: öğrendim = `mastered`, kafama yatmıyor = aktif yanılgı, başlamadım = `foggy`, yardımla/tek başıma farkı >= 20. Veri yoksa cümle de yok.
+- Evren: `ExplorerHud` (seviye, sonraki unvana kalan bağımsız puan, enerji/anahtar/gezegen/görev sayaçları, CountUp), `QuestList` (3 görev + ödül), `TwinStory` ("Kiko'nun ağzından"). Kiko'ya tıklanınca balon artık ikizin kendi cümlesini söyler. Hepsi `features/universe/progress.ts` içinde türetilir, saklanan sayaç yok.
+- Seviye tablosu `level.ts` içinde tek yerde (`nextLevel` eklendi).
+- Profil: `/ogrenci/profil` (seviye, mühür, anahtarlar, konu durumları, ikiz hikâyesi) ve `/ogretmen/profil` (demo kimlik, öğrenci sayısı, bekleyen kanıt). Profil menüsündeki "Profilim" artık gerçekten gider; Ayarlar/Yardım/Bildirim hâlâ "demo sürümünde yok" der.
+- Varsayım: oyun öğeleri (seviye eşikleri, görev metinleri) ürün sahibi onayı bekliyor. Backend'e yeni alan gerekmedi.
+- Test: tsc, oxlint, vitest 188/188, playwright 99/99 (axe + taşma, profil sayfaları dahil), build başarılı. Ekran görüntüleri: artifacts/ui/twin/.

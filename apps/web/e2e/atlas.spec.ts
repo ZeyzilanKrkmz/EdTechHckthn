@@ -106,7 +106,14 @@ test.describe("mission: scenario and state machine", () => {
 test.describe("sentence starters", () => {
   test("only fill the box: focus moves there and nothing is sent", async ({ page }) => {
     const chatRequests: string[] = [];
-    page.on("request", (r) => r.url().includes("/api/simulation/chat") && chatRequests.push(r.method()));
+    // the mission-start request is Kiko's opening; only student messages count here
+    page.on(
+      "request",
+      (r) =>
+        r.url().includes("/api/simulation/chat") &&
+        r.postDataJSON()?.message !== "Başlayalım!" &&
+        chatRequests.push(r.method()),
+    );
     await page.goto(STUDENT.tasks);
 
     await page.getByRole("button", { name: /Bence toplam su miktarından çok/ }).click();
@@ -223,20 +230,20 @@ test.describe("galaxy map", () => {
 });
 
 test.describe("split stage", () => {
-  test("desktop: scene on the left, chat on the right", async ({ page }) => {
+  test("desktop: Kiko on the left, the scene on the right", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(STUDENT.tasks);
     const scene = await page.getByTestId("deep-sea-scene").boundingBox();
     const chat = await page.locator(".guidance").boundingBox();
-    expect(scene && chat && scene.x + scene.width <= chat.x + 1).toBe(true);
+    expect(scene && chat && chat.x + chat.width <= scene.x + 1).toBe(true);
   });
 
-  test("phone: the scene comes first, the chat below it", async ({ page }) => {
+  test("phone: Kiko and the answer box come first, the scene below them", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto(STUDENT.tasks);
     const scene = await page.getByTestId("deep-sea-scene").boundingBox();
     const chat = await page.locator(".guidance").boundingBox();
-    expect(scene && chat && scene.y + scene.height <= chat.y + 1).toBe(true);
+    expect(scene && chat && chat.y + chat.height <= scene.y + 1).toBe(true);
   });
 });
 

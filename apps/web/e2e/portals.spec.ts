@@ -96,3 +96,35 @@ test("demo links switch between the two portals", async ({ page }) => {
   await page.getByRole("link", { name: /Öğrenci portalına geç/ }).click();
   await expect(page.getByText("Öğrenci Portalı")).toBeVisible();
 });
+
+test.describe("profile pages (both portals)", () => {
+  test("student: 'Profilim' in the profile menu opens the profile page", async ({ page }) => {
+    await page.goto(STUDENT.home);
+    await page.getByRole("button", { name: /Profil menüsünü aç/ }).click();
+    await page.getByRole("menuitem", { name: "Profilim" }).click();
+    await expect(page).toHaveURL(/#\/ogrenci\/profil$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Profilim" })).toBeVisible();
+    await expect(page.getByTestId("student-profile")).toContainText("Ece");
+    await expect(page.getByTestId("twin-story")).toBeVisible();
+  });
+
+  test("teacher: 'Profilim' opens the teacher profile page", async ({ page }) => {
+    await page.goto(TEACHER.overview);
+    await page.getByRole("button", { name: /Profil menüsünü aç/ }).click();
+    await page.getByRole("menuitem", { name: "Profilim" }).click();
+    await expect(page).toHaveURL(/#\/ogretmen\/profil$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Profilim" })).toBeVisible();
+    await expect(page.getByTestId("teacher-profile")).toContainText("Demo hesabı");
+  });
+});
+
+test.describe("Evren game layer", () => {
+  test("HUD, quests and Kiko's own words are on the universe page", async ({ page }) => {
+    await page.goto(STUDENT.universe);
+    await expect(page.getByTestId("explorer-hud")).toContainText("Seviye 2");
+    await expect(page.getByTestId("quest-list")).toBeVisible();
+    await expect(page.getByTestId("twin-puzzling")).toContainText("kafama yatmıyor");
+    await page.getByRole("button", { name: /Kiko, dijital ikizin/ }).click();
+    await expect(page.locator(".kiko-twin__bubble")).toContainText("kafama yatmıyor");
+  });
+});
