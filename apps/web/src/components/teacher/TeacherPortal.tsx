@@ -1,12 +1,17 @@
 import { useTeacherDashboard } from "../../features/teacher/evidence";
+import { useNewAnalysis } from "../../features/teacher/newAnalysis";
 import { useTwin } from "../../features/twin/useTwin";
 import { LoadingSkeleton, PageTransition, ProfileMenu, StatusMessage, useToast } from "../../ui";
 import { profileItems } from "../layout/profileItems";
 import { AppShell } from "../layout/AppShell";
 import { Sidebar, type NavItem } from "../layout/Sidebar";
+import { ClassOutcomesPage } from "./ClassOutcomesPage";
+import classStudents from "../../mocks/teacherAi/class_students.json";
+import { ClassAiPage } from "./ClassAiPage";
 import { ContentReviewPage } from "./ContentReviewPage";
 import { DemoPage } from "./DemoPage";
 import { EvidencePage } from "./EvidencePage";
+import { ExamUploadPage } from "./ExamUploadPage";
 import { OverviewPage } from "./OverviewPage";
 import { StudentProfilesPage } from "./StudentProfilesPage";
 import { TeacherProfilePage } from "./TeacherProfilePage";
@@ -15,14 +20,21 @@ const HOME = "/ogretmen/genel-bakis";
 const PROFILES = "/ogretmen/ogrenciler";
 const EVIDENCE = "/ogretmen/kanitlar";
 const CONTENT = "/ogretmen/icerikler";
+const EXAMS = "/ogretmen/sinavlar";
+const CLASS_SUMMARY = "/ogretmen/sinif";
 const DEMO = "/ogretmen/demo";
 const PROFILE = "/ogretmen/profil";
+const CLASS_AI = "/ogretmen/sinif-analizi";
+/** Öğretmen AI uçları (K-030) backend'e gelene kadar yalnız mock modunda ya da bayrakla açılır. */
+const TEACHER_AI =
+  import.meta.env.VITE_TEACHER_AI === "true" || import.meta.env.VITE_USE_MOCK === "true";
 
 /** Demo persona: the build has no sign-in, so the teacher identity is a fixed sample. */
 const TEACHER = { name: "Demo Öğretmen", initials: "DÖ", role: "Fen Bilimleri Öğretmeni", school: "8-A · Demo Okulu" };
 
 export function TeacherPortal({ path }: { path: string }) {
   const toast = useToast();
+  const newAnalysis = useNewAnalysis();
   const { data, isPending, isError, refetch, isFetching } = useTeacherDashboard();
   const { data: twin } = useTwin();
   const waiting =
@@ -32,9 +44,12 @@ export function TeacherPortal({ path }: { path: string }) {
 
   const items: readonly NavItem[] = [
     { path: HOME, label: "Genel Bakış", icon: "chart" },
+    ...(TEACHER_AI ? [{ path: CLASS_AI, label: "Sınıf Analizi", icon: "chart" } as const] : []),
     { path: PROFILES, label: "Öğrenci Profilleri", icon: "user" },
     { path: EVIDENCE, label: "Öğrenme Kanıtları", icon: "doc", badge: waiting },
     { path: CONTENT, label: "İçerik Önerileri", icon: "book" },
+    { path: EXAMS, label: "Sınav Sonuçları", icon: "tasks" },
+    { path: CLASS_SUMMARY, label: newAnalysis ? "Sınıf Kazanımları · Yeni analiz" : "Sınıf Kazanımları", icon: "chart" },
     { path: DEMO, label: "Demo Ayarları", icon: "refresh" },
   ];
   const current = items.find((i) => i.path === path) ?? items[0];
@@ -44,12 +59,18 @@ export function TeacherPortal({ path }: { path: string }) {
   let page;
   if (onProfile) {
     page = <TeacherProfilePage persona={TEACHER} waiting={waiting} students={data?.students.length} />;
+  } else if (current.path === CLASS_SUMMARY) {
+    page = <ClassOutcomesPage />;
+  } else if (current.path === EXAMS) {
+    page = <ExamUploadPage />;
+  } else if (current.path === CLASS_AI) {
+    page = <ClassAiPage names={classStudents} />;
   } else if (current.path === DEMO) {
     page = <DemoPage />;
   } else if (current.path === PROFILES) {
     page = <StudentProfilesPage twin={twin} />;
   } else if (current.path === CONTENT) {
-    page = <ContentReviewPage twin={twin} />;
+    page = <ContentReviewPage />;
   } else if (isPending) {
     page = <LoadingSkeleton label="Öğretmen paneli yükleniyor" />;
   } else if (isError) {

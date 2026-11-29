@@ -23,9 +23,9 @@ const ZONE_BADGES: Record<string, Omit<BadgeView, "state">> = {
   derin_deniz_ussu: {
     id: "derin_deniz_kasifi",
     title: "Derin Deniz Kaşifi",
-    description: "A Kuyusu ile B Gölü'nü derinlik ve yoğunlukla kendi başına karşılaştırdın.",
+    description: "İki tankın dibindeki basıncı derinlik ve yoğunlukla açıkladın.",
     icon: "trophy",
-    unlock: "A Kuyusu mu, B Gölü mü? görevini kendi başına çöz.",
+    unlock: "İki tank görevini tamamla.",
   },
   zirve_kampi: {
     id: "zirve_tirmanicisi",

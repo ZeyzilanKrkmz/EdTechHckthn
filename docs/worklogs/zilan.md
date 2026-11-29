@@ -318,3 +318,69 @@ Status: done locally on `feat/zilan-gamification`; not committed or pushed.
 - Profil: `/ogrenci/profil` (seviye, mühür, anahtarlar, konu durumları, ikiz hikâyesi) ve `/ogretmen/profil` (demo kimlik, öğrenci sayısı, bekleyen kanıt). Profil menüsündeki "Profilim" artık gerçekten gider; Ayarlar/Yardım/Bildirim hâlâ "demo sürümünde yok" der.
 - Varsayım: oyun öğeleri (seviye eşikleri, görev metinleri) ürün sahibi onayı bekliyor. Backend'e yeni alan gerekmedi.
 - Test: tsc, oxlint, vitest 188/188, playwright 99/99 (axe + taşma, profil sayfaları dahil), build başarılı. Ekran görüntüleri: artifacts/ui/twin/.
+
+## Demo bulguları (Zeynep E1.6) ve Semra K-022/K-023/K-026 metinleri (2026-11-29)
+
+Dal: `fix/zilan-demo-findings` (`origin/dev` üzerinden).
+
+- Senaryo tek hikâye: sahne, görev kartı, ana ekran, rozet, öğretmen etiketi ve mock cümlesi "iki tank, ikisinde de su 5 m" (K-022). Başlıklar Semra'nın onaylı metinleri.
+- Sahne: geniş tank solda, dar tank sağda; derinlik cetveli ilk gösterim, oklar `density_transfer`'da, sayılar `ready_to_evaluate`'te (K-023). Yoğunluk aşamasında biri tatlı, biri tuzlu su aynı anda görünür; su türü düğmesi kalktı (sabit eşleme).
+- Formül alt yazısı kalktı (K-026 a); tek nötr başlatıcı "Bence ... çünkü ...".
+- Değerlendirme başarılı olunca `["recommend", studentId]` sorgusu yenileniyor ("Sana Önerilenler" eski kalmıyor).
+- Kapanış kartında alıntı zaten noktayla bitiyorsa ikinci nokta eklenmiyor.
+- `e2e/live.spec.ts` cümleleri `tests/ai/test_api_wiring.py` `DEMO` cümleleriyle hizalandı (yedekler duruyor). Canlı (Docker) koşu bu oturumda ÇALIŞTIRILMADI.
+- Doğrulama (yerel): tsc, oxlint temiz, vitest 189/189, Playwright (MSW) 99/99 (`--workers=3`), sahne ekran görüntüsü elle kontrol edildi.
+- K-027 a: twin `mastered` ise görev tamamlandı sayılır; görev sayfası yeni oturum/sohbet açmaz, kapanış kartı ve "Tamamlandı" etiketi görünür, ana ekranda da etiket. Test: `e2e/student.spec.ts` (mastered twin, sohbet isteği yok).
+- L-2: `splitReasoning` (`features/teacher/evidence.ts`) `ai_reasoning` metnini "Sonraki adım:" işaretinden böler; kartta ayrı "Sonraki adım" kutusu (yeniden yazım yok, işaret yoksa kutu yok). Birim ve e2e testli.
+- S2-06: öğrencinin ilk cevabına kadar sahne yalnız sis ve "Önce senin tahminin: dipteki basınçlar sence nasıl?" sorusu; tank, denizaltı, etiket ve ölçü ilk mesajdan sonra görünür (`fogged` prop, `data-fogged`). Birim ve e2e testli; ekran görüntüsü elle bakıldı, görsel olarak sade.
+- Açık: K-026 b "Cümle başlatıcı iste" yardımı (Gizem `performance_type` bağımlılığı).
+
+## K-026 b: "Cümle başlatıcı iste" yardımı (2026-11-29, başladım)
+
+Dal: `feat/zilan-starter-help` (PR #18 dalının üstünde).
+
+- Serbest başlatıcı "Bence ... çünkü ..." aynen kaldı. İçerikli başlatıcılar (`HELP_STARTERS`) ayrı, açılır bir "Cümle başlatıcı iste" yardımında; yanında "Bu yardımı kullanırsan görev destekli sayılır."
+- Yardım başlatıcısı kutuya konup gönderilen metin hâlâ onu taşıyorsa istek `performance_type: "assisted"` gönderir; sonraki tüm mesajlar da `assisted` gider (backend tek yönlü düşürme yapınca oturum türü uyuşsun diye). Kendi cümlesine çevrilen ya da serbest başlatıcıyla yazılan metin `independent` kalır.
+- **Varsayılan KAPALI** (`VITE_STARTER_HELP=true` ile açılır). Neden: dev'de `services/api/app/orchestration/services.py` `_chat`, oturum `independent` iken `performance_type=assisted` isteğini hâlâ 409 ile reddediyor. Zeynep'in K-026 b düşürme işi dev'e girince bayrak açılacak.
+- Mock `/api/simulation/chat` da `assisted` isteğini oturum boyunca korur.
+- Test: `KikoGuidance.test.tsx` (kapalı varsayılan, etiket ve not, gönderim ve sonraki mesajlar `assisted`, serbest başlatıcı ve yeniden yazılmış metin `independent`). Yerel: tsc, oxlint temiz, vitest 199/199, Playwright 101/101. Backend ile uçtan uca denenmedi.
+- Açık: bayrağın açılması (Zeynep düşürme PR'ı), Gizem'in `performance_type` yazımı, Semra'nın uçtan uca kabul testi.
+
+**CROSS_TEAM_REQUEST → Zeynep (K-026 b, backend) · bayrağı açmanın koşulu**
+- Bugün `services/api/app/orchestration/services.py` `_chat`: `performance_type` istekte verilmişse ve oturum türünden farklıysa 409 (`performance_type bu görevin türüyle uyuşmuyor.`). Oturum `independent` iken `assisted` mesaj gelince bu da 409 oluyor.
+- İstenen (Semra K-026 b ile aynı): oturum `independent` iken gelen `performance_type=assisted` mesajı 409 yerine oturumu tek yönlü `assisted`'e düşürsün; `assisted` oturumu `independent`'a yükseltme yine 409. Yanıtın `performance_type` alanı `assisted` dönsün. Kontrat alanı değişmez.
+- Frontend sözleşmesi (PR #21): yardım başlatıcısı kullanılınca ilk `assisted` mesajdan sonra oturumun TÜM mesajları `assisted` gönderilir. Bu yüzden düşürme sonrası `assisted` istek `assisted` oturumda kabul edilmeli (bugün de kabul ediliyor).
+- Kabul: (1) `independent` oturum + `assisted` mesaj: 200, yanıt `assisted`; (2) sonraki `assisted` mesajlar: 200; (3) `assisted` oturum + `independent` mesaj: 409; (4) düşürme sonrası kanıt `assisted`, bağımsız skor 35'te kalır.
+- Zilan: bu iş dev'e girince `VITE_STARTER_HELP=true` açılır (derleme ortamı: `infra/web/Dockerfile` build arg ya da `.env`), tarayıcıda yardım akışı denenir ve `test:e2e:live`'a bir senaryo eklenir. Zeynep: dev'e girince bu worklog'a SHA yaz.
+
+**CROSS_TEAM_REQUEST → Gizem (K-026 b)**
+- Oturum depoları (bellek ve Postgres) düşürülmüş oturumun `performance_type`'ını `assisted` olarak yazsın ve kanıta bu değer taşınsın (Zeynep'in Y12 notu: "oturum depoları `performance_type`'ı yazmalı"). Kabul: düşürme sonrası yeniden yüklenen oturum `assisted`, öğretmen kartı "Destekli (ipucuyla)".
+
+**CROSS_TEAM_REQUEST → Semra (K-026 b)**
+- Uçtan uca kabul testi: yardım başlatıcılı mesajla gelen oturumun kanıtı `assisted`, bağımsız skor değişmez, yanılgı etiketi durur. `tests/ai` tarafında değişiklik gerekip gerekmediğinin kontrolü (Kiko'nun cümle kurallarına etkisi yok, başlatıcı yalnız öğrenci metnine girer).
+
+### PR #18 inceleme düzeltmeleri (Semra, 2026-11-29)
+- Çubuk etiketleri su türünü yazıyor ("Dar tank · tuzlu su", "Geniş tank · tatlı su"): dar tankın 5,2'si şekil etkisi gibi okunmasın.
+- Basınç okları her aşamada eşit uzunlukta; fark yalnız `ready_to_evaluate` sayılarında.
+- Mock Kiko cümlesi büyük harfle başlıyor.
+- PR açıklamasındaki "formula caption removed" düzeltildi: alt yazı kaldırılmadı, "Göreli model: sayılar mutlak değil, yalnız karşılaştırma içindir." olarak yeniden yazıldı.
+
+### S2-06 sis düzeltmesi (Semra ikinci inceleme, 2026-11-29)
+- Hata: sis `stage === "misconception_present"` şartına bağlıydı; gerçek backend açılış turunda `depth_probe`'a geçtiği için Docker'da sis, Kiko'nun ilk mesajı gelince kalkıyordu. Mock açılışı `misconception_present` döndürdüğü için MSW testleri bunu göstermedi.
+- Düzeltme: `fogged` yalnız "öğrenci mesajı yok" (ve görev tamamlanmamış) şartına bağlı; mock açılış yanıtı gerçek backend gibi `depth_probe`. e2e testleri açılıştan sonra `depth_probe` + sis durumunu doğruluyor.
+- Ders: mock durumları backend `state_machine` ile karşılaştırılmadan "tamam" denmemeli; `test:e2e:live` hâlâ Docker'a karşı koşulmadı.
+
+### Teslim sonrası notu: "konu tamamlandı" ile "bu görev tamamlandı" (Semra, PR #18 ikinci inceleme)
+- Bugün K-027 a, twin `mastered` ise görevi tamamlandı sayıyor (`StudentExperience.tsx` `taskDone`). Tek görevli demoda doğru.
+- Aynı konuda birden çok görev olunca (Derin Deniz ve Dalgıç ikisi de sıvı basıncı) konu durumu görev durumunu temsil etmez: konu `mastered` olunca ikinci görev de "Tamamlandı" görünür. Ayrım gerekir.
+- Gereken: görev bazında tamamlanma bilgisi. Frontend kanıt listesinden çıkaramaz (öğrenci twin'inde kanıt listesi yok); öğrenciye açık, senaryo bazlı bir alan ya da uç lazım (CROSS_TEAM_REQUEST → Zeynep: `scenario_id` bazında tamamlanma, K-027 b'nin kontrol ettiği "bu senaryoda daha önce kanıt var" bilgisinin öğrenci tarafına açılması).
+- Zilan: bu alan gelince `taskDone` senaryo bazlı okunur; o zamana kadar `mastered` yaklaşımı kalır.
+
+### Kapanış kartı sonucu kanıttan okur (Semra AI-08 entegrasyon notu, 2026-11-29)
+Dal: `fix/zilan-closing-resolved` (PR #18 dalının üstünde).
+
+- `ready_to_evaluate` her zaman "çözüldü" demek değil. `evaluate` yanıtındaki `evidence.misconception_resolved` hook'ta `resolved` olarak tutulur (sessionStorage'a da yazılır; eski oturumlarda `null` = bilinmiyor, eski metin).
+- `resolved === false` ise kapanış kartı: "Kanıtın öğretmenine gitti", "Kiko henüz tam ikna olmadı. Öğretmenin kanıtını inceleyecek; ..." ; kapı, altın mühür, rozet, keşif kartı ve Kiko kutlaması yok; skor "yükseldi" okuması yalnız gerçekten arttıysa.
+- Bu durum için metin Semra tarafından onaylanmadı (yeni cümle): inceleyip gerekirse değiştirsin.
+- Test: `MissionClosing.test.tsx` (çözüldü, çözülmedi, bilinmiyor). `vision.spec.ts` adım çubuğu testi açılış durumuna göre düzeltildi (yarış koşuluydu; mock açılışı artık `depth_probe`).
+- Yerel: tsc, oxlint temiz, vitest 197/197, Playwright (MSW) 101/101 son tam koşuda 1 yarış hatası verdi, düzeltilip `vision.spec.ts` 10/10 geçti; tam takım düzeltmeden sonra yeniden koşulmadı. Gerçek backend ile denenmedi.

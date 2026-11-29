@@ -15,7 +15,7 @@ from app.dependencies import build_backend
 from app.errors import install_error_handlers
 from app.models import CONTRACT_VERSION
 from app.orchestration.services import KikoBackend
-from app.routers import demo, health, oyss, recommend, simulation, teacher, twin
+from app.routers import demo, health, oyss, recommend, scenarios, simulation, teacher, twin
 
 log = logging.getLogger("kiko.api")
 _RID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
@@ -66,7 +66,7 @@ def create_app(backend: KikoBackend | None = None) -> FastAPI:
     )
     install_error_handlers(app)
 
-    for module in (health, twin, recommend, simulation, teacher, demo, oyss):
+    for module in (health, twin, recommend, scenarios, simulation, teacher, demo, oyss):
         app.include_router(module.router, prefix="/api")
     return app
 

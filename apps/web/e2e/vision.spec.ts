@@ -6,12 +6,14 @@ test.describe("gamification flow", () => {
     await page.goto(STUDENT.tasks);
     const steps = page.getByRole("list", { name: "Keşif yolu" }).getByRole("listitem");
     await expect(steps).toHaveCount(4);
-    await expect(steps.nth(0)).toHaveAttribute("data-state", "current");
+    // Kiko's opening already moves the state to depth_probe (as the real backend does): wait for it first
+    await expect(page.locator("[data-role=kiko]")).toHaveCount(1);
+    await expect(steps.nth(0)).toHaveAttribute("data-state", "done");
+    await expect(steps.nth(1)).toHaveAttribute("data-state", "current");
 
     await page.getByLabel("Cevabını yaz").fill(ANSWERS[0]);
     await page.getByRole("button", { name: "Yanıtı gönder" }).click();
     await expect(page.locator("[data-role=kiko]")).toHaveCount(2);
-    await expect(steps.nth(0)).toHaveAttribute("data-state", "done");
     await expect(steps.nth(1)).toHaveAttribute("data-state", "current");
 
     await expect(page.getByTestId("mission-complete")).toHaveCount(0);
@@ -81,18 +83,18 @@ test.describe("Kiko Keşif Atlası theme", () => {
 });
 
 test.describe("teacher: content and data entry", () => {
-  test("content review explains what students see and why items are hidden", async ({ page }) => {
+  test("content review lists only what students are shown, with a student filter", async ({ page }) => {
     await page.goto(TEACHER.content);
-    await expect(page.getByText("Öğrenci ekranı kuralları")).toBeVisible();
+    await expect(page.getByText(/en uygun içerikleri seçip sunuyoruz/)).toBeVisible();
     const shown = page.getByTestId("review-cnt_sivi_04");
     await expect(shown).toContainText("cnt_sivi_04");
     await expect(shown).toContainText("100/100");
-    await expect(shown).toContainText("Öğrenciye gösterilir");
-
-    const hidden = page.getByTestId("review-cnt_sivi_07");
-    await expect(hidden).toContainText("Öğrenciden gizlenir");
-    await expect(hidden).toContainText("https değil");
-    await expect(page.locator("[data-visible=true]")).toHaveCount(3);
+    await expect(shown).toContainText("1 öğrenciye gösteriliyor");
+    // http content is hidden by the student rule and not listed for the teacher either
+    await expect(page.getByTestId("review-cnt_sivi_07")).toHaveCount(0);
+    await expect(page.locator("[data-students]")).toHaveCount(3);
+    await page.getByLabel("Öğrenci").selectOption("stu_ece_8a");
+    await expect(shown).toContainText("Bu öğrenciye gösteriliyor");
   });
 
   test("the profile page is read-only: measured values and no entry form", async ({ page }) => {
@@ -111,6 +113,7 @@ test.describe("teacher: content and data entry", () => {
     await expect(card).toContainText("İncelemenizi bekliyor");
     await expect(page.getByTestId("evidence-system")).toContainText("Sistemin yaptığı (otomatik): Bağımsız skor +35 güncellendi");
     await expect(card).toContainText("AI'ın önerisi");
+    await expect(page.getByTestId("evidence-next")).toContainText("ipucusuz kısa bir doğrulama");
     await expect(card).toContainText("Kanıtı onaylama ve ek kanıt isteme yakında.");
     // no decision buttons exist yet, and none pretend to work
     await expect(card.getByRole("button")).toHaveCount(0);

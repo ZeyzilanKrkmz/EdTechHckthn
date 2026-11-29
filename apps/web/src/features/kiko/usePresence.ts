@@ -69,7 +69,8 @@ export function useKikoPresence(chat: KikoChatApi): KikoPresenceApi {
   }, [state.mode, settleAfter]);
 
   // the evidence was created
-  const completed = chat.evaluation.isSuccess;
+  // no cheering when the evidence says the misconception is not resolved yet
+  const completed = chat.evaluation.isSuccess && chat.resolved !== false;
   useEffect(() => {
     if (completed && !previous.current.completed) {
       dispatch({ type: "complete" });

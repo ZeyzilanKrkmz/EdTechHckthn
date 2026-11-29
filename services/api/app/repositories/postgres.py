@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from decimal import Decimal
 
 from sqlalchemy import Engine, create_engine, delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
@@ -26,9 +27,18 @@ from app.models import (
     Topic,
     TopicMastery,
 )
-from app.orchestration.ports import SimulationSession
+from app.orchestration.ports import (
+    DuplicateStudentError,
+    ExamImportItem,
+    ExamRecord,
+    RosterEntry,
+    SimulationSession,
+    StoredQuestion,
+)
+from app.oyss.analysis import exam_id_for
+from app.oyss.parser import tr_normalize
 from app.repositories import errors
-from app.repositories.rules import checked_mastery
+from app.repositories.rules import checked_mastery, checked_performance_type
 
 
 def make_engine(url: URL | str | None = None) -> Engine:
@@ -242,7 +252,10 @@ class PostgresSimulationSessionRepository:
             )
 
     def save(self, session: SimulationSession) -> None:
-        """Yalnız state ve transcript değişir. Başka yazarın mesajını ezen kayıt reddedilir."""
+        """state, transcript ve (yalnız independent -> assisted) performance_type yazılır.
+
+        Başka yazarın mesajını ezen kayıt reddedilir.
+        """
         transcript = [m.model_dump(mode="json") for m in session.transcript]
         with _transaction(self._engine) as db:
             row = db.get(tables.SimulationSession, session.session_id, with_for_update=True)
@@ -250,6 +263,9 @@ class PostgresSimulationSessionRepository:
                 raise errors.session_missing()
             if transcript[: len(row.transcript)] != row.transcript:
                 raise errors.conflict("Oturum başka bir istekle güncellendi.")
+            row.performance_type = checked_performance_type(
+                PerformanceType(row.performance_type), session.performance_type
+            ).value
             row.state = session.state.value
             row.transcript = transcript
             row.updated_at = func.now()
@@ -293,6 +309,193 @@ class PostgresHealthProbe:
         return ComponentHealth.ok
 
 
+# --------------------------------------------------------------------------- #
+# OYSS (GIZEM-DB-06). Davranış referansı: app/orchestration/oyss_memory.py
+# --------------------------------------------------------------------------- #
+
+_FULL_NAME_UNIQUE = "uq_student_twins_class_id_full_name_key"
+
+
+class PostgresClassDirectory:
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def class_exists(self, class_id: str) -> bool:
+        with _transaction(self._engine) as db:
+            return db.get(tables.SchoolClass, class_id) is not None
+
+    def roster(self, class_id: str) -> list[RosterEntry]:
+        s = tables.StudentTwin
+        query = (
+            select(s.student_id, func.coalesce(s.full_name, s.name))
+            .where(s.class_id == class_id)
+            .order_by(s.student_id)
+        )
+        with _transaction(self._engine) as db:
+            return [RosterEntry(student_id, name) for student_id, name in db.execute(query)]
+
+    def class_of(self, student_id: str) -> str | None:
+        s = tables.StudentTwin
+        with _transaction(self._engine) as db:
+            return db.scalar(select(s.class_id).where(s.student_id == student_id))
+
+    def add_student(self, twin: StudentTwin, class_id: str, full_name: str) -> None:
+        values = {
+            **seed.student_columns(twin),
+            "class_id": class_id,
+            "full_name": full_name,
+            "full_name_key": tr_normalize(full_name),
+            "added_in_app": True,
+        }
+        try:
+            with Session(self._engine) as db, db.begin():
+                db.execute(insert(tables.StudentTwin).values(values))
+                seed.insert_mastery(db, twin)
+        except IntegrityError as exc:
+            # Eşzamanlı iki ekleme de burada yakalanır: benzersizlik veritabanında.
+            if getattr(exc.orig.diag, "constraint_name", None) == _FULL_NAME_UNIQUE:
+                raise DuplicateStudentError("duplicate full name") from None
+            raise errors.conflict() from None
+        except OperationalError:
+            raise errors.unavailable() from None
+
+
+def _exam(row: tables.Exam) -> ExamRecord:
+    return ExamRecord(
+        exam_id=row.exam_id,
+        class_id=row.class_id,
+        academic_year=row.academic_year,
+        course=row.course,
+        exam_name=row.exam_name,
+        grade=row.grade,
+    )
+
+
+class PostgresExamResultRepository:
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def _exams(self, query) -> list[ExamRecord]:
+        with _transaction(self._engine) as db:
+            return [_exam(row) for row in db.scalars(query)]
+
+    def _exists(self, *where) -> bool:
+        with _transaction(self._engine) as db:
+            return db.scalar(select(tables.ExamImport.sha256).where(*where).limit(1)) is not None
+
+    def find_exam(
+        self, class_id: str, academic_year: str, course: str, exam_name: str
+    ) -> ExamRecord | None:
+        return self.get_exam(exam_id_for(class_id, academic_year, course, exam_name))
+
+    def get_exam(self, exam_id: str) -> ExamRecord | None:
+        found = self._exams(select(tables.Exam).where(tables.Exam.exam_id == exam_id))
+        return found[0] if found else None
+
+    def latest_exam(self, class_id: str) -> ExamRecord | None:
+        e = tables.Exam
+        found = self._exams(
+            select(e).where(e.class_id == class_id).order_by(e.created_at.desc(), e.exam_id).limit(1)
+        )
+        return found[0] if found else None
+
+    def exams_for_student(self, student_id: str) -> list[ExamRecord]:
+        e, i = tables.Exam, tables.ExamImport
+        return self._exams(
+            select(e)
+            .join(i, i.exam_id == e.exam_id)
+            .where(i.student_id == student_id)
+            .order_by(e.created_at, e.exam_id)
+        )
+
+    def has_import(self, sha256: str) -> bool:
+        return self._exists(tables.ExamImport.sha256 == sha256)
+
+    def has_result(self, student_id: str, exam_id: str) -> bool:
+        i = tables.ExamImport
+        return self._exists(i.student_id == student_id, i.exam_id == exam_id)
+
+    def save_imports(self, exam: ExamRecord, items: list[ExamImportItem]) -> None:
+        """Tek transaction: bir kayıt çakışırsa sınav dahil hiçbiri yazılmaz (409)."""
+        with _transaction(self._engine) as db:
+            db.execute(insert(tables.Exam).values(asdict(exam)).on_conflict_do_nothing())
+            for item in items:
+                db.execute(
+                    insert(tables.ExamImport).values(
+                        sha256=item.sha256,
+                        exam_id=exam.exam_id,
+                        student_id=item.student_id,
+                        file_name=item.file_name,
+                        sitting=item.sitting,
+                    )
+                )
+                for q in item.questions:
+                    db.execute(
+                        insert(tables.ExamQuestionResult).values(
+                            student_id=item.student_id,
+                            exam_id=exam.exam_id,
+                            question_no=q.number,
+                            outcome=q.outcome,
+                            max_score=Decimal(str(q.max_points)),
+                            score=Decimal(str(q.points)),
+                        )
+                    )
+
+    def questions(self, student_id: str, exam_id: str) -> list[StoredQuestion]:
+        r = tables.ExamQuestionResult
+        query = (
+            select(r)
+            .where(r.student_id == student_id, r.exam_id == exam_id)
+            .order_by(r.question_no)
+        )
+        with _transaction(self._engine) as db:
+            return [
+                StoredQuestion(q.question_no, q.outcome, float(q.max_score), float(q.score))
+                for q in db.scalars(query)
+            ]
+
+    def students_with_results(self, exam_id: str) -> list[str]:
+        i = tables.ExamImport
+        with _transaction(self._engine) as db:
+            return list(
+                db.scalars(
+                    select(i.student_id).where(i.exam_id == exam_id).order_by(i.student_id)
+                )
+            )
+
+    def reset_class(self, class_id: str) -> None:
+        """Sınıfın sınav verisini ve uygulamadan eklenen öğrencilerini tek transaction'da siler.
+
+        Seed öğrencileri ve örnek sınıf kalır.
+        """
+        s = tables.StudentTwin
+        with _transaction(self._engine) as db:
+            added = list(
+                db.scalars(
+                    select(s.student_id)
+                    .where(s.class_id == class_id, s.added_in_app)
+                    .with_for_update()
+                )
+            )
+            # Sınav silinince yükleme ve soru sonuçları cascade ile silinir.
+            db.execute(delete(tables.Exam).where(tables.Exam.class_id == class_id))
+            if added:
+                # Skorlar öğrenciyle cascade silinir; oturum ve evidence FK'ları cascade değil.
+                for table in (tables.LearningEvidence, tables.SimulationSession, s):
+                    db.execute(delete(table).where(table.student_id.in_(added)))
+
+
+class PostgresOutcomeTopicMap:
+    def __init__(self, engine: Engine) -> None:
+        self._engine = engine
+
+    def topic_of(self, outcome: str) -> Topic | None:
+        m = tables.OutcomeTopic
+        with _transaction(self._engine) as db:
+            found = db.scalar(select(m.topic).where(m.outcome_key == tr_normalize(outcome)))
+        return Topic(found) if found else None
+
+
 @dataclass(frozen=True)
 class PostgresRepositories:
     twins: PostgresStudentTwinRepository
@@ -301,6 +504,9 @@ class PostgresRepositories:
     sessions: PostgresSimulationSessionRepository
     db_health: PostgresHealthProbe
     demo_reset: PostgresDemoResetService
+    directory: PostgresClassDirectory
+    exams: PostgresExamResultRepository
+    outcome_topics: PostgresOutcomeTopicMap
 
 
 def postgres_repositories(engine: Engine | None = None) -> PostgresRepositories:
@@ -312,4 +518,7 @@ def postgres_repositories(engine: Engine | None = None) -> PostgresRepositories:
         sessions=PostgresSimulationSessionRepository(engine),
         db_health=PostgresHealthProbe(engine),
         demo_reset=PostgresDemoResetService(engine),
+        directory=PostgresClassDirectory(engine),
+        exams=PostgresExamResultRepository(engine),
+        outcome_topics=PostgresOutcomeTopicMap(engine),
     )

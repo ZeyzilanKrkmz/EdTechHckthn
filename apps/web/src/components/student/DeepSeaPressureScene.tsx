@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useId } from "react";
 import type { MissionStage, MissionView } from "../../features/mission/fsm";
+import { FOG_DESC, STAGE_DESC } from "./sceneText";
 import {
   DENSITY,
   DEPTH_M,
@@ -8,24 +9,19 @@ import {
   compare,
   formatDensity,
   formatUnits,
-  type Water,
+  type Fill,
 } from "../../features/mission/pressureModel";
 import "./DeepSeaPressureScene.css";
 
-const PX_PER_M = 6; // one scale for both bodies: 50 m is five times taller than 10 m
+// arrows are equal on purpose: the difference between the tanks is read from the numbers, not from the drawing
+const ARROW_PX = 40;
+const PX_PER_M = 40; // one scale for both tanks: both hold water 5 m high
 const TOP = 96;
-const WELL = { x: 110, w: 110 };
-const LAKE = { x: 280, w: 320 };
-const WELL_BOTTOM = TOP + DEPTH_M.well * PX_PER_M;
-const LAKE_BOTTOM = TOP + DEPTH_M.lake * PX_PER_M;
+const WIDE = { x: 90, w: 320 };
+const NARROW = { x: 500, w: 110 };
+const NARROW_BOTTOM = TOP + DEPTH_M.narrow * PX_PER_M;
+const WIDE_BOTTOM = TOP + DEPTH_M.wide * PX_PER_M;
 
-const STAGE_DESC: Record<MissionStage, string> = {
-  misconception_present: "Dar A Kuyusu ve geniş B Gölü yan yana. Henüz ölçüm gösterilmiyor.",
-  depth_probe: "A Kuyusu 50 metre, B Gölü 10 metre derin. Dipteki basınç okları gösteriliyor.",
-  density_transfer: "Su türünü değiştirerek göreli basıncın nasıl değiştiğini görebilirsin.",
-  ready_to_evaluate: "Göreli basınç çubukları iki kaynağı karşılaştırıyor.",
-  completed: "Kanıt gönderildi. Sahne sakin duruma geçti.",
-};
 
 /** Deterministic pseudo-random dots: the same scene always draws the same particles. */
 function particles(count: number, x: number, w: number, top: number, bottom: number, seed: number) {
@@ -110,70 +106,81 @@ function Submarine({ x, y }: { x: number; y: number }) {
 export function DeepSeaPressureScene({
   stage,
   scene,
-  water,
+  fill,
+  fogged = false,
 }: {
   stage: MissionStage;
   scene: MissionView["scene"];
-  water: Water;
+  fill: Fill;
+  /** Until the student's first answer: only fog and the question, no tank, no measure (guess first, then observe). */
+  fogged?: boolean;
 }) {
   const reduced = useReducedMotion() ?? false;
   const titleId = useId();
   const descId = useId();
-  const result = compare(water);
-  const saltDots = water === "salt" ? 16 : 0;
+  const result = compare(fill);
 
-  const wellDots = particles(26, WELL.x, WELL.w, TOP, WELL_BOTTOM, 11);
-  const lakeDots = particles(26, LAKE.x, LAKE.w, TOP, LAKE_BOTTOM, 23);
-  const wellSalt = particles(saltDots, WELL.x, WELL.w, TOP, WELL_BOTTOM, 31);
-  const lakeSalt = particles(saltDots, LAKE.x, LAKE.w, TOP, LAKE_BOTTOM, 47);
+  const narrowDots = particles(26, NARROW.x, NARROW.w, TOP, NARROW_BOTTOM, 11);
+  const wideDots = particles(26, WIDE.x, WIDE.w, TOP, WIDE_BOTTOM, 23);
+  const narrowSalt = particles(fill.narrow === "salt" ? 16 : 0, NARROW.x, NARROW.w, TOP, NARROW_BOTTOM, 31);
+  const wideSalt = particles(fill.wide === "salt" ? 16 : 0, WIDE.x, WIDE.w, TOP, WIDE_BOTTOM, 47);
 
   return (
-    <div className={`scene${scene.calm ? " scene--calm" : ""}`} data-testid="deep-sea-scene" data-stage={stage}>
+    <div className={`scene${scene.calm ? " scene--calm" : ""}`} data-testid="deep-sea-scene" data-stage={stage} data-fogged={fogged}>
       <svg className="scene__svg" viewBox="0 0 700 450" role="img" aria-labelledby={`${titleId} ${descId}`}>
-        <title id={titleId}>Derin Deniz ve basınç: A Kuyusu ile B Gölü karşılaştırması</title>
-        <desc id={descId}>{STAGE_DESC[stage]}</desc>
+        <title id={titleId}>Derin Deniz ve basınç: geniş tank ile dar tank karşılaştırması</title>
+        <desc id={descId}>{fogged ? FOG_DESC : STAGE_DESC[stage]}</desc>
 
         <rect className="scene__sky" x="0" y="0" width="700" height={TOP} aria-hidden="true" />
         <rect className="scene__ground" x="0" y={TOP} width="700" height={450 - TOP} aria-hidden="true" />
         <line className="scene__surface" x1="0" y1={TOP} x2="700" y2={TOP} aria-hidden="true" />
 
-        <Water x={WELL.x} y={TOP} w={WELL.w} h={WELL_BOTTOM - TOP} />
-        <Water x={LAKE.x} y={TOP} w={LAKE.w} h={LAKE_BOTTOM - TOP} />
+        {fogged ? (
+          <g aria-hidden="true">
+            <rect className="scene__fog" x="0" y={TOP} width="700" height={450 - TOP} />
+            <text className="scene__question" x="350" y="270" textAnchor="middle">
+              Önce senin tahminin: dipteki basınçlar sence nasıl?
+            </text>
+          </g>
+        ) : (
+          <>
+        <Water x={NARROW.x} y={TOP} w={NARROW.w} h={NARROW_BOTTOM - TOP} />
+        <Water x={WIDE.x} y={TOP} w={WIDE.w} h={WIDE_BOTTOM - TOP} />
 
         <g aria-hidden="true">
-          {wellDots.map((p, i) => (
+          {narrowDots.map((p, i) => (
             <circle key={`wd${i}`} className="scene__dot" cx={p.cx} cy={p.cy} r="2" />
           ))}
-          {lakeDots.map((p, i) => (
+          {wideDots.map((p, i) => (
             <circle key={`ld${i}`} className="scene__dot" cx={p.cx} cy={p.cy} r="2" />
           ))}
-          {wellSalt.map((p, i) => (
+          {narrowSalt.map((p, i) => (
             <circle key={`ws${i}`} className="scene__salt" cx={p.cx} cy={p.cy} r="2.6" />
           ))}
-          {lakeSalt.map((p, i) => (
+          {wideSalt.map((p, i) => (
             <circle key={`ls${i}`} className="scene__salt" cx={p.cx} cy={p.cy} r="2.6" />
           ))}
         </g>
 
-        <Submarine x={WELL.x + WELL.w / 2} y={WELL_BOTTOM - 18} />
-        <Submarine x={LAKE.x + LAKE.w / 2} y={LAKE_BOTTOM - 18} />
+        <Submarine x={NARROW.x + NARROW.w / 2} y={NARROW_BOTTOM - 18} />
+        <Submarine x={WIDE.x + WIDE.w / 2} y={WIDE_BOTTOM - 18} />
 
-        <text className="scene__label" x={WELL.x + WELL.w / 2} y={TOP - 38} textAnchor="middle">
-          A Kuyusu
+        <text className="scene__label" x={NARROW.x + NARROW.w / 2} y={TOP - 38} textAnchor="middle">
+          Dar tank
         </text>
-        <text className="scene__label" x={LAKE.x + LAKE.w / 2} y={TOP - 38} textAnchor="middle">
-          B Gölü
+        <text className="scene__label" x={WIDE.x + WIDE.w / 2} y={TOP - 38} textAnchor="middle">
+          Geniş tank
         </text>
-        <text className="scene__hint" x={WELL.x + WELL.w / 2} y={TOP - 14} textAnchor="middle">
+        <text className="scene__hint" x={NARROW.x + NARROW.w / 2} y={TOP - 14} textAnchor="middle">
           dar
         </text>
-        <text className="scene__hint" x={LAKE.x + LAKE.w / 2} y={TOP - 14} textAnchor="middle">
-          geniş, daha fazla su
+        <text className="scene__hint" x={WIDE.x + WIDE.w / 2} y={TOP - 14} textAnchor="middle">
+          geniş
         </text>
 
         {stage === "misconception_present" && (
           <text className="scene__question" x="440" y="270" textAnchor="middle">
-            Sence hangisi daha riskli?
+            Dipteki basınçlar sence nasıl?
           </text>
         )}
 
@@ -181,59 +188,69 @@ export function DeepSeaPressureScene({
         {scene.showDepthMarks && (
           <g aria-hidden="true" className="scene__marks">
             <motion.path
-              d={`M${WELL.x - 26} ${TOP} V${WELL_BOTTOM} m-5 -9 l5 9 l5 -9 M${WELL.x - 32} ${TOP} h12 M${WELL.x - 32} ${WELL_BOTTOM} h12`}
+              d={`M${NARROW.x + NARROW.w + 22} ${TOP} V${NARROW_BOTTOM} m-5 -9 l5 9 l5 -9 M${NARROW.x + NARROW.w + 16} ${TOP} h12 M${NARROW.x + NARROW.w + 16} ${NARROW_BOTTOM} h12`}
               initial={reduced ? false : { pathLength: 0 }}
               animate={{ pathLength: 1 }}
               transition={{ duration: reduced ? 0 : 0.7 }}
             />
-            <text x={WELL.x - 36} y={(TOP + WELL_BOTTOM) / 2} textAnchor="end">
-              {DEPTH_M.well} m
+            <text x={NARROW.x + NARROW.w + 32} y={(TOP + NARROW_BOTTOM) / 2 + 5} textAnchor="start">
+              {DEPTH_M.narrow} m
             </text>
             <motion.path
-              d={`M${LAKE.x + LAKE.w + 22} ${TOP} V${LAKE_BOTTOM} m-5 -9 l5 9 l5 -9 M${LAKE.x + LAKE.w + 16} ${TOP} h12 M${LAKE.x + LAKE.w + 16} ${LAKE_BOTTOM} h12`}
+              d={`M${WIDE.x - 26} ${TOP} V${WIDE_BOTTOM} m-5 -9 l5 9 l5 -9 M${WIDE.x - 32} ${TOP} h12 M${WIDE.x - 32} ${WIDE_BOTTOM} h12`}
               initial={reduced ? false : { pathLength: 0 }}
               animate={{ pathLength: 1 }}
               transition={{ duration: reduced ? 0 : 0.7, delay: reduced ? 0 : 0.2 }}
             />
-            <text x={LAKE.x + LAKE.w + 32} y={(TOP + LAKE_BOTTOM) / 2 + 5} textAnchor="start">
-              {DEPTH_M.lake} m
+            <text x={WIDE.x - 36} y={(TOP + WIDE_BOTTOM) / 2 + 5} textAnchor="end">
+              {DEPTH_M.wide} m
             </text>
           </g>
         )}
 
-        {/* pressure arrows: A is staggered first, B follows; length follows the relative pressure */}
+        {/* pressure arrows: the narrow tank first, the wide one follows; same length for both */}
         <Arrows
           show={scene.showPressureVectors}
-          x={WELL.x + WELL.w / 2 - 28}
-          bottom={WELL_BOTTOM}
-          count={5}
-          length={Math.min(44, result.well * 0.8)}
+          x={NARROW.x + NARROW.w / 2 - 28}
+          bottom={NARROW_BOTTOM}
+          count={3}
+          length={ARROW_PX}
           delayBase={0.3}
           fast={reduced}
         />
         <Arrows
           show={scene.showPressureVectors}
-          x={LAKE.x + LAKE.w / 2 - 28}
-          bottom={LAKE_BOTTOM}
-          count={2}
-          length={Math.max(8, result.lake * 0.8)}
+          x={WIDE.x + WIDE.w / 2 - 28}
+          bottom={WIDE_BOTTOM}
+          count={3}
+          length={ARROW_PX}
           delayBase={1}
           fast={reduced}
         />
 
-        {/* values written on the drawing, next to what they measure */}
-        {scene.showDensityControl && (
+        {/* what fills each tank (density step), then the numbers one step later */}
+        {scene.showDensity && (
           <g aria-hidden="true" className="scene__readout">
-            <text x={WELL.x + WELL.w / 2} y={WELL_BOTTOM + 28} textAnchor="middle">
-              {formatUnits(result.well)} birim
-            </text>
-            <text x={LAKE.x + LAKE.w / 2} y={LAKE_BOTTOM + 28} textAnchor="middle">
-              {formatUnits(result.lake)} birim
-            </text>
-            <text className="scene__density" x={LAKE.x + LAKE.w / 2} y={LAKE_BOTTOM + 56} textAnchor="middle">
-              Yoğunluk: {WATER_LABEL[water].toLowerCase()} ({formatDensity(DENSITY[water])})
-            </text>
+            {(
+              [
+                { tank: NARROW, bottom: NARROW_BOTTOM, water: fill.narrow, value: result.narrow },
+                { tank: WIDE, bottom: WIDE_BOTTOM, water: fill.wide, value: result.wide },
+              ] as const
+            ).map(({ tank, bottom, water, value }) => (
+              <g key={tank.x}>
+                {scene.showNumbers && (
+                  <text x={tank.x + tank.w / 2} y={bottom + 28} textAnchor="middle">
+                    {formatUnits(value)} birim
+                  </text>
+                )}
+                <text className="scene__density" x={tank.x + tank.w / 2} y={bottom + 56} textAnchor="middle">
+                  {WATER_LABEL[water]} ({formatDensity(DENSITY[water])})
+                </text>
+              </g>
+            ))}
           </g>
+        )}
+          </>
         )}
       </svg>
     </div>

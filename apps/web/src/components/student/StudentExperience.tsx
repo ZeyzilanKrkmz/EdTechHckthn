@@ -3,6 +3,7 @@ import { computeKikoMood } from "../../features/kiko/mood";
 import { deriveMission } from "../../features/mission/fsm";
 import { resolveStudentRoute } from "../../features/navigation/studentRoutes";
 import { useRecommendations } from "../../features/content/useRecommendations";
+import { masteryOf } from "../../features/twin/mastery";
 import { DEMO_STUDENT_ID, useTwin } from "../../features/twin/useTwin";
 import { LoadingSkeleton, PageTransition, StatusMessage } from "../../ui";
 import { AppShell } from "../layout/AppShell";
@@ -30,7 +31,10 @@ export function StudentExperience({ path }: { path: string }) {
   const { page: route, navPath } = resolveStudentRoute(path);
   const twin = twinQuery.data;
 
-  const evaluation = chat.evaluation.isSuccess
+  // an independent evidence already exists (mastered): the task is done, whatever this tab remembers (K-027 a)
+  const taskDone = twin ? masteryOf(twin).status === "mastered" : false;
+
+  const evaluation = chat.evaluation.isSuccess || taskDone
     ? "success"
     : chat.evaluation.isPending
       ? "pending"
@@ -39,7 +43,7 @@ export function StudentExperience({ path }: { path: string }) {
         : "idle";
   const mission = deriveMission(chat.state, evaluation);
   const kikoMood = computeKikoMood({
-    evidence: mission.completed,
+    evidence: mission.completed && chat.resolved !== false,
     busy: chat.isSending || chat.evaluation.isPending,
     simulationError: chat.failure !== null || chat.evaluation.isError,
     twinMood: twin?.kiko_state.mood,

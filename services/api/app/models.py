@@ -15,7 +15,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-CONTRACT_VERSION = "2.1.0"
+CONTRACT_VERSION = "2.2.0"
 
 # --------------------------------------------------------------------------- #
 # Base
@@ -532,6 +532,33 @@ class CreateStudentResponse(StrictModel):
     student: StudentTwin
 
 
+# --------------------------------------------------------------------------- #
+# API: scenario catalogue (contract 2.2) — GET /api/scenarios
+# --------------------------------------------------------------------------- #
+
+
+class ScenarioStage(StrictModel):
+    """One of the two stages of a task. State names are fixed: depth_probe = stage 1,
+    density_transfer = stage 2; the title says what the stage is about in this task."""
+
+    state: SimulationState
+    title: str = Field(min_length=1, max_length=80)
+
+
+class ScenarioSummary(StrictModel):
+    """A Kiko task the student can start. Built from the scenario registry (Semra's specs)."""
+
+    scenario_id: Slug
+    assisted_ids: list[Slug] = Field(default_factory=list, max_length=10)
+    title: str = Field(min_length=1, max_length=200)
+    topic: Topic
+    zone: Zone
+    setting: str = Field(min_length=1, max_length=1000)
+    opening: str = Field(min_length=1, max_length=1000, description="Kiko'nun açılış cümlesi")
+    stages: list[ScenarioStage] = Field(min_length=2, max_length=2)
+    misconception: MisconceptionTag = Field(description="Görevin hedeflediği yanılgı etiketi")
+
+
 # Models exported to JSON Schema / TypeScript (order = output order).
 EXPORTED_MODELS: tuple[type[BaseModel], ...] = (
     StudentTwin,
@@ -553,4 +580,5 @@ EXPORTED_MODELS: tuple[type[BaseModel], ...] = (
     ClassOutcomesResponse,
     CreateStudentRequest,
     CreateStudentResponse,
+    ScenarioSummary,
 )

@@ -1,9 +1,14 @@
 import { http, HttpResponse } from "msw";
 import type {
+  AssistantAnswer,
   ChatRequest,
   ChatResponse,
+  ClassOutcomesResponse,
   DemoResetResponse,
   ErrorResponse,
+  ExamConfirmResponse,
+  ExamPreviewResponse,
+  ExamPreviewRow,
   EvaluateRequest,
   EvaluateResponse,
   LearningEvidence,
@@ -14,13 +19,17 @@ import type {
 import { KIKO_OPENING, OPENING_MESSAGE } from "../features/chat/scenario";
 import { masteryOf } from "../features/twin/mastery";
 import { eceTwin, mockRecommendations } from "./data";
+import scenarios from "./scenarios.json";
+import assistantAnswers from "./teacherAi/assistant_answers.json";
+import classOverview from "./teacherAi/class_overview.json";
+import sessionSummaryEce from "./teacherAi/session_summary_ece.json";
 
 type Step = Pick<ChatResponse, "state" | "kiko_mood" | "performance_type"> & { text: string };
 
 /** Deterministic mock of the simulation state machine (per session). */
 const STEPS: readonly Step[] = [
   {
-    text: "İlginç bir düşünce! Kabın şeklini ve su miktarını bir kenara bırakalım. A Kuyusu'nda ve B Gölü'nde dibe doğru indikçe basınca ne olur sence?",
+    text: "İlginç bir düşünce! Kabın şeklini ve su miktarını bir kenara bırakalım. Geniş ve dar tankta dibe doğru indikçe basınca ne olur sence?",
     kiko_mood: "thinking",
     state: "depth_probe",
     performance_type: "independent",
@@ -43,16 +52,20 @@ const AI_DISCLAIMER =
   "AI çıkarımları öneridir; kesin öğrenme kararı öğretmen incelemesinden sonra verilir.";
 
 const turns = new Map<string, number>();
+const assistedSessions = new Set<string>();
 const transcripts = new Map<string, string[]>();
 let sessionCounter = 0;
+const importedExams = new Set<string>();
 let twin: StudentTwin = structuredClone(eceTwin);
 let evidences: LearningEvidence[] = [];
 
 /** Test/demo helper: back to Ece's initial state (mirrors POST /api/demo/reset). */
 export function resetMockState(): void {
   turns.clear();
+  assistedSessions.clear();
   transcripts.clear();
   sessionCounter = 0;
+  importedExams.clear();
   twin = structuredClone(eceTwin);
   evidences = [];
 }
@@ -79,7 +92,70 @@ function dashboard(): TeacherDashboardResponse {
   };
 }
 
+/** Mock preview: no Excel parsing; the file name stands in for the hash and the student name. */
+async function examRows(request: Request): Promise<ExamPreviewRow[]> {
+  const files = (await request.formData()).getAll("files") as File[];
+  return files.map((file, index) => {
+    const sha256 = [...file.name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16).padStart(64, "0");
+    const done = importedExams.has(sha256);
+    return {
+      file_name: file.name,
+      sha256,
+      status: done ? "already_imported" : "ready",
+      message: done ? "Bu dosya daha önce yüklendi, yeni sonuç eklenmedi." : null,
+      full_name: `Örnek Öğrenci ${index + 1}`,
+    };
+  });
+}
+
 export const handlers = [
+  http.get("/api/teacher/classes/:classId/outcomes", ({ request }) => {
+    if (importedExams.size === 0) return errorResponse("not_found", "Bu sınıf için sınav sonucu yok.", 404);
+    const threshold = Number(new URL(request.url).searchParams.get("threshold") ?? 50);
+    const stat: ClassOutcomesResponse["outcomes"][number] = {
+      outcome: "Sıvı basıncını etkileyen değişkenleri deneyerek açıklar.",
+      topic: "sivi_basinci",
+      students_with_data: 20,
+      below_threshold: 12,
+      average_ratio: 0.35,
+      question_count: 1,
+      lost_points: 195,
+      low_data: false,
+      action: "class_review",
+      reason: `Eşik (%${threshold}) altı: 12 / 20 öğrenci (%60); ortalama %35; 1 soruya dayanıyor.`,
+      below_threshold_students: [],
+    };
+    const body: ClassOutcomesResponse = {
+      class_id: "cls_8a",
+      exam_id: "exm_mock",
+      exam: { academic_year: "2026-2027", course: "Fen Bilimleri", exam_name: "1. Dönem 1. Ortak Yazılı Sınavı", grade: 8 },
+      threshold,
+      roster_size: 24,
+      students_with_results: 20,
+      coverage_text: "Sınıf: 24 öğrenci · sonucu yüklenen: 20.",
+      top_struggles: [stat],
+      outcomes: [stat],
+      disclaimer: "Sınav sonuçları Kiko ustalık skorunu değiştirmez; tek sınav kesin teşhis değildir.",
+      generated_at: new Date().toISOString(),
+    };
+    return HttpResponse.json(body);
+  }),
+  http.post("/api/teacher/exams/preview", async ({ request }) => {
+    const rows = await examRows(request);
+    const body: ExamPreviewResponse = { class_id: "cls_8a", rows, ready_count: rows.filter((r) => r.status === "ready").length };
+    return HttpResponse.json(body);
+  }),
+  http.post("/api/teacher/exams/confirm", async ({ request }) => {
+    const rows = await examRows(request);
+    const saved = rows.filter((r) => r.status === "ready");
+    for (const r of saved) importedExams.add(r.sha256);
+    const body: ExamConfirmResponse = {
+      class_id: "cls_8a",
+      saved_count: saved.length,
+      rows: rows.map((r) => ({ file_name: r.file_name, status: r.status === "ready" ? "saved" : r.status, message: r.message })),
+    };
+    return HttpResponse.json(body);
+  }),
   http.get("/api/health", () =>
     HttpResponse.json({ status: "ok", contract_version: "1.0.0", components: { api: "mock" } }),
   ),
@@ -110,7 +186,8 @@ export const handlers = [
       const opening: ChatResponse = {
         session_id: sessionId,
         reply: { role: "kiko", text: KIKO_OPENING },
-        state: "misconception_present",
+        // like the real backend: the opening turn already moves the state on (state_machine._classify)
+        state: "depth_probe",
         kiko_mood: "curious",
         performance_type: "independent",
         turn_index: 0,
@@ -118,6 +195,7 @@ export const handlers = [
       };
       return HttpResponse.json(opening);
     }
+    if (body.performance_type === "assisted") assistedSessions.add(sessionId);
     const turn = turns.get(sessionId) ?? 0;
     const step = STEPS[Math.min(turn, STEPS.length - 1)];
     turns.set(sessionId, turn + 1);
@@ -127,7 +205,7 @@ export const handlers = [
       reply: { role: "kiko", text: step.text },
       state: step.state,
       kiko_mood: step.kiko_mood,
-      performance_type: step.performance_type,
+      performance_type: assistedSessions.has(sessionId) ? "assisted" : step.performance_type,
       turn_index: turn + 1,
       fallback_used: false,
     };
@@ -152,7 +230,7 @@ export const handlers = [
       resolved_tag: "sivi_basinci_kap_sekline_baglidir",
       confidence_delta: 35,
       student_quote: said[said.length - 1],
-      ai_reasoning: "Öğrenci kap genişliği ile derinliği doğru ayırdı ve yoğunluğa geçiş yaptı.",
+      ai_reasoning: "Öğrenci kap genişliği ile derinliği doğru ayırdı ve yoğunluğa geçiş yaptı. Sonraki adım: farklı bir bağlamda ipucusuz kısa bir doğrulama yapın.",
       teacher_flag: "ready_for_gaz_basinci",
     };
     if (!existing) {
@@ -175,6 +253,15 @@ export const handlers = [
     return HttpResponse.json(res);
   }),
   http.get("/api/teacher/dashboard", () => HttpResponse.json(dashboard())),
+  http.get("/api/scenarios", () => HttpResponse.json(scenarios)),
+  // Öğretmen AI uçları backend'de henüz yok (K-030): yalnız mock modunda.
+  http.get("/api/teacher/classes/:classId/overview", () => HttpResponse.json(classOverview)),
+  http.post("/api/teacher/assistant/ask", async ({ request }) => {
+    const { question } = (await request.json()) as { question: string };
+    const answers = assistantAnswers as Record<string, AssistantAnswer>;
+    return HttpResponse.json(answers[question] ?? answers["Sınıf genel olarak nasıl?"]);
+  }),
+  http.get("/api/teacher/sessions/:sessionId/summary", () => HttpResponse.json(sessionSummaryEce)),
   http.post("/api/demo/reset", () => {
     resetMockState();
     const res: DemoResetResponse = {

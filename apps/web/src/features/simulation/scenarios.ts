@@ -36,10 +36,10 @@ export const SCENARIOS: Readonly<Record<string, SimulationScenario>> = {
     scenarioId: SCENARIO_ID,
     topicLabel: "Sıvı basıncı",
     eyebrow: "Simülasyon · Baros Gezegeni",
-    title: "A Kuyusu mu, B Gölü mü?",
+    title: "İki tank, bir tahmin",
     lead: "Kiko'nun bir tahmini var ama emin değil. Tahmini doğru mu? Onu ikna etmeye çalış!",
     problem:
-      "Dar ve 50 metre derin A Kuyusu mu, geniş ve 10 metre derin B Gölü mü denizaltı için daha riskli?",
+      "Geniş ve dar iki tankta su 5 metre yüksekliğinde. Sence iki tankın dibindeki basınç nasıl karşılaştırılır?",
     steps: MISSION_STEPS,
     available: true,
   },
