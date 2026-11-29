@@ -27,7 +27,6 @@ export function TeacherProfilePage({
     <div className="stack">
       <PageHeader
         id="teacher-profile-title"
-        eyebrow="Hesabım"
         title="Profilim"
         subtitle="Öğretmen kimliğin ve sorumlu olduğun sınıfın özeti."
       />

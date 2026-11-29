@@ -309,6 +309,37 @@ Frontend Zilan'ın alanı; K-028 bu ekranı Zilan'ın onayı ve incelemesi şart
 - Zilan: metin değişikliğini onayla; `quality.spec.ts` 320/390px renk kontrastı hatası `dev`'de duruyor.
 - Semra: "Kiko henüz tam ikna olmadı. Öğretmenin kanıtını inceleyecek." ve "Kanıt gönderildi" metin onayı.
 
+## ZILAN-GAM-09 düzeltmesi — sınıfın genel durumu (2026-11-29)
+
+Geri bildirim: sınıf sayfası dosya işleminin tekrarı gibi duruyordu; konu bazında sınıf durumu ve öneri isteniyor.
+
+- `ClassOutcomesPage.tsx`: "Sınıfın Genel Durumu"; eşik altı öğrenci sayısı olan konular önce, her kazanım sayfada bir kez; diğerleri kısa liste.
+- `features/teacher/suggestions.ts`: konuya göre sabit öneriler (yeniden anlatım, deney, uygulama). Sayfada "kural tabanlı" yazar; model çıktısı değildir.
+- Veri kaynağı değişmedi (onaylanan OYS sonuçları, mevcut özet ucu).
+- Doğrulama: `npm test` 218 passed (Node 22.14 için geçici yamayla), build ve lint temiz; gerçek API (bellek modu) ve 20 sentetik sonuçla tarayıcıda görüldü.
+- CROSS_TEAM_REQUEST → Zeynep: `POST /api/teacher/assistant/ask` (Semra'nın isteği) açılırsa asistan cevabı bu sayfaya eklenebilir.
+- Öneri metinlerini Semra'nın veya bir fen öğretmeninin gözden geçirmesi iyi olur.
+
+## Kiko öneri kutusu (2026-11-29)
+
+- `components/teacher/KikoIdeas.tsx`, `features/teacher/activities.ts`: eşik altı her kazanımda Kiko görselli kutu; konuya göre öneriler, deney/simülasyon/Wordwall bağlantıları, yarışma için hazır sorular, Kahoot ve Wooclap ana sayfaları.
+- Bağlantılar `data/seeds/content_twins.json`'daki doğrulanmış kayıtlardan; 2026-11-29'da 200 döndü (YouTube videosu oEmbed ile). İçerik seed'den kopyalandı: seed değişirse bu liste de güncellenmeli.
+- Kutu "önceden hazırlanmış öneri, canlı yapay zekâ cevabı değil" notunu taşır.
+- Doğrulama: `npm test` 219 passed (Node 22.14 için geçici yamayla), build ve lint temiz; tarayıcıda görüldü.
+
+## Sayfa başlıkları (2026-11-29, kullanıcı geri bildirimi)
+
+- Öğretmen sayfalarında başlık üstündeki küçük etiket (eyebrow) kaldırıldı: başlığı tekrar ediyordu. 8-A bilgisi sınıf sayfasının açıklamasına taşındı.
+- `styles/tokens.css`: `--text-page` 36–42 px → 28–32 px. **Öğrenci sayfa başlıklarını da küçültür** (aynı `PageHeader`); öğrenci etiketleri değiştirilmedi.
+- CROSS_TEAM_REQUEST → Zilan: ortak tasarım token'ı değişti, görünümü onaylar mısın?
+- Doğrulama: `npm test` 219 passed (Node 22.14 için geçici yamayla), build ve lint temiz; 8 öğretmen sayfasında 29 px ve yatay taşma yok. Öğrenci sayfaları tarayıcıda kontrol edilmedi.
+
+## Kiko kutusu kısaltıldı (2026-11-29, kullanıcı geri bildirimi)
+
+- "Yeniden anlatın" maddesi, "hazır öneri / bağlantı kontrolü" notu ve ara başlıklar kaldırıldı; bağlantılar tek satır düzeninde; zemin `--color-shell`.
+- Kutuda artık "canlı yapay zekâ değil" notu yok (kullanıcı kararı). Bölüm açıklamasındaki "Öneriler kural tabanlıdır" duruyor. Bağlantıların son kontrol tarihi `features/teacher/activities.ts` yorumunda (2026-11-29).
+- Doğrulama: `npm test` 219 passed (Node 22.14 için geçici yamayla), build ve lint temiz; tarayıcıda görüldü.
+
 ## Ses arayüzü dala alındı (2026-11-29)
 
 - Kullanıcı Zilan'ın onay verdiğini belirtti; `apps/web` değişikliği commit edildi, yama dosyası kaldırıldı.

@@ -12,7 +12,6 @@ export function EvidencePage({ data }: { data: TeacherDashboardResponse }) {
     <div className="stack">
       <PageHeader
         id="evidence-title"
-        eyebrow="İnsan onaylı süreç"
         title="Öğrenme Kanıtları"
         subtitle="Öğrencinin kendi sözleri ile yapay zekânın çıkarımı yan yana. Karar sizin."
       />

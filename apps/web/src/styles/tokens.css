@@ -137,7 +137,7 @@
   --text-md: 1rem; /* body, 16px */
   --text-lg: 1.25rem; /* component title, 20px */
   --text-xl: clamp(1.5rem, 1.3rem + 0.7vw, 1.75rem); /* section title, 24-28px */
-  --text-page: clamp(2.25rem, 1.9rem + 1.4vw, 2.625rem); /* page title, 36-42px */
+  --text-page: clamp(1.75rem, 1.55rem + 0.8vw, 2rem); /* page title, 28-32px */
   --weight-bold: 700;
   --leading-body: 1.6;
   --measure: 68ch;
