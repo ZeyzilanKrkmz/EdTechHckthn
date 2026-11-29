@@ -670,3 +670,26 @@ Etki: gerekçeyi "çünkü …" ile uzatan doğru cevap ipucu basamağına düş
 ### Zilan için
 - Tipler `packages/contracts/generated/contracts.ts` (`ScenarioSummary`), örnek `fixtures/scenario_summary.example.json`. Görev kartı başlığı `title`,
   bölge `zone`, aşama adları `stages[].title`; yardım/destekli başlatma için `assisted_ids[0]`.
+
+## K-030 — öğretmen AI API bağlantısı (2026-11-29)
+
+Görev: issue #32'deki Semra yamasını incele, kendi backend dalında uygula ve dev'e al.
+Dal: feat/zeynep-k030. Kullanıcı uygulama, inceleme ve merge için yetki verdi.
+
+- Üç uç: sınıf overview, atıflı asistan cevabı, oturum özeti.
+- Sınıf arkadaşları sentetik örnek, Ece'nin twin/kanıt/oturumları canlı depodan.
+- Sınav sonuçları ayrı kaynak olarak asistan bağlamına eklenir.
+- İnceleme düzeltmesi: canlı Ece oturumu yoksa sentetik Ece özeti dönmez.
+  Reset sonrası silinen oturum 404, sentetik sınıf arkadaşlarının örnek özetleri kullanılabilir.
+- Backend parametresi TYPE_CHECKING ile KikoBackend olarak tiplendi.
+- Beklenen: PR #31'in tükettiği yanıt biçimleri korunur, testler ve kontrat üretimi geçer.
+
+Bilinen demo sınırı: AI örnek sınıf kimlikleri ile DB örnek öğrencilerinin kimlikleri
+Ece dışında farklıdır. is_sample=true döner. Analiz bugün Derin Deniz görevi içindir.
+
+Doğrulama (Windows, MOCK_MODE=true, bellek deposu)
+- tests/contract + tests/integration — 174 passed (8 K-030 testi dahil).
+- Değişen Python dosyalarında ruff check ve ruff format --check temiz.
+- mypy — 47 kaynak dosyasında hata yok.
+- export_contracts.py — contracts up to date.
+- Canlı Ollama/PostgreSQL ve PR #31 arayüzü bu koşuda çalıştırılmadı.

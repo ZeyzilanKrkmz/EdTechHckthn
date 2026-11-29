@@ -75,6 +75,8 @@ describe("TeacherView", () => {
 
   it("shows assisted and independent scores separately on the overview", async () => {
     vi.spyOn(api, "getTeacherDashboard").mockResolvedValue(dashboard([]));
+    // the overview reads the whole class, not just the demo student
+    vi.spyOn(api, "getClassDashboard").mockResolvedValue(dashboard([]));
     renderView("/ogretmen/genel-bakis");
     const independent = await screen.findByTestId("score-independent");
     expect(independent.textContent).toContain("35/100");

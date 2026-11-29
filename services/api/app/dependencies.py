@@ -30,6 +30,7 @@ from app.orchestration.oyss_memory import (
 )
 from app.orchestration.oyss_service import OyssService
 from app.orchestration.services import KikoBackend, Ports
+from app.orchestration.teacher_ai import TeacherAIService
 from app.simulation.chat import build_chat_service
 
 log = logging.getLogger("kiko.api")
@@ -103,3 +104,14 @@ def build_backend() -> KikoBackend:
 
 def get_backend(request: Request) -> KikoBackend:
     return request.app.state.backend
+
+
+def get_teacher_ai(request: Request) -> TeacherAIService:
+    """Öğretmen AI servisi (K-030): ilk istekte bir kez kurulur, sonra paylaşılır."""
+    svc = getattr(request.app.state, "teacher_ai", None)
+    if svc is None:
+        from app.ai.teacher.assistant import build_teacher_assistant
+
+        svc = TeacherAIService(request.app.state.backend, build_teacher_assistant())
+        request.app.state.teacher_ai = svc
+    return svc

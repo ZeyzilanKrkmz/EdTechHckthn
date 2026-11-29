@@ -53,17 +53,53 @@ function renderPage() {
 }
 
 describe("ClassOutcomesPage", () => {
-  it("shows coverage, the top struggle, server order and the full long text", async () => {
+  it("counts students per topic, suggests actions and lists each outcome once", async () => {
     vi.spyOn(oyssApi, "classOutcomes").mockResolvedValue(
-      summary([stat(LONG), stat("Gaz basıncı", { action: "none", low_data: true })]),
+      summary([
+        stat(LONG, { topic: "sivi_basinci" }),
+        stat("Gaz basıncı örneği", { topic: "gaz_basinci", below_threshold: 2, action: "targeted_practice" }),
+        stat("İklim kazanımı", { below_threshold: 0, action: "none" }),
+      ]),
     );
     renderPage();
     await screen.findByText(/sonucu yüklenen: 20/);
-    expect(screen.getByRole("heading", { name: "En çok zorlanılan kazanım" })).toBeTruthy();
-    const items = screen.getAllByRole("listitem");
-    expect(items[0].textContent).toContain("Sınıfla tekrar öner");
-    expect(items[1].textContent).toContain("Veri az");
-    expect(screen.getAllByText(LONG).length).toBeGreaterThan(0);
+
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("20 öğrencinin 12 tanesi eşiğin altında");
+    expect(text).toContain("Deney: farklı yüksekliklerinden delinmiş");
+    expect(text).toContain("Eşik altındaki 2 öğrenciye ek çalışma verin.");
+    expect(text).toContain("karar öğretmenindir");
+    expect(screen.getAllByText("En çok zorlanılan")).toHaveLength(1);
+    // Shown once: the full text in the details, no second "all outcomes" copy.
+    expect(screen.getAllByText(LONG)).toHaveLength(1);
+    expect(screen.getAllByText("İklim kazanımı")).toHaveLength(1);
+  });
+
+  it("puts short ideas in Kiko's box with safe links", async () => {
+    vi.spyOn(oyssApi, "classOutcomes").mockResolvedValue(
+      summary([stat("Sıvı kazanımı", { topic: "sivi_basinci" })]),
+    );
+    renderPage();
+    const box = await screen.findByRole("complementary", { name: "Kiko'nun önerisi" });
+    expect(box.textContent).not.toContain("Yeniden anlatın");
+    expect(box.textContent).toContain("Cevap: Eşittir.");
+    const links = Array.from(box.querySelectorAll("a"));
+    expect(links.map((a) => a.textContent)).toEqual(
+      expect.arrayContaining([expect.stringContaining("PhET"), expect.stringContaining("Kahoot"), expect.stringContaining("Wooclap")]),
+    );
+    for (const a of links) {
+      expect(a.getAttribute("href")).toMatch(/^https:\/\//);
+      expect(a.getAttribute("rel")).toBe("noopener noreferrer");
+    }
+  });
+
+  it("gives no suggestions when nobody is below the threshold", async () => {
+    vi.spyOn(oyssApi, "classOutcomes").mockResolvedValue(
+      summary([stat("İklim kazanımı", { below_threshold: 0, action: "none" })]),
+    );
+    renderPage();
+    await screen.findByText("Bu eşikte eşik altında kalan öğrenci yok.");
+    expect(screen.queryByRole("complementary", { name: "Kiko'nun önerisi" })).toBeNull();
   });
 
   it("asks the server again with the chosen threshold", async () => {

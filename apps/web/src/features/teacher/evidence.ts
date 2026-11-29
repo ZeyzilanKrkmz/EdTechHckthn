@@ -10,6 +10,14 @@ export function useTeacherDashboard(studentId: string = DEMO_STUDENT_ID) {
   });
 }
 
+/** The whole class (no student filter). Shares its key with the content review, so both stay in sync. */
+export function useClassDashboard() {
+  return useQuery({
+    queryKey: ["teacher-dashboard", "class"],
+    queryFn: ({ signal }) => api.getClassDashboard(signal),
+  });
+}
+
 /** AI output is only a suggestion: "validated" never means a final teacher decision. */
 export type EvidenceState = "suggests_resolved" | "needs_review";
 

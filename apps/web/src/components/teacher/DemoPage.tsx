@@ -25,7 +25,7 @@ export function DemoPage() {
 
   return (
     <div className="stack">
-      <PageHeader id="demo-title" eyebrow="Sunum aracı" title="Demo Ayarları" subtitle="Demo verilerini kontrollü biçimde başlangıç durumuna döndürün." />
+      <PageHeader id="demo-title" title="Demo Ayarları" subtitle="Demo verilerini kontrollü biçimde başlangıç durumuna döndürün." />
       <section className="danger-panel fx-soft fx-tone-danger" aria-labelledby="reset-title">
         <div>
           <p className="danger-panel__eyebrow">Tehlikeli işlem</p>
