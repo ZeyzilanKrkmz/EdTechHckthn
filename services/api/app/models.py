@@ -15,7 +15,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-CONTRACT_VERSION = "2.0.0"
+CONTRACT_VERSION = "2.1.0"
 
 # --------------------------------------------------------------------------- #
 # Base
@@ -374,6 +374,164 @@ class DemoResetResponse(StrictModel):
     evidence_count: int = Field(ge=0)
 
 
+# --------------------------------------------------------------------------- #
+# API: OYSS kazanım sonuçları (contract 2.1, docs/specs/oyss-kazanim-spec.md)
+# --------------------------------------------------------------------------- #
+
+ClassId = Annotated[str, Field(pattern=r"^cls_[a-z0-9_]+$", max_length=64)]
+ExamId = Annotated[str, Field(pattern=r"^exm_[a-z0-9]+$", max_length=64)]
+Sha256Hex = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+Ratio = Annotated[float, Field(ge=0, le=1, description="Başarı oranı, 0..1")]
+Points = Annotated[float, Field(ge=0, le=1000, description="Puan (küsuratlı olabilir)")]
+OutcomeText = Annotated[str, Field(min_length=1, max_length=1000, description="Kazanım metni")]
+
+OYSS_DISCLAIMER = (
+    "Sınav sonuçları Kiko ustalık skorunu değiştirmez; tek sınav kesin teşhis değildir."
+)
+
+
+class ExamSitting(str, Enum):
+    asil = "asil"
+    mazeret = "mazeret"
+
+
+class ExamFileStatus(str, Enum):
+    """Önizleme ve onayda bir dosyanın durumu."""
+
+    ready = "ready"  # kaydedilebilir
+    saved = "saved"  # onayda kaydedildi
+    unmatched = "unmatched"  # tam ad sınıfta yok ya da birden çok öğrenciye uyuyor
+    already_imported = "already_imported"  # aynı dosya (sha256) daha önce yüklendi
+    already_has_result = "already_has_result"  # öğrencinin bu sınav sonucu zaten var
+    changed_since_preview = "changed_since_preview"  # onayda sha256 önizlemedekinden farklı
+    unreadable = "unreadable"  # OYS raporu değil ya da güvenli okunamadı
+
+
+class ExamWarningCode(str, Enum):
+    blank_score_skipped = "blank_score_skipped"
+    total_mismatch = "total_mismatch"
+
+
+class OutcomeAction(str, Enum):
+    class_review = "class_review"  # "Sınıfla tekrar öner"
+    targeted_practice = "targeted_practice"  # "Bu öğrencilere çalışma öner"
+    none = "none"
+
+
+class ExamInfo(StrictModel):
+    academic_year: str = Field(pattern=r"^\d{4}-\d{4}$")
+    course: str = Field(min_length=1, max_length=120)
+    exam_name: str = Field(min_length=1, max_length=200, description="Asıl/Mazeret eki olmadan")
+    grade: int = Field(ge=1, le=12)
+
+
+class ExamWarning(StrictModel):
+    code: ExamWarningCode
+    message: str = Field(max_length=300)
+
+
+class OutcomeScore(StrictModel):
+    """Bir öğrencinin bir kazanımdaki sonucu: puanlar ve maksimumlar ayrı toplanıp bölünür."""
+
+    outcome: OutcomeText
+    topic: Topic | None = None
+    points: Points
+    max_points: Points = Field(gt=0)
+    ratio: Ratio
+    question_count: int = Field(ge=1)
+
+
+class ExamPreviewRow(StrictModel):
+    file_name: str = Field(min_length=1, max_length=255)
+    sha256: Sha256Hex
+    status: ExamFileStatus
+    message: str | None = Field(default=None, max_length=300)
+    full_name: str | None = Field(default=None, max_length=120, description="Dosyadaki ad soyad")
+    student_id: StudentId | None = None
+    exam: ExamInfo | None = None
+    sitting: ExamSitting | None = None
+    total_points: Points | None = None
+    skipped_questions: list[int] = Field(default_factory=list, max_length=100)
+    warnings: list[ExamWarning] = Field(default_factory=list, max_length=20)
+    outcomes: list[OutcomeScore] = Field(default_factory=list, max_length=100)
+
+
+class ExamPreviewResponse(StrictModel):
+    class_id: ClassId
+    rows: list[ExamPreviewRow]
+    ready_count: int = Field(ge=0)
+
+
+class ExamConfirmRow(StrictModel):
+    file_name: str = Field(min_length=1, max_length=255)
+    status: ExamFileStatus
+    message: str | None = Field(default=None, max_length=300)
+    student_id: StudentId | None = None
+    exam_id: ExamId | None = None
+
+
+class ExamConfirmResponse(StrictModel):
+    class_id: ClassId
+    rows: list[ExamConfirmRow]
+    saved_count: int = Field(ge=0)
+
+
+class StudentExamOutcomes(StrictModel):
+    exam_id: ExamId
+    exam: ExamInfo
+    total_points: Points
+    max_total: Points
+    outcomes: list[OutcomeScore]
+
+
+class StudentOutcomesResponse(StrictModel):
+    student_id: StudentId
+    disclaimer: str = OYSS_DISCLAIMER
+    exams: list[StudentExamOutcomes]
+
+
+class ClassOutcomeStat(StrictModel):
+    outcome: OutcomeText
+    topic: Topic | None = None
+    students_with_data: int = Field(ge=1)
+    below_threshold: int = Field(ge=0)
+    average_ratio: Ratio
+    question_count: int = Field(ge=1)
+    lost_points: Points
+    low_data: bool = Field(
+        description="5'ten az öğrencinin verisi var; 'en çok zorlanılan' sayılmaz"
+    )
+    action: OutcomeAction
+    reason: str = Field(max_length=300, description="Önerinin sayısal gerekçesi")
+    below_threshold_students: list[StudentId]
+
+
+class ClassOutcomesResponse(StrictModel):
+    class_id: ClassId
+    exam_id: ExamId
+    exam: ExamInfo
+    threshold: int = Field(ge=0, le=100, description="Eşik, yüzde")
+    roster_size: int = Field(ge=0)
+    students_with_results: int = Field(ge=0)
+    coverage_text: str = Field(max_length=200)
+    top_struggles: list[ClassOutcomeStat] = Field(max_length=3)
+    outcomes: list[ClassOutcomeStat]
+    disclaimer: str = OYSS_DISCLAIMER
+    generated_at: datetime
+
+
+class CreateStudentRequest(StrictModel):
+    full_name: str = Field(min_length=3, max_length=120)
+    class_id: ClassId
+    grade: int = Field(ge=1, le=12)
+
+
+class CreateStudentResponse(StrictModel):
+    class_id: ClassId
+    full_name: str = Field(min_length=3, max_length=120)
+    student: StudentTwin
+
+
 # Models exported to JSON Schema / TypeScript (order = output order).
 EXPORTED_MODELS: tuple[type[BaseModel], ...] = (
     StudentTwin,
@@ -389,4 +547,10 @@ EXPORTED_MODELS: tuple[type[BaseModel], ...] = (
     SimulationEvaluateResponse,
     TeacherDashboardResponse,
     DemoResetResponse,
+    ExamPreviewResponse,
+    ExamConfirmResponse,
+    StudentOutcomesResponse,
+    ClassOutcomesResponse,
+    CreateStudentRequest,
+    CreateStudentResponse,
 )

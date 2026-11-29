@@ -135,3 +135,84 @@ class EvidenceEvaluator(Protocol):
     def evaluate(self, session: SimulationSession) -> EvaluationResult:
         """Return a validated LearningEvidence. Must never touch the twin or DB."""
         ...
+
+
+# --------------------------------------------------------------------------- #
+# OYSS data ports (Gizem, GIZEM-DB-06). Until then: app/orchestration/oyss_memory.py
+# --------------------------------------------------------------------------- #
+
+
+@dataclass(frozen=True)
+class RosterEntry:
+    student_id: str
+    full_name: str  # DB-only field (student_twins.full_name); not in the StudentTwin contract
+
+
+@dataclass(frozen=True)
+class StoredQuestion:
+    number: int
+    outcome: str
+    max_points: float
+    points: float
+
+
+@dataclass(frozen=True)
+class ExamRecord:
+    exam_id: str
+    class_id: str
+    academic_year: str
+    course: str
+    exam_name: str
+    grade: int
+
+
+@dataclass(frozen=True)
+class ExamImportItem:
+    """One student's result from one file, saved inside a single confirm transaction."""
+
+    sha256: str
+    file_name: str
+    student_id: str
+    sitting: str
+    questions: tuple[StoredQuestion, ...]
+
+
+class ClassDirectory(Protocol):
+    def class_exists(self, class_id: str) -> bool: ...
+    def roster(self, class_id: str) -> list[RosterEntry]: ...
+    def class_of(self, student_id: str) -> str | None: ...
+
+    def add_student(self, twin: StudentTwin, class_id: str, full_name: str) -> None:
+        """Create the twin and its class membership atomically. Same full name in class -> raise
+        `DuplicateStudentError`."""
+        ...
+
+
+class DuplicateStudentError(Exception):
+    pass
+
+
+class ExamResultRepository(Protocol):
+    def find_exam(
+        self, class_id: str, academic_year: str, course: str, exam_name: str
+    ) -> ExamRecord | None: ...
+    def has_import(self, sha256: str) -> bool: ...
+    def has_result(self, student_id: str, exam_id: str) -> bool: ...
+
+    def save_imports(self, exam: ExamRecord, items: list[ExamImportItem]) -> None:
+        """Atomically create the exam (if new) and every item.
+
+        Unique: sha256, (student, exam, question).
+        """
+        ...
+
+    def latest_exam(self, class_id: str) -> ExamRecord | None: ...
+    def get_exam(self, exam_id: str) -> ExamRecord | None: ...
+    def exams_for_student(self, student_id: str) -> list[ExamRecord]: ...
+    def questions(self, student_id: str, exam_id: str) -> list[StoredQuestion]: ...
+    def students_with_results(self, exam_id: str) -> list[str]: ...
+    def reset_class(self, class_id: str) -> None: ...
+
+
+class OutcomeTopicMap(Protocol):
+    def topic_of(self, outcome: str) -> Topic | None: ...

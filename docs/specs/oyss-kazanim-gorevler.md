@@ -57,7 +57,8 @@ Yapılacaklar:
 
 Kabul kriterleri:
 - 20 sentetik dosyanın önizlemesi doğru: 16 numarada 6. soru atlanmış, 18 numara aynı sınava bağlanmış.
-- CSV, PDF ve `.xlsm` 422 ile reddediliyor.
+- CSV, PDF ve `.xlsm` dosyaları kendi satırında `unreadable` olarak işaretleniyor, kaydedilmiyor; çoklu yüklemede
+  diğer dosyalar etkilenmiyor. MEB raporundaki genel `bin → macroEnabled` tanımı makro sayılmıyor (gerçek dosyada var).
 - Açılmış boyutu sınırı aşan sentetik zip ve dış varlık (XXE) içeren XML testle reddediliyor.
 - Hiçbir şey kaydedilmiyor; loglarda öğrenci adı yok.
 

@@ -3,7 +3,7 @@
   "info": {
     "title": "Kiko API",
     "description": "Kiko MVP — 8. sınıf Fen Bilimleri, Basınç ünitesi. Human-in-the-loop.",
-    "version": "2.0.0"
+    "version": "2.1.0"
   },
   "paths": {
     "/api/health": {
@@ -426,10 +426,366 @@
           }
         }
       }
+    },
+    "/api/teacher/exams/preview": {
+      "post": {
+        "tags": [
+          "oyss"
+        ],
+        "summary": "Preview",
+        "description": "Nothing is stored. Each row carries the file's sha256 for the confirm step.",
+        "operationId": "preview_api_teacher_exams_preview_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_preview_api_teacher_exams_preview_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamPreviewResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teacher/exams/confirm": {
+      "post": {
+        "tags": [
+          "oyss"
+        ],
+        "summary": "Confirm",
+        "description": "The same files are re-sent; the server re-reads them. Client scores are never accepted.",
+        "operationId": "confirm_api_teacher_exams_confirm_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_confirm_api_teacher_exams_confirm_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExamConfirmResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teacher/students/{student_id}/outcomes": {
+      "get": {
+        "tags": [
+          "oyss"
+        ],
+        "summary": "Student Outcomes",
+        "operationId": "student_outcomes_api_teacher_students__student_id__outcomes_get",
+        "parameters": [
+          {
+            "name": "student_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^stu_[a-z0-9_]+$",
+              "title": "Student Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentOutcomesResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/teacher/classes/{class_id}/outcomes": {
+      "get": {
+        "tags": [
+          "oyss"
+        ],
+        "summary": "Class Outcomes",
+        "operationId": "class_outcomes_api_teacher_classes__class_id__outcomes_get",
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^cls_[a-z0-9_]+$",
+              "title": "Class Id"
+            }
+          },
+          {
+            "name": "exam_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^exm_[a-z0-9]+$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Exam Id"
+            }
+          },
+          {
+            "name": "threshold",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 0,
+              "default": 50,
+              "title": "Threshold"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassOutcomesResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/students": {
+      "post": {
+        "tags": [
+          "oyss"
+        ],
+        "summary": "Create Student",
+        "operationId": "create_student_api_students_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateStudentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreateStudentResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Bulunamadı",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Geçersiz istek",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Çakışma",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Body_confirm_api_teacher_exams_confirm_post": {
+        "properties": {
+          "class_id": {
+            "type": "string",
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id"
+          },
+          "files": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "sha256": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Sha256",
+            "description": "Önizlemedeki sha256, dosyalarla aynı sırada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "class_id",
+          "files",
+          "sha256"
+        ],
+        "title": "Body_confirm_api_teacher_exams_confirm_post"
+      },
+      "Body_preview_api_teacher_exams_preview_post": {
+        "properties": {
+          "class_id": {
+            "type": "string",
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id"
+          },
+          "files": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files",
+            "description": "MEB OYS öğrenci raporları (.xlsx)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "class_id",
+          "files"
+        ],
+        "title": "Body_preview_api_teacher_exams_preview_post"
+      },
       "ChatMessage": {
         "properties": {
           "role": {
@@ -457,6 +813,175 @@
           "kiko"
         ],
         "title": "ChatRole"
+      },
+      "ClassOutcomeStat": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Outcome",
+            "description": "Kazanım metni"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Topic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "students_with_data": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Students With Data"
+          },
+          "below_threshold": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Below Threshold"
+          },
+          "average_ratio": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Average Ratio",
+            "description": "Başarı oranı, 0..1"
+          },
+          "question_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Question Count"
+          },
+          "lost_points": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Lost Points",
+            "description": "Puan (küsuratlı olabilir)"
+          },
+          "low_data": {
+            "type": "boolean",
+            "title": "Low Data",
+            "description": "5'ten az öğrencinin verisi var; 'en çok zorlanılan' sayılmaz"
+          },
+          "action": {
+            "$ref": "#/components/schemas/OutcomeAction"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Reason",
+            "description": "Önerinin sayısal gerekçesi"
+          },
+          "below_threshold_students": {
+            "items": {
+              "type": "string",
+              "maxLength": 64,
+              "pattern": "^stu_[a-z0-9_]+$"
+            },
+            "type": "array",
+            "title": "Below Threshold Students"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outcome",
+          "students_with_data",
+          "below_threshold",
+          "average_ratio",
+          "question_count",
+          "lost_points",
+          "low_data",
+          "action",
+          "reason",
+          "below_threshold_students"
+        ],
+        "title": "ClassOutcomeStat"
+      },
+      "ClassOutcomesResponse": {
+        "properties": {
+          "class_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id"
+          },
+          "exam_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^exm_[a-z0-9]+$",
+            "title": "Exam Id"
+          },
+          "exam": {
+            "$ref": "#/components/schemas/ExamInfo"
+          },
+          "threshold": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Threshold",
+            "description": "Eşik, yüzde"
+          },
+          "roster_size": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Roster Size"
+          },
+          "students_with_results": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Students With Results"
+          },
+          "coverage_text": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Coverage Text"
+          },
+          "top_struggles": {
+            "items": {
+              "$ref": "#/components/schemas/ClassOutcomeStat"
+            },
+            "type": "array",
+            "maxItems": 3,
+            "title": "Top Struggles"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/ClassOutcomeStat"
+            },
+            "type": "array",
+            "title": "Outcomes"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Sınav sonuçları Kiko ustalık skorunu değiştirmez; tek sınav kesin teşhis değildir."
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "class_id",
+          "exam_id",
+          "exam",
+          "threshold",
+          "roster_size",
+          "students_with_results",
+          "coverage_text",
+          "top_struggles",
+          "outcomes",
+          "generated_at"
+        ],
+        "title": "ClassOutcomesResponse"
       },
       "ComponentHealth": {
         "type": "string",
@@ -549,6 +1074,63 @@
           "why_template"
         ],
         "title": "ContentTwin"
+      },
+      "CreateStudentRequest": {
+        "properties": {
+          "full_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Full Name"
+          },
+          "class_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id"
+          },
+          "grade": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Grade"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "full_name",
+          "class_id",
+          "grade"
+        ],
+        "title": "CreateStudentRequest"
+      },
+      "CreateStudentResponse": {
+        "properties": {
+          "class_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id"
+          },
+          "full_name": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Full Name"
+          },
+          "student": {
+            "$ref": "#/components/schemas/StudentTwin"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "class_id",
+          "full_name",
+          "student"
+        ],
+        "title": "CreateStudentResponse"
       },
       "DemoResetResponse": {
         "properties": {
@@ -664,6 +1246,332 @@
           "error"
         ],
         "title": "ErrorResponse"
+      },
+      "ExamConfirmResponse": {
+        "properties": {
+          "class_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ExamConfirmRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "saved_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Saved Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "class_id",
+          "rows",
+          "saved_count"
+        ],
+        "title": "ExamConfirmResponse"
+      },
+      "ExamConfirmRow": {
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "File Name"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ExamFileStatus"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^stu_[a-z0-9_]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
+          },
+          "exam_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^exm_[a-z0-9]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exam Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file_name",
+          "status"
+        ],
+        "title": "ExamConfirmRow"
+      },
+      "ExamFileStatus": {
+        "type": "string",
+        "enum": [
+          "ready",
+          "saved",
+          "unmatched",
+          "already_imported",
+          "already_has_result",
+          "changed_since_preview",
+          "unreadable"
+        ],
+        "title": "ExamFileStatus",
+        "description": "Önizleme ve onayda bir dosyanın durumu."
+      },
+      "ExamInfo": {
+        "properties": {
+          "academic_year": {
+            "type": "string",
+            "pattern": "^\\d{4}-\\d{4}$",
+            "title": "Academic Year"
+          },
+          "course": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Course"
+          },
+          "exam_name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Exam Name",
+            "description": "Asıl/Mazeret eki olmadan"
+          },
+          "grade": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 1.0,
+            "title": "Grade"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "academic_year",
+          "course",
+          "exam_name",
+          "grade"
+        ],
+        "title": "ExamInfo"
+      },
+      "ExamPreviewResponse": {
+        "properties": {
+          "class_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^cls_[a-z0-9_]+$",
+            "title": "Class Id"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ExamPreviewRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "ready_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Ready Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "class_id",
+          "rows",
+          "ready_count"
+        ],
+        "title": "ExamPreviewResponse"
+      },
+      "ExamPreviewRow": {
+        "properties": {
+          "file_name": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "File Name"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ExamFileStatus"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name",
+            "description": "Dosyadaki ad soyad"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "pattern": "^stu_[a-z0-9_]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
+          },
+          "exam": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExamInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sitting": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExamSitting"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_points": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000.0,
+                "minimum": 0.0,
+                "description": "Puan (küsuratlı olabilir)"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Points"
+          },
+          "skipped_questions": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Skipped Questions"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/ExamWarning"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Warnings"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/OutcomeScore"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Outcomes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "file_name",
+          "sha256",
+          "status"
+        ],
+        "title": "ExamPreviewRow"
+      },
+      "ExamSitting": {
+        "type": "string",
+        "enum": [
+          "asil",
+          "mazeret"
+        ],
+        "title": "ExamSitting"
+      },
+      "ExamWarning": {
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ExamWarningCode"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ExamWarning"
+      },
+      "ExamWarningCode": {
+        "type": "string",
+        "enum": [
+          "blank_score_skipped",
+          "total_mismatch"
+        ],
+        "title": "ExamWarningCode"
       },
       "HealthResponse": {
         "properties": {
@@ -851,6 +1759,74 @@
           "detail"
         ],
         "title": "MatchedSignal"
+      },
+      "OutcomeAction": {
+        "type": "string",
+        "enum": [
+          "class_review",
+          "targeted_practice",
+          "none"
+        ],
+        "title": "OutcomeAction"
+      },
+      "OutcomeScore": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Outcome",
+            "description": "Kazanım metni"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Topic"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "points": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Points",
+            "description": "Puan (küsuratlı olabilir)"
+          },
+          "max_points": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Max Points",
+            "description": "Puan (küsuratlı olabilir)"
+          },
+          "ratio": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Ratio",
+            "description": "Başarı oranı, 0..1"
+          },
+          "question_count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Question Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outcome",
+          "points",
+          "max_points",
+          "ratio",
+          "question_count"
+        ],
+        "title": "OutcomeScore",
+        "description": "Bir öğrencinin bir kazanımdaki sonucu: puanlar ve maksimumlar ayrı toplanıp bölünür."
       },
       "PerformanceType": {
         "type": "string",
@@ -1113,6 +2089,79 @@
           "completed"
         ],
         "title": "SimulationState"
+      },
+      "StudentExamOutcomes": {
+        "properties": {
+          "exam_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^exm_[a-z0-9]+$",
+            "title": "Exam Id"
+          },
+          "exam": {
+            "$ref": "#/components/schemas/ExamInfo"
+          },
+          "total_points": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Total Points",
+            "description": "Puan (küsuratlı olabilir)"
+          },
+          "max_total": {
+            "type": "number",
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Max Total",
+            "description": "Puan (küsuratlı olabilir)"
+          },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/OutcomeScore"
+            },
+            "type": "array",
+            "title": "Outcomes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "exam_id",
+          "exam",
+          "total_points",
+          "max_total",
+          "outcomes"
+        ],
+        "title": "StudentExamOutcomes"
+      },
+      "StudentOutcomesResponse": {
+        "properties": {
+          "student_id": {
+            "type": "string",
+            "maxLength": 64,
+            "pattern": "^stu_[a-z0-9_]+$",
+            "title": "Student Id"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer",
+            "default": "Sınav sonuçları Kiko ustalık skorunu değiştirmez; tek sınav kesin teşhis değildir."
+          },
+          "exams": {
+            "items": {
+              "$ref": "#/components/schemas/StudentExamOutcomes"
+            },
+            "type": "array",
+            "title": "Exams"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "student_id",
+          "exams"
+        ],
+        "title": "StudentOutcomesResponse"
       },
       "StudentTwin": {
         "properties": {

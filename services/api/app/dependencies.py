@@ -21,6 +21,13 @@ from app.ai.config import AISettings
 from app.ai.evaluator import build_evidence_evaluator
 from app.db import seed
 from app.orchestration.ai_health import AIHealthProbe
+from app.orchestration.oyss_memory import (
+    MemoryClassDirectory,
+    MemoryExamRepository,
+    MemoryOutcomeTopicMap,
+    TwinsWithAdded,
+)
+from app.orchestration.oyss_service import OyssService
 from app.orchestration.services import KikoBackend, Ports
 from app.simulation.chat import build_chat_service
 
@@ -52,9 +59,13 @@ def build_backend() -> KikoBackend:
         ai.strict_ai,
         ai.evidence_hint_downgrade,
     )
+    # OYSS (contract 2.1): temporary in-memory adapters until GIZEM-DB-06 (Postgres) lands.
+    directory = MemoryClassDirectory(repos.twins)
+    twins = TwinsWithAdded(repos.twins, directory)
+    oyss = OyssService(twins, directory, MemoryExamRepository(), MemoryOutcomeTopicMap())
     return KikoBackend(
         Ports(
-            twins=repos.twins,
+            twins=twins,
             contents=repos.contents,
             evidence=repos.evidence,
             sessions=repos.sessions,
@@ -63,6 +74,7 @@ def build_backend() -> KikoBackend:
             chat=build_chat_service(ai),
             evaluator=build_evidence_evaluator(ai),
             ai_health=AIHealthProbe(ai),
+            oyss=oyss,
         )
     )
 

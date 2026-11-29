@@ -1,0 +1,59 @@
+{
+  "student_id": "stu_ece_8a",
+  "disclaimer": "Sınav sonuçları Kiko ustalık skorunu değiştirmez; tek sınav kesin teşhis değildir.",
+  "exams": [
+    {
+      "exam_id": "exm_426dd0a0e122b600",
+      "exam": {
+        "academic_year": "2026-2027",
+        "course": "Fen Bilimleri",
+        "exam_name": "1. Dönem 1. Ortak Yazılı Sınavı",
+        "grade": 8
+      },
+      "total_points": 64.0,
+      "max_total": 100.0,
+      "outcomes": [
+        {
+          "outcome": "Mevsimlerin oluşumunu Dünya'nın eksen eğikliği ve Güneş etrafındaki hareketiyle ilişkilendirir.",
+          "topic": null,
+          "points": 25.0,
+          "max_points": 35.0,
+          "ratio": 0.7142857142857143,
+          "question_count": 2
+        },
+        {
+          "outcome": "İklim ve hava olayları arasındaki farkı örneklerle açıklar.",
+          "topic": null,
+          "points": 12.0,
+          "max_points": 15.0,
+          "ratio": 0.8,
+          "question_count": 1
+        },
+        {
+          "outcome": "Katı basıncını etkileyen değişkenleri deneyerek keşfeder.",
+          "topic": "kati_basinci",
+          "points": 14.0,
+          "max_points": 20.0,
+          "ratio": 0.7,
+          "question_count": 1
+        },
+        {
+          "outcome": "Sıvı basıncını etkileyen değişkenleri deneyerek açıklar.",
+          "topic": "sivi_basinci",
+          "points": 4.0,
+          "max_points": 15.0,
+          "ratio": 0.26666666666666666,
+          "question_count": 1
+        },
+        {
+          "outcome": "Gaz basıncının günlük yaşamdaki uygulamalarına örnek verir.",
+          "topic": "gaz_basinci",
+          "points": 9.0,
+          "max_points": 15.0,
+          "ratio": 0.6,
+          "question_count": 1
+        }
+      ]
+    }
+  ]
+}
