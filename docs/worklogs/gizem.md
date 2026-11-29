@@ -181,3 +181,13 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 
 - `infra/postgres/.env.example` → `.env` kopyalanıp şifre doldurulur, sonra `docker compose up -d --wait`.
 - Zeynep: kök compose'a alınırken servis, healthcheck ve volume `infra/postgres/docker-compose.yml`'den taşınabilir.
+
+## K-026 b — oturum türünün kalıcılığı (2026-11-29)
+
+- `SimulationSessionRepository.save` (memory ve Postgres) artık `performance_type` yazıyor; yalnız `independent → assisted`. Yükseltme `conflict`, hiçbir alan yazılmaz.
+- Migration gerekmedi (sütun vardı).
+
+### CROSS_TEAM_REQUEST
+
+- Zeynep: backend değişikliği yapılabilir (istemci `assisted` derse oturumu düşürüp `save`).
+- Semra (Y11): 24 içeriği Gizem inceleyip onayladı (2026-11-28); `needs_human_review` bayrağının "video izlendi" anlamına gelip gelmediği netleşmeden değiştirilmedi.

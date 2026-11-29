@@ -28,7 +28,7 @@ from app.models import (
 )
 from app.orchestration.ports import SimulationSession
 from app.repositories import errors
-from app.repositories.rules import checked_mastery
+from app.repositories.rules import checked_mastery, checked_performance_type
 
 
 def make_engine(url: URL | str | None = None) -> Engine:
@@ -242,7 +242,10 @@ class PostgresSimulationSessionRepository:
             )
 
     def save(self, session: SimulationSession) -> None:
-        """Yalnız state ve transcript değişir. Başka yazarın mesajını ezen kayıt reddedilir."""
+        """state, transcript ve (yalnız independent -> assisted) performance_type yazılır.
+
+        Başka yazarın mesajını ezen kayıt reddedilir.
+        """
         transcript = [m.model_dump(mode="json") for m in session.transcript]
         with _transaction(self._engine) as db:
             row = db.get(tables.SimulationSession, session.session_id, with_for_update=True)
@@ -250,6 +253,9 @@ class PostgresSimulationSessionRepository:
                 raise errors.session_missing()
             if transcript[: len(row.transcript)] != row.transcript:
                 raise errors.conflict("Oturum başka bir istekle güncellendi.")
+            row.performance_type = checked_performance_type(
+                PerformanceType(row.performance_type), session.performance_type
+            ).value
             row.state = session.state.value
             row.transcript = transcript
             row.updated_at = func.now()
