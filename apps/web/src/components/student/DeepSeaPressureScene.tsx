@@ -244,7 +244,8 @@ export function DeepSeaPressureScene({
                   </text>
                 )}
                 <text className="scene__density" x={tank.x + tank.w / 2} y={bottom + 56} textAnchor="middle">
-                  {WATER_LABEL[water]} ({formatDensity(DENSITY[water])})
+                  {/* the density figure is a number like the others: it waits for the comparison step */}
+                  {scene.showNumbers ? `${WATER_LABEL[water]} (${formatDensity(DENSITY[water])})` : WATER_LABEL[water]}
                 </text>
               </g>
             ))}
