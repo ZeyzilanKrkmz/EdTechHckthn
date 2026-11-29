@@ -115,6 +115,18 @@ describe("DeepSeaPressureScene", () => {
     expect(container.querySelectorAll("[aria-hidden=true]").length).toBeGreaterThan(3);
   });
 
+  it("is fog only before the first answer: no tank, no measure, no tank labels", () => {
+    const m = deriveMission("misconception_present", "idle");
+    const { container } = render(<DeepSeaPressureScene stage={m.stage} scene={m.scene} fill={SAME_WATER} fogged />);
+    const svg = container.querySelector("svg")!;
+    expect(container.querySelector("[data-testid=deep-sea-scene]")?.getAttribute("data-fogged")).toBe("true");
+    expect(svg.querySelector(".scene__fog")).not.toBeNull();
+    expect(svg.querySelector(".scene__sub, .scene__dot")).toBeNull();
+    expect(svg.textContent).not.toMatch(/Dar tank|Geniş tank|5 m(?!etre)|birim/);
+    expect(svg.textContent).toMatch(/Önce senin tahminin/);
+    expect(svg.querySelector("desc")?.textContent).toMatch(/sisle kaplı/);
+  });
+
   it("shows things one step later: ruler, then arrows, then numbers", () => {
     const first = show("misconception_present").container;
     expect(first.textContent).not.toMatch(/5 m(?!etre)/);

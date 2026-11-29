@@ -22,6 +22,20 @@ test.describe("mission: scenario and state machine", () => {
     await expect(page.getByText(/baraj/i)).toHaveCount(0);
   });
 
+  test("the stage is fog until the first answer, then the tanks appear (guess first, then observe)", async ({ page }) => {
+    await page.goto(STUDENT.tasks);
+    const scene = page.getByTestId("deep-sea-scene");
+    await expect(scene).toHaveAttribute("data-fogged", "true");
+    await expect(scene).not.toContainText("Dar tank");
+    await expect(scene).not.toContainText("Geniş tank");
+    await expect(scene.locator(".scene__sub")).toHaveCount(0);
+
+    await answer(page, ANSWERS[0], 2);
+    await expect(scene).toHaveAttribute("data-fogged", "false");
+    await expect(scene).toContainText("Dar tank");
+    await expect(scene).toContainText("Geniş tank");
+  });
+
   test("the stepper and the scene follow the same stage", async ({ page }) => {
     await page.goto(STUDENT.tasks);
     const scene = page.getByTestId("deep-sea-scene");

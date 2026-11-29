@@ -106,3 +106,8 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+
+/* until the first answer the stage is fog only: no tank, no measure */
+.scene__fog {
+  fill: color-mix(in oklch, var(--color-bg-raised) 70%, var(--color-surface-elevated));
+}

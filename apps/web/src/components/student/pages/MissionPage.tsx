@@ -204,6 +204,8 @@ interface Props {
  */
 export function MissionPage({ chat, mission, kikoMood }: Props) {
   const [enlarged, setEnlarged] = useState(false);
+  // guess first, then observe: the stage stays in fog until the student's first answer (S2-06)
+  const fogged = mission.stage === "misconception_present" && !chat.messages.some((m) => m.role === "student");
   const fill = mission.scene.showDensity ? FRESH_AND_SALT : SAME_WATER;
   const presence = useKikoPresence(chat);
   // the mission starts when the student opens it: Kiko's opening comes from the backend
@@ -237,7 +239,7 @@ export function MissionPage({ chat, mission, kikoMood }: Props) {
         <div className="split__stage">
           <div className={enlarged ? "stage-cap stage-cap--open" : "stage-cap"}>
             <ExperimentStage caption="Göreli model: sayılar mutlak değil, yalnız karşılaştırma içindir.">
-              <DeepSeaPressureScene stage={mission.stage} scene={mission.scene} fill={fill} />
+              <DeepSeaPressureScene stage={mission.stage} scene={mission.scene} fill={fill} fogged={fogged} />
             </ExperimentStage>
             <button
               type="button"

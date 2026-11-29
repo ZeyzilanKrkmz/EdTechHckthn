@@ -332,4 +332,5 @@ Dal: `fix/zilan-demo-findings` (`origin/dev` üzerinden).
 - Doğrulama (yerel): tsc, oxlint temiz, vitest 189/189, Playwright (MSW) 99/99 (`--workers=3`), sahne ekran görüntüsü elle kontrol edildi.
 - K-027 a: twin `mastered` ise görev tamamlandı sayılır; görev sayfası yeni oturum/sohbet açmaz, kapanış kartı ve "Tamamlandı" etiketi görünür, ana ekranda da etiket. Test: `e2e/student.spec.ts` (mastered twin, sohbet isteği yok).
 - L-2: `splitReasoning` (`features/teacher/evidence.ts`) `ai_reasoning` metnini "Sonraki adım:" işaretinden böler; kartta ayrı "Sonraki adım" kutusu (yeniden yazım yok, işaret yoksa kutu yok). Birim ve e2e testli.
-- Açık: K-026 b "Cümle başlatıcı iste" yardımı (Gizem `performance_type` bağımlılığı), S2-06.
+- S2-06: öğrencinin ilk cevabına kadar sahne yalnız sis ve "Önce senin tahminin: dipteki basınçlar sence nasıl?" sorusu; tank, denizaltı, etiket ve ölçü ilk mesajdan sonra görünür (`fogged` prop, `data-fogged`). Birim ve e2e testli; ekran görüntüsü elle bakıldı, görsel olarak sade.
+- Açık: K-026 b "Cümle başlatıcı iste" yardımı (Gizem `performance_type` bağımlılığı).

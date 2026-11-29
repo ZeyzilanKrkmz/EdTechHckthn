@@ -19,6 +19,8 @@ const NARROW = { x: 500, w: 110 };
 const NARROW_BOTTOM = TOP + DEPTH_M.narrow * PX_PER_M;
 const WIDE_BOTTOM = TOP + DEPTH_M.wide * PX_PER_M;
 
+const FOG_DESC = "Sahne sisle kaplı. Önce tahminini Kiko'ya anlat; sonra tanklar görünecek.";
+
 const STAGE_DESC: Record<MissionStage, string> = {
   misconception_present: "Geniş ve dar iki tank yan yana; ikisinde de su 5 metre. Henüz ölçüm gösterilmiyor.",
   depth_probe: "İki tankta da su 5 metre yüksekliğinde. Derinlik cetveli gösteriliyor.",
@@ -111,10 +113,13 @@ export function DeepSeaPressureScene({
   stage,
   scene,
   fill,
+  fogged = false,
 }: {
   stage: MissionStage;
   scene: MissionView["scene"];
   fill: Fill;
+  /** Until the student's first answer: only fog and the question, no tank, no measure (guess first, then observe). */
+  fogged?: boolean;
 }) {
   const reduced = useReducedMotion() ?? false;
   const titleId = useId();
@@ -127,15 +132,24 @@ export function DeepSeaPressureScene({
   const wideSalt = particles(fill.wide === "salt" ? 16 : 0, WIDE.x, WIDE.w, TOP, WIDE_BOTTOM, 47);
 
   return (
-    <div className={`scene${scene.calm ? " scene--calm" : ""}`} data-testid="deep-sea-scene" data-stage={stage}>
+    <div className={`scene${scene.calm ? " scene--calm" : ""}`} data-testid="deep-sea-scene" data-stage={stage} data-fogged={fogged}>
       <svg className="scene__svg" viewBox="0 0 700 450" role="img" aria-labelledby={`${titleId} ${descId}`}>
         <title id={titleId}>Derin Deniz ve basınç: geniş tank ile dar tank karşılaştırması</title>
-        <desc id={descId}>{STAGE_DESC[stage]}</desc>
+        <desc id={descId}>{fogged ? FOG_DESC : STAGE_DESC[stage]}</desc>
 
         <rect className="scene__sky" x="0" y="0" width="700" height={TOP} aria-hidden="true" />
         <rect className="scene__ground" x="0" y={TOP} width="700" height={450 - TOP} aria-hidden="true" />
         <line className="scene__surface" x1="0" y1={TOP} x2="700" y2={TOP} aria-hidden="true" />
 
+        {fogged ? (
+          <g aria-hidden="true">
+            <rect className="scene__fog" x="0" y={TOP} width="700" height={450 - TOP} />
+            <text className="scene__question" x="350" y="270" textAnchor="middle">
+              Önce senin tahminin: dipteki basınçlar sence nasıl?
+            </text>
+          </g>
+        ) : (
+          <>
         <Water x={NARROW.x} y={TOP} w={NARROW.w} h={NARROW_BOTTOM - TOP} />
         <Water x={WIDE.x} y={TOP} w={WIDE.w} h={WIDE_BOTTOM - TOP} />
 
@@ -241,6 +255,8 @@ export function DeepSeaPressureScene({
               </g>
             ))}
           </g>
+        )}
+          </>
         )}
       </svg>
     </div>
