@@ -82,8 +82,14 @@ $("record").onclick = async () => {
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: true, noiseSuppression: true } });
-  } catch {
-    status("Mikrofona erişilemedi. Yazarak devam edebilirsin.");
+  } catch (error) {
+    const reasons = {
+      NotAllowedError: "Mikrofon izni verilmedi. Adres çubuğundaki simgeden izin verip sayfayı yenile.",
+      NotFoundError: "Mikrofon bulunamadı. Bir mikrofon bağlayıp tekrar dene.",
+      NotReadableError: "Mikrofon başka bir uygulama tarafından kullanılıyor olabilir.",
+    };
+    const reason = reasons[error?.name] ?? "Mikrofona erişilemedi.";
+    status(`${reason} Yazarak devam edebilirsin. (${error?.name ?? "bilinmeyen hata"})`);
     return;
   }
   const chunks = [];
