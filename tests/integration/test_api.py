@@ -542,9 +542,12 @@ def test_client_cannot_upgrade_assisted_task_to_independent(client: TestClient) 
     assert_error(r, 409, "conflict")
 
 
-def test_client_cannot_downgrade_or_switch_mid_session(client: TestClient) -> None:
+def test_client_can_only_downgrade_mid_session(client: TestClient) -> None:
+    """K-026 b: help used -> assisted (allowed); back to independent -> 409."""
     sid = chat(client, "merhaba").json()["session_id"]
-    assert_error(chat(client, "devam", sid, performance_type="assisted"), 409, "conflict")
+    down = chat(client, "devam", sid, performance_type="assisted")
+    assert down.status_code == 200 and down.json()["performance_type"] == "assisted"
+    assert_error(chat(client, "tekrar", sid, performance_type="independent"), 409, "conflict")
 
 
 def test_matching_claim_is_accepted(client: TestClient) -> None:

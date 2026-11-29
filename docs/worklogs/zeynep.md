@@ -624,3 +624,26 @@ Etki: gerekçeyi "çünkü …" ile uzatan doğru cevap ipucu basamağına düş
 - Gözlem: öneriler kişisel (yanılgı, bağımsız skordan seviye, etkin format) ama örnek sınıfın 23 öğrencisi aynı başlangıç durumunda → hepsine
   aynı 3 içerik. Demoda kişiselleştirmeyi göstermek için örnek sınıf verisi çeşitlenmeli (Semra'nın G-6 dağılımı; Gizem).
 - Not: Playwright mock suite `artifacts/ui/final/*.png`'yi her koşuda yeniden yazıyor (Zilan); commit'lere girmemeli.
+
+## K-026 b (backend) + yeni senaryoların kaydı (K-031, K-032) (2026-11-29)
+
+**Durum:** done. PR açık; **önce Gizem'in PR #19'u** (oturum `performance_type`'ını kalıcı yazar) merge edilmeli — bu branch onu içeriyor.
+
+### Ne değişti
+- `orchestration/services.py` `_chat`: mesajdaki `performance_type="assisted"` bağımsız oturumu **tek yönlü** destekliye düşürür (yardım,
+  ör. cümle başlatıcı, kullanıldı). Yükseltme (destekli → bağımsız) hâlâ 409. Yeni oturumda da geçerli. Kanıt destekli olur: destekli skoru artırır,
+  bağımsız skoru ve yanılgı etiketini değiştirmez.
+- `SCENARIOS`: `dalgic_gol_01` (sıvı), `bataklik_kar_ayakkabisi_01` (katı), `zirve_balon_01` (gaz) — hepsi bağımsız. Senaryo içerikleri Semra'nın
+  PR #16'sında (`app/simulation/scenarios.py`).
+
+### Doğrulama
+- `tests/integration/test_assisted_claim.py` (5): yardımla gönderilen yoğunluk cevabı → kanıt `assisted`, bağımsız 35 kalır, yanılgı durur; düşürme
+  sonraki mesajlarda korunur ve geri yükseltme 409; üç yeni senaryo kayıtlı ve bağımsız başlıyor. `test_api.py`: eski "düşürme 409" testi yeni kurala
+  çevrildi. PR #19 olmadan kalıcılık testi kırmızı (bağımlılık kanıtı).
+- Backend 161 passed; Postgres 92 passed; ruff + mypy temiz.
+- Birleşik deneme (bu branch + PR #16 + PR #21): backend 161, `tests/ai` 1498 passed (tek kırmızı bilinen Windows testi). Üç yeni senaryo HTTP
+  üzerinden tamamlanıyor: dalgıç sıvı +35 `ready_for_gaz_basinci`; bataklık katı +35 ve zirve gaz +35 `needs_teacher_review`.
+- Zilan'ın PR #21'i yardım kullanılınca `performance_type: "assisted"` gönderiyor; bu PR'dan önce merge edilirse backend 409 döner.
+
+### Merge sırası
+1. PR #19 (Gizem) → 2. bu PR → 3. PR #21 (Zilan) ve PR #16 (Semra; yeni senaryolar backend'de kayıtlı olunca uçtan uca çalışır).
