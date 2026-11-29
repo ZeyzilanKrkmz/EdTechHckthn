@@ -74,6 +74,29 @@ test.describe("Baros with a custom twin", () => {
     await expect(page.getByTestId("zone-derin_deniz_ussu")).toHaveAttribute("data-status", "mastered");
     await expect(page.getByTestId("fog-derin_deniz_ussu")).toHaveCount(0);
   });
+
+  test("K-027 a: a mastered twin means the task is done: no new chat, closing card, Tamamlandı", async ({ page }) => {
+    const mastered = {
+      ...eceTwin,
+      topic_mastery: {
+        sivi_basinci: { ...eceTwin.topic_mastery.sivi_basinci, status: "mastered", independent_score: 70 },
+      },
+    };
+    const chatRequests: string[] = [];
+    page.on("request", (r) => r.url().includes("/api/simulation/chat") && chatRequests.push(r.method()));
+    await page.route("**/api/twin/**", (r) => r.fulfill({ json: mastered }));
+
+    await page.goto(STUDENT.tasks);
+    await expect(page.getByTestId("mission-complete")).toBeVisible();
+    await expect(page.getByTestId("already-done")).toContainText("Tamamlandı");
+    await expect(page.getByLabel("Cevabını yaz")).toHaveCount(0);
+    await expect(page.locator("[data-role=kiko]")).toHaveCount(0);
+    await page.waitForTimeout(500);
+    expect(chatRequests).toEqual([]);
+
+    await page.goto(STUDENT.home);
+    await expect(page.getByTestId("active-mission").getByText("Tamamlandı")).toBeVisible();
+  });
 });
 
 for (const mood of ["curious", "thinking", "happy", "concerned"]) {

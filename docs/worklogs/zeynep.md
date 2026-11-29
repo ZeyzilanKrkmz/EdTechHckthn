@@ -613,3 +613,60 @@ Etki: gerekçeyi "çünkü …" ile uzatan doğru cevap ipucu basamağına düş
 - PR #17 incelemesi (Zeynep): çakışma yok; backend 6 koşuda 6/6 yeşil (Gizem'in gördüğü tek seferlik düşüş tekrarlanmadı);
   Postgres 135 passed. Notlar: örnek sınıf yüklüyken `student_id`'siz dashboard 24 kart; `0003` uygulandıktan sonra eski koda dönülürse
   API "bilinmeyen revision" ile açılmaz; Gizem'in dosyalarında 106 ruff uyarısı (ortak kapsam dışında, bilgi).
+
+## Öğretmen "İçerik Önerileri" sayfası revizyonu — PR #20 (2026-11-29)
+
+**Durum:** PR #20 açık (`feat/zeynep-content-review`), Semra inceleyici. Ürün sahibi kararı; alan Zilan'ın (`apps/web`), Zilan bilgilendirilecek.
+- Sayfa artık yalnız öğrencilere **gösterilen** içerikleri listeliyor (öğrenci ekranıyla aynı kural), tüm sınıf için gruplu ("N öğrenciye gösteriliyor"),
+  öğrenci filtresiyle; üstte "Öğrencilerinize en uygun içerikleri seçip sunuyoruz; aşağıdan inceleyebilirsiniz." Gizlenen içerik, kural kutusu ve
+  "Kuralla gizlenen" sayacı kaldırıldı.
+- Doğrulama: tsc + oxlint temiz; vitest (Docker'da Node 22) 191/191; Playwright mock 99/99; gerçek veriyle 24 öğrenci, 6 içerik, filtre çalışıyor.
+- Gözlem: öneriler kişisel (yanılgı, bağımsız skordan seviye, etkin format) ama örnek sınıfın 23 öğrencisi aynı başlangıç durumunda → hepsine
+  aynı 3 içerik. Demoda kişiselleştirmeyi göstermek için örnek sınıf verisi çeşitlenmeli (Semra'nın G-6 dağılımı; Gizem).
+- Not: Playwright mock suite `artifacts/ui/final/*.png`'yi her koşuda yeniden yazıyor (Zilan); commit'lere girmemeli.
+
+## K-026 b (backend) + yeni senaryoların kaydı (K-031, K-032) (2026-11-29)
+
+**Durum:** done. PR açık; **önce Gizem'in PR #19'u** (oturum `performance_type`'ını kalıcı yazar) merge edilmeli — bu branch onu içeriyor.
+
+### Ne değişti
+- `orchestration/services.py` `_chat`: mesajdaki `performance_type="assisted"` bağımsız oturumu **tek yönlü** destekliye düşürür (yardım,
+  ör. cümle başlatıcı, kullanıldı). Yükseltme (destekli → bağımsız) hâlâ 409. Yeni oturumda da geçerli. Kanıt destekli olur: destekli skoru artırır,
+  bağımsız skoru ve yanılgı etiketini değiştirmez.
+- `SCENARIOS`: `dalgic_gol_01` (sıvı), `bataklik_kar_ayakkabisi_01` (katı), `zirve_balon_01` (gaz) — hepsi bağımsız. Senaryo içerikleri Semra'nın
+  PR #16'sında (`app/simulation/scenarios.py`).
+
+### Doğrulama
+- `tests/integration/test_assisted_claim.py` (5): yardımla gönderilen yoğunluk cevabı → kanıt `assisted`, bağımsız 35 kalır, yanılgı durur; düşürme
+  sonraki mesajlarda korunur ve geri yükseltme 409; üç yeni senaryo kayıtlı ve bağımsız başlıyor. `test_api.py`: eski "düşürme 409" testi yeni kurala
+  çevrildi. PR #19 olmadan kalıcılık testi kırmızı (bağımlılık kanıtı).
+- Backend 161 passed; Postgres 92 passed; ruff + mypy temiz.
+- Birleşik deneme (bu branch + PR #16 + PR #21): backend 161, `tests/ai` 1498 passed (tek kırmızı bilinen Windows testi). Üç yeni senaryo HTTP
+  üzerinden tamamlanıyor: dalgıç sıvı +35 `ready_for_gaz_basinci`; bataklık katı +35 ve zirve gaz +35 `needs_teacher_review`.
+- Zilan'ın PR #21'i yardım kullanılınca `performance_type: "assisted"` gönderiyor; bu PR'dan önce merge edilirse backend 409 döner.
+
+### Merge sırası
+1. PR #19 (Gizem) → 2. bu PR → 3. PR #21 (Zilan) ve PR #16 (Semra; yeni senaryolar backend'de kayıtlı olunca uçtan uca çalışır).
+
+## GET /api/scenarios — görev kataloğu (kontrat 2.2.0) (2026-11-29)
+
+**Durum:** done. Branch `feat/zeynep-scenarios-api` = dev + PR #16 (Semra, senaryo kaydı) + PR #23 (backend kaydı). **Önce #16 ve #23 merge edilmeli.**
+
+### Ne değişti
+- Kontrat 2.2.0 (yalnız ekleme): `ScenarioStage {state, title}`, `ScenarioSummary {scenario_id, assisted_ids, title, topic, zone, setting, opening, stages, misconception}`.
+  Fixture `scenario_summary.example.json`; OpenAPI + TS yeniden üretildi.
+- `app/orchestration/scenario_catalog.py`: alanlar kayıttan üretilir — içerik Semra'nın `app.simulation.scenarios.SCENARIOS`'u (`title`, `setting`,
+  `first/second.title`, `target_misconception`, açılış `reply_options(opening_misconception)`), açılabilirlik backend `SCENARIOS`'u; `zone` = `ZONE_TOPIC`'in tersi.
+  Yalnız ikisinin de bildiği bağımsız görevler listelenir; destekli sürümler (`other_ids` ∩ backend'de assisted) `assisted_ids`'te.
+- `misconception` alanı **hedef yanılgı etiketi** (`target_misconception`); spec'teki `misconception` bir denetleyici adı, arayüze anlamsız.
+- `GET /api/scenarios` → `list[ScenarioSummary]` (kayıt sırası: Derin Deniz, dalgıç, bataklık, zirve).
+
+### Doğrulama
+- `tests/integration/test_scenarios_api.py` (4): dört görev sırayla; Derin Deniz'in destekli sürümü; konu/bölge eşleşmesi; aşama durumları
+  `depth_probe`/`density_transfer`; yanılgı etiketi izinli listede; **`opening` = görev başlarken Kiko'nun gerçek ilk cümlesi** (her görev);
+  destekli sürüm destekli başlıyor; spec'i olmayan ya da yalnız destekli kayıt listelenmiyor.
+- Backend 166 passed; `tests/ai` 1550 passed (UTF-8 modunda; tek kırmızı bilinen Windows 503/504); ruff + mypy temiz; kontratlar güncel.
+
+### Zilan için
+- Tipler `packages/contracts/generated/contracts.ts` (`ScenarioSummary`), örnek `fixtures/scenario_summary.example.json`. Görev kartı başlığı `title`,
+  bölge `zone`, aşama adları `stages[].title`; yardım/destekli başlatma için `assisted_ids[0]`.

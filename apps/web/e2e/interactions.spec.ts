@@ -17,7 +17,7 @@ test.describe("Kiko's first-visit introduction", () => {
     await page.waitForTimeout(2500);
     await expect(bubble).toBeVisible();
     // and it does not cover the main content's primary action
-    await expect(page.getByRole("link", { name: "Göreve devam et" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Göreve başla" })).toBeVisible();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
     await bubble.getByRole("button", { name: "Kiko'nun mesajını kapat" }).click();
@@ -83,7 +83,7 @@ test.describe("card interactions", () => {
 
   test("the primary button uses the shared gradient and keeps a visible focus ring", async ({ page }) => {
     await page.goto(STUDENT.home);
-    const cta = page.getByRole("link", { name: "Göreve devam et" });
+    const cta = page.getByRole("link", { name: "Göreve başla" });
     expect(await cta.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("gradient");
     await cta.focus();
     await page.keyboard.press("Tab");

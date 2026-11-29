@@ -318,3 +318,36 @@ Status: done locally on `feat/zilan-gamification`; not committed or pushed.
 - Profil: `/ogrenci/profil` (seviye, mühür, anahtarlar, konu durumları, ikiz hikâyesi) ve `/ogretmen/profil` (demo kimlik, öğrenci sayısı, bekleyen kanıt). Profil menüsündeki "Profilim" artık gerçekten gider; Ayarlar/Yardım/Bildirim hâlâ "demo sürümünde yok" der.
 - Varsayım: oyun öğeleri (seviye eşikleri, görev metinleri) ürün sahibi onayı bekliyor. Backend'e yeni alan gerekmedi.
 - Test: tsc, oxlint, vitest 188/188, playwright 99/99 (axe + taşma, profil sayfaları dahil), build başarılı. Ekran görüntüleri: artifacts/ui/twin/.
+
+## Demo bulguları (Zeynep E1.6) ve Semra K-022/K-023/K-026 metinleri (2026-11-29)
+
+Dal: `fix/zilan-demo-findings` (`origin/dev` üzerinden).
+
+- Senaryo tek hikâye: sahne, görev kartı, ana ekran, rozet, öğretmen etiketi ve mock cümlesi "iki tank, ikisinde de su 5 m" (K-022). Başlıklar Semra'nın onaylı metinleri.
+- Sahne: geniş tank solda, dar tank sağda; derinlik cetveli ilk gösterim, oklar `density_transfer`'da, sayılar `ready_to_evaluate`'te (K-023). Yoğunluk aşamasında biri tatlı, biri tuzlu su aynı anda görünür; su türü düğmesi kalktı (sabit eşleme).
+- Formül alt yazısı kalktı (K-026 a); tek nötr başlatıcı "Bence ... çünkü ...".
+- Değerlendirme başarılı olunca `["recommend", studentId]` sorgusu yenileniyor ("Sana Önerilenler" eski kalmıyor).
+- Kapanış kartında alıntı zaten noktayla bitiyorsa ikinci nokta eklenmiyor.
+- `e2e/live.spec.ts` cümleleri `tests/ai/test_api_wiring.py` `DEMO` cümleleriyle hizalandı (yedekler duruyor). Canlı (Docker) koşu bu oturumda ÇALIŞTIRILMADI.
+- Doğrulama (yerel): tsc, oxlint temiz, vitest 189/189, Playwright (MSW) 99/99 (`--workers=3`), sahne ekran görüntüsü elle kontrol edildi.
+- K-027 a: twin `mastered` ise görev tamamlandı sayılır; görev sayfası yeni oturum/sohbet açmaz, kapanış kartı ve "Tamamlandı" etiketi görünür, ana ekranda da etiket. Test: `e2e/student.spec.ts` (mastered twin, sohbet isteği yok).
+- L-2: `splitReasoning` (`features/teacher/evidence.ts`) `ai_reasoning` metnini "Sonraki adım:" işaretinden böler; kartta ayrı "Sonraki adım" kutusu (yeniden yazım yok, işaret yoksa kutu yok). Birim ve e2e testli.
+- S2-06: öğrencinin ilk cevabına kadar sahne yalnız sis ve "Önce senin tahminin: dipteki basınçlar sence nasıl?" sorusu; tank, denizaltı, etiket ve ölçü ilk mesajdan sonra görünür (`fogged` prop, `data-fogged`). Birim ve e2e testli; ekran görüntüsü elle bakıldı, görsel olarak sade.
+- Açık: K-026 b "Cümle başlatıcı iste" yardımı (Gizem `performance_type` bağımlılığı).
+
+### PR #18 inceleme düzeltmeleri (Semra, 2026-11-29)
+- Çubuk etiketleri su türünü yazıyor ("Dar tank · tuzlu su", "Geniş tank · tatlı su"): dar tankın 5,2'si şekil etkisi gibi okunmasın.
+- Basınç okları her aşamada eşit uzunlukta; fark yalnız `ready_to_evaluate` sayılarında.
+- Mock Kiko cümlesi büyük harfle başlıyor.
+- PR açıklamasındaki "formula caption removed" düzeltildi: alt yazı kaldırılmadı, "Göreli model: sayılar mutlak değil, yalnız karşılaştırma içindir." olarak yeniden yazıldı.
+
+### S2-06 sis düzeltmesi (Semra ikinci inceleme, 2026-11-29)
+- Hata: sis `stage === "misconception_present"` şartına bağlıydı; gerçek backend açılış turunda `depth_probe`'a geçtiği için Docker'da sis, Kiko'nun ilk mesajı gelince kalkıyordu. Mock açılışı `misconception_present` döndürdüğü için MSW testleri bunu göstermedi.
+- Düzeltme: `fogged` yalnız "öğrenci mesajı yok" (ve görev tamamlanmamış) şartına bağlı; mock açılış yanıtı gerçek backend gibi `depth_probe`. e2e testleri açılıştan sonra `depth_probe` + sis durumunu doğruluyor.
+- Ders: mock durumları backend `state_machine` ile karşılaştırılmadan "tamam" denmemeli; `test:e2e:live` hâlâ Docker'a karşı koşulmadı.
+
+### Teslim sonrası notu: "konu tamamlandı" ile "bu görev tamamlandı" (Semra, PR #18 ikinci inceleme)
+- Bugün K-027 a, twin `mastered` ise görevi tamamlandı sayıyor (`StudentExperience.tsx` `taskDone`). Tek görevli demoda doğru.
+- Aynı konuda birden çok görev olunca (Derin Deniz ve Dalgıç ikisi de sıvı basıncı) konu durumu görev durumunu temsil etmez: konu `mastered` olunca ikinci görev de "Tamamlandı" görünür. Ayrım gerekir.
+- Gereken: görev bazında tamamlanma bilgisi. Frontend kanıt listesinden çıkaramaz (öğrenci twin'inde kanıt listesi yok); öğrenciye açık, senaryo bazlı bir alan ya da uç lazım (CROSS_TEAM_REQUEST → Zeynep: `scenario_id` bazında tamamlanma, K-027 b'nin kontrol ettiği "bu senaryoda daha önce kanıt var" bilgisinin öğrenci tarafına açılması).
+- Zilan: bu alan gelince `taskDone` senaryo bazlı okunur; o zamana kadar `mastered` yaklaşımı kalır.

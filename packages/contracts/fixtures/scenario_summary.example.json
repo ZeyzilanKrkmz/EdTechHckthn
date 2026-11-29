@@ -1,0 +1,22 @@
+{
+  "scenario_id": "derin_deniz_baraj_01",
+  "assisted_ids": [
+    "derin_deniz_destekli_01"
+  ],
+  "title": "Derin Deniz: İki tank, bir tahmin",
+  "topic": "sivi_basinci",
+  "zone": "derin_deniz_ussu",
+  "setting": "Derin Deniz Üssü'nde biri geniş, biri dar iki su tankı var; ikisinde de su aynı yükseklikte.",
+  "opening": "Merhaba, ben Kiko! Derin Deniz Üssü'nde iki su tankı var: biri çok geniş, biri dar ama ikisinde de su 5 metre yüksekliğinde. Benim bir tahminim var ama emin değilim: geniş tankın dibine daha çok basınç biner, çünkü içinde çok daha fazla su var. Sen ne düşünüyorsun?",
+  "stages": [
+    {
+      "state": "depth_probe",
+      "title": "Derinlik"
+    },
+    {
+      "state": "density_transfer",
+      "title": "Yoğunluk"
+    }
+  ],
+  "misconception": "sivi_basinci_kap_sekline_baglidir"
+}

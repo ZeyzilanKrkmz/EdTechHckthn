@@ -81,6 +81,26 @@ describe("TeacherView", () => {
     expect(screen.getByTestId("score-assisted").textContent).toContain("70/100");
   });
 
+  it("shows the next step in its own box, split from the AI reasoning", async () => {
+    const withNext = {
+      ...evidence,
+      ai_reasoning: "Öğrenci derinliği doğru ayırdı. Sonraki adım: ipucusuz yeni bir örnek sorun.",
+    };
+    vi.spyOn(api, "getTeacherDashboard").mockResolvedValue(dashboard([withNext], 70));
+    renderView();
+    const card = await screen.findByTestId("evidence-ev_9021");
+    expect(within(card).getByTestId("evidence-next").textContent).toContain("ipucusuz yeni bir örnek sorun.");
+    expect(within(card).getByText("Öğrenci derinliği doğru ayırdı.")).toBeTruthy();
+    expect(card.textContent?.match(/Sonraki adım/g)).toHaveLength(1);
+  });
+
+  it("shows no next-step box when the reasoning has none", async () => {
+    vi.spyOn(api, "getTeacherDashboard").mockResolvedValue(dashboard([evidence], 70));
+    renderView();
+    const card = await screen.findByTestId("evidence-ev_9021");
+    expect(within(card).queryByTestId("evidence-next")).toBeNull();
+  });
+
   it("presents quote and AI reasoning together and labels AI as a suggestion", async () => {
     vi.spyOn(api, "getTeacherDashboard").mockResolvedValue(dashboard([evidence], 70));
     renderView();

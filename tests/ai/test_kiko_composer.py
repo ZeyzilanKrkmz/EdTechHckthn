@@ -20,7 +20,7 @@ import pytest
 from app.ai.config import AISettings
 from app.ai.errors import AIInvalidOutputError, AITimeoutError
 from app.ai.kiko_composer import GuardRejectedError, KikoReplyComposer
-from app.ai.kiko_guard import Violation, check_reply
+from app.ai.kiko_guard import Violation, check_reply, repair_reply
 from app.ai.kiko_prompt import ReplyIntent
 from app.ai.kiko_replies import DETERMINISTIC_REPLIES, MOODS
 from app.ai.provider import LLMMessage
@@ -98,6 +98,12 @@ def test_fixture_reply_reaching_student_never_breaks_socratic_rules(
     elif scenario["expect"] == "llm":
         assert reply.text == scenario["llm_output"]
         assert reply.fallback_used is False
+    elif scenario["expect"] == "repaired":
+        # S2-01: biçim hatası modelin kendi metninden kesilerek onarılır; denetimden geçer.
+        assert reply.text == repair_reply(scenario["llm_output"], intent)
+        assert reply.text != scenario["llm_output"]
+        assert reply.fallback_used is False
+        assert reply.source != "deterministic"
     else:
         assert reply.text in DETERMINISTIC_REPLIES[intent]
         assert reply.fallback_used is True

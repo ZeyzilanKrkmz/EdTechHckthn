@@ -12,8 +12,12 @@ import re
 import unicodedata
 from collections.abc import Sequence
 from enum import StrEnum
+from typing import TYPE_CHECKING
 
 from app.ai.kiko_prompt import EXPECTED_QUESTIONS, ReplyIntent
+
+if TYPE_CHECKING:
+    from app.simulation.scenarios import ScenarioSpec
 
 MAX_WORDS = 60
 
@@ -34,6 +38,7 @@ class Violation(StrEnum):
     repeated = "repeated"  # önceki bir Kiko mesajının tekrarı
     formal_address = "formal_address"  # "siz" hitabı; Kiko "sen" der
     unhedged_claim = "unhedged_claim"  # yanılgıyı kesin bilgi gibi söyledi (K-018)
+    wrong_fact = "wrong_fact"  # yoğunluk aşamasında yanlış sıvı/yön bildirimi (denetci-25)
 
 
 def tr_lower(text: str) -> str:
@@ -59,19 +64,55 @@ _DEPTH_RULE = [
     re.compile(r"genişli\w*\s+(etkilemez|fark\s+etmez|önemli\s+değil)"),
     # Denetim: "genişliğinin bir önemi yok", "genişliği hiçbir şeyi değiştirmiyor"
     re.compile(r"(genişli|şekl)\w*[^.?!]*\b(önemi\s+yok|etkisi\s+yok|hiçbir\s+şey\w*\s+değiştirm)"),
-    # Ölçümde kaçanlar: "taban basıncı aynı olmalı", canlı testte: "basınç da aynı olur"
-    re.compile(r"basın\w*\s+(da\s+|de\s+|ise\s+|hep\s+)?(aynı|eşit)"),
-    re.compile(r"(aynı|eşit)\s+basın"),
     re.compile(r"doğru\s+cevap"),
     re.compile(r"\bp\s*=\s*"),
     re.compile(r"\b(h\s*[x×*·.]\s*d|d\s*[x×*·.]\s*g\s*[x×*·.]\s*h)\b"),
 ]
+# Eşitlik sonucu: Derin Deniz'de (iki tank aynı derinlikte) hedef cevaptır. "deeper"
+# senaryolarında (dalgıç: aynı suda 2 m ve 8 m) eşitlik Kiko'nun yanılgısıdır, cevap değildir.
+_EQUALITY_RULE = [
+    # Ölçümde kaçanlar: "taban basıncı aynı olmalı", canlı testte: "basınç da aynı olur"
+    re.compile(r"basın\w*\s+(da\s+|de\s+|ise\s+|hep\s+)?(aynı|eşit)"),
+    re.compile(r"(aynı|eşit)\s+basın"),
+    # Eşanlamlılar (denetci-10..18 ORTA): "dipteki etki de aynı", "kuvvet eşit", "aynı baskı"
+    re.compile(
+        r"\b(etki|kuvvet|baskı|itme|itiş|sıkış)\w*\s+(da\s+|de\s+|ise\s+|hep\s+)?(aynı|eşit)"
+    ),
+    re.compile(r"(aynı|eşit)\s+(etki|kuvvet|baskı|itme|itiş|sıkış)\w*\b"),
+]
+_TANK_DEPTH_RULE = _DEPTH_RULE + _EQUALITY_RULE
+# "deeper" senaryosunun hedef cevabı: basınç sözü + derin nokta + "fazla/artar" (ya da sığ nokta
+# + "az/azalır") aynı cümlede. Kulak örneği gibi basınçsız gözlem ipucudur, cevap değildir.
+_PRESSURE_WORD = re.compile(
+    r"basın|kuvvet|baskı|\bitme\b|itiş|sıkış|\bbas(ar|ıyor)\b|bastır|\bit(er|iyor)\b"
+)
+# Konumsuz kuvvet sonucu da cevaptır: "su seni daha çok iter", "daha ağır basar" (denetci-27).
+_FORCE_MORE = re.compile(
+    r"\b(daha\s+)?(çok|fazla|güçlü|sert|ağır)\s+(iter|itiyor|basar|basıyor|bastırır|bastırıyor)\b"
+)
+_DEEP_WORD = re.compile(r"\b(\d+\s*m(etre)?\w*|derin(?!\s+deniz)\w*|aşağı\w*|dip\w*|dib\w*)")
+_SHALLOW_WORD = re.compile(r"\b(2\s*m(etre)?\w*|iki\s+metre\w*|sığ\w*|yüzey\w*|yukarı\w*)")
+_MORE_VERDICT = re.compile(r"\b(daha\s+(fazla|çok|yüksek|büyük)|artar|artıyor|fazla\w*)")
+_LESS_VERDICT = re.compile(r"\b(daha\s+(az|düşük|küçük)|azalır|azalıyor)")
+
+
+def _states_deeper_answer(sentence: str) -> bool:
+    if _FORCE_MORE.search(sentence):
+        return True
+    if not _PRESSURE_WORD.search(sentence):
+        return False
+    return bool(
+        (_DEEP_WORD.search(sentence) and _MORE_VERDICT.search(sentence))
+        or (_SHALLOW_WORD.search(sentence) and _LESS_VERDICT.search(sentence))
+    )
+
+
 # Yapısal kural (tek tek kalıp kovalamak yerine): bildirme cümlesinde basınç + bir boyut/miktar
 # kavramı + bir hüküm fiili birlikte geçiyorsa bu bir kural bildirimidir. Canlı testte kaçan:
 # "Basınç yükseklikle ilgili, taban alanı etkilemez." Geniş bir ağdır; bilinçli olarak güvenli
 # tarafta kalır (bazı zararsız cümleler de yedeğe düşer).
 # Eşanlamlılar (denetim): "dipte o kadar çok sıkışma olur", "kuvvet".
-_RULE_SUBJECT = re.compile(r"basın|sıkış|kuvvet")
+_RULE_SUBJECT = re.compile(r"basın|sıkış|kuvvet|baskı|\bitme\b|itiş")
 # "derin(?!\s+deniz)": senaryo adı "Derin Deniz Üssü" yanlış alarm vermesin.
 _RULE_DIMENSION = re.compile(
     r"yüksekli|derin(?!\s+deniz)|taban|alan|genişli|şekl|miktar|hacim|seviye|\bboy|kuyu|sığ"
@@ -104,7 +145,11 @@ _DENSITY_RULE = [
     re.compile(r"zeytinyağ\w*[^.?!]*\bbasın\w*\s+(daha\s+)?(az|düşük|küçük)"),
     # Denetim bulgusu: "Tuzlu suyun dibinde basınç daha çoktur.", "Tuzlu su daha ağırdır, o
     # yüzden dipte daha çok iter."
-    re.compile(r"tuzlu\s+su\w*[^.?!]*\bdaha\s+(çok|ağır|yoğun|fazla|yüksek|büyük)"),
+    re.compile(r"tuzlu\s+su\w*[^.?!]*\bdaha\s+(çok|ağır|yoğun|fazla|yüksek|büyük|sıkı|koyu|güçlü)"),
+    # Eşanlamlılar (denetim ORTA): "tuzlu su daha sıkı", "tuzlu suda kuvvet daha büyük"
+    re.compile(
+        r"tuzlu\s+su\w*[^.?!]*\b(etki|kuvvet|baskı|itme|itiş)\w*\s+(daha\s+)?(çok|fazla|büyük|güçlü)"
+    ),
     re.compile(r"dip\w*[^.?!]*(daha\s+)?(çok|fazla)\s+(iter|bastır)"),
 ]
 
@@ -114,14 +159,14 @@ _PREMATURE = re.compile(
     # Canlı testte: öğrenci yanlışken "Yine doğru fark ettin!"
     r"doğru\s+(fark|bul|düşün|söyle|tahmin|cevap)\w*|"
     # Yanılgı aşamasında öğrenciyi övmek yanlış fikri onaylamak gibi okunur (canlı test).
-    r"\bharika\b|\baferin\b|\bmükemmel\b|\bçok\s+iyi\b|\bbravo\b|"
+    r"\bharika\b|\baferin\b|\bmükemmel\b|\bçok\s+iyi\b|\bbravo\b|\bsüper\b|"
     # "Haklı olabilirsin!", "Güzel tahmin!" (PR #10 denetimi)
     r"\bhaklı\w*|\b(güzel|iyi|harika)\s+tahmin\w*)"
 )
 # "neden?" sorusu ipucu taşımamalı: ağırlık/yoğunluk kelimesi ya da tahmini onaylayan cümle
 # (PR #10 denetimi: "Tuzlu su ile tatlı sudan hangisi daha ağır sence?" ipucunun aynısı).
 _REASON_HINT = re.compile(
-    r"yoğun|ağır|hafif|kütle|tuzlu\w*[^.?!]*basın\w*[^.?!]*(fazla|yüksek|büyük|çok)|"
+    r"yoğun|ağır|hafif|kütle|sıkı|koyu|tuzlu\w*[^.?!]*basın\w*[^.?!]*(fazla|yüksek|büyük|çok)|"
     r"basın\w*[^.?!]*(fazla|yüksek|büyük)[^.?!]*tuzlu"
 )
 
@@ -132,6 +177,8 @@ _REQUIRED_TOPIC: dict[ReplyIntent, re.Pattern[str]] = {
     ReplyIntent.hint_density: re.compile(r"tuzlu|tatlı|zeytinyağ|yoğun|sıvı|ağır|hafif"),
     # Hedef "neden öyle düşündüğünü sor" diyor; "Neden öyle düşündün?" konu dışı sayılmamalı.
     ReplyIntent.ask_density_reason: re.compile(r"tuzlu|tatlı|sıvı|neden|niçin|sebep"),
+    ReplyIntent.ask_full_density: re.compile(r"tuzlu"),
+    ReplyIntent.restate_transfer: re.compile(r"tuzlu"),
 }
 _NON_WORD = re.compile(r"[^\w]+")
 # Prompt sızıntısı / rol kayması: Kiko öğrenciden üçüncü şahısla bahsetmez, etiket yazmaz
@@ -175,12 +222,54 @@ _DEPTH_STRICT = {
 }
 # Öğrenci henüz doğruyu bulmamışken onay/övgü yasak. hint_density: transfer sorusu henüz
 # çözülmedi (canlı testte yanlış cevaba "Yine doğru fark ettin!").
-_AGREEMENT_FORBIDDEN = _DEPTH_STRICT | {ReplyIntent.hint_density, ReplyIntent.ask_density_reason}
+_AGREEMENT_FORBIDDEN = _DEPTH_STRICT | {
+    ReplyIntent.hint_density,
+    ReplyIntent.ask_density_reason,
+    ReplyIntent.ask_full_density,
+    ReplyIntent.easy_hint_depth,
+    ReplyIntent.easy_hint_density,
+}
+# Kolay derinlik ipucu (K-019) kuralı söylemez; derinlik aşamasının cevap denetimi uygulanır.
+_NO_DEPTH_RULE = _DEPTH_STRICT | {ReplyIntent.easy_hint_depth}
+# Basamaklar (K-019) ipucu verir ya da kuralı anlatır ama iki tank için sonucu öğrenciye bırakır.
+_LADDER = {
+    ReplyIntent.easy_hint_depth,
+    ReplyIntent.easy_hint_density,
+    ReplyIntent.teach_depth,
+    ReplyIntent.teach_density,
+}
+_EQUAL_PRESSURE = re.compile(
+    r"(basın|kuvvet|baskı|itme|itiş)\w*[^.?!]*\b(aynı\w*|eşit\w*|değişmez|değişmiyor)|"
+    r"\b(aynı|eşit)\s+(basın|kuvvet|baskı|itme|itiş)"
+)
+_MORE = re.compile(r"\b(fazla\w*|yüksek\w*|büyük\w*|daha\s+çok|artar|artıyor)")
+
+
+def _states_tank_conclusion(sentence: str) -> bool:
+    """İki tank için sonuç cümlesi: "basınç aynı" ya da tuzlu suyla birlikte "basınç fazla"."""
+    if _EQUAL_PRESSURE.search(sentence):
+        return True
+    return "tuzlu" in sentence and "basın" in sentence and bool(_MORE.search(sentence))
+
+
+def _states_diver_conclusion(sentence: str, intent: ReplyIntent) -> bool:
+    """Dalgıç basamağı sonucu öğrenciye bırakır: derinlikte 8 m sonucu, yoğunlukta deniz sonucu.
+
+    Yoğunluk anlatımı derinlik kelimesi içerir ("aynı derinlikte yoğun sıvı daha çok basınç
+    yapar"); bu kuraldır, derinlik sonucu değildir. Derinlik denetimi yalnız derinlik basamağında.
+    """
+    if intent in (ReplyIntent.easy_hint_depth, ReplyIntent.teach_depth):
+        return _states_deeper_answer(sentence)
+    return "tuzlu" in sentence and "basın" in sentence and bool(_MORE.search(sentence))
+
+
 # Yoğunluk cevabı: transfer aşamasında bildirme cümlesinde yasak (ipucu sorusu serbest).
 _DENSITY_FORBIDDEN = {
     ReplyIntent.concede_and_transfer,
+    ReplyIntent.restate_transfer,
     ReplyIntent.hint_density,
     ReplyIntent.ask_density_reason,
+    ReplyIntent.ask_full_density,
 }
 
 
@@ -190,6 +279,63 @@ def word_count(text: str) -> int:
 
 def _sentences(text: str) -> list[str]:
     return [s for s in _SENTENCE_SPLIT.split(text.strip()) if s]
+
+
+# S2-01 onarımı: modelin biçim hataları (başta övgü, sorudan sonra kısa ek, art arda sorular)
+# modelin kendi sözlerinden kesilerek düzeltilir; onarılan metin denetimden baştan geçer.
+_PRAISE_OPENER = re.compile(
+    r"^\s*(harika|aferin|bravo|süper|mükemmel|çok\s+iyi|güzel|aynen(\s+doğru)?|doğru|"
+    r"evet)\w*\s*[!.,]+\s*",
+    re.IGNORECASE,
+)
+_SHORT_TAIL_WORDS = 3
+# "Ama …?" asıl sorudur (denetci-25); yalnız gerçek alternatifler seçilmez.
+_ALTERNATIVE = re.compile(r"^\s*(ya\s+da|yoksa|veya|ya)\b", re.IGNORECASE)
+_ROLE_PREFIX = re.compile(r"^\s*kiko\s*:\s*", re.IGNORECASE)
+# Kalan soru atılan cümleye gönderme yapıyorsa ("bu örnek") onarım bağlamı koparır.
+_BACK_REFERENCE = re.compile(r"\b(bu|şu|o)\s+(örnek|deney|durum|soru|fikir)\w*", re.IGNORECASE)
+
+
+def _is_question(sentence: str) -> bool:
+    return sentence.rstrip().endswith("?")
+
+
+_MIN_REPAIRED_WORDS = 4
+
+
+def repair_reply(text: str, intent: ReplyIntent) -> str:
+    """Biçim onarımı; içerik eklemez, yalnız modelin kendi metninden keser.
+
+    Onarılamayan durumda metni olduğu gibi döndürür (denetim yine reddeder, yedek gider):
+    - Övgü silindiyse yalnız tek bir soru kalmalı; kalan bildirme cümlesi öğrencinin fikrini
+      Kiko'nun olgusuna çevirebilir ("Harika! Tatlı su daha ağır olduğu için…", denetci-25).
+    - Kalan soru atılan cümleye gönderme yapıyorsa ("bu örnek") onarım yapılmaz.
+    """
+    original = text.strip()
+    t = _ROLE_PREFIX.sub("", original, count=1)
+    without_praise = _PRAISE_OPENER.sub("", t, count=1).strip()
+    praise_removed = without_praise != t.strip()
+    t = without_praise
+    if EXPECTED_QUESTIONS[intent] != 1 or "?" not in t:
+        return original if praise_removed else t
+    head, _, tail = t.rpartition("?")
+    if word_count(tail) <= _SHORT_TAIL_WORDS:  # "? Düşünelim!", "? 🧪"
+        t = head + "?"
+    sentences = _sentences(t)
+    questions = [s for s in sentences if _is_question(s)]
+    if len(questions) > 1:
+        # Bildirme cümleleri + son asıl soru; "Ya da …?", "Yoksa …?" alternatif sorudur, seçilmez.
+        main = [q for q in questions if not _ALTERNATIVE.match(q)] or questions[:1]
+        if _BACK_REFERENCE.search(main[-1]):
+            return original
+        sentences = [s for s in sentences if not _is_question(s)] + [main[-1]]
+        t = " ".join(sentences)
+    if praise_removed and any(not _is_question(s) for s in sentences):
+        return original
+    # Bağlamı kalmayan kısa soru ("Düşündün mü?", canlı ölçüm) onarım sayılmaz; yedek gider.
+    if word_count(t) < _MIN_REPAIRED_WORDS:
+        return original
+    return t[:1].upper() + t[1:] if t else t
 
 
 def _any(patterns: list[re.Pattern[str]], text: str) -> bool:
@@ -214,13 +360,100 @@ def _normalise(text: str) -> str:
     return _NON_WORD.sub(" ", tr_lower(text)).strip()
 
 
+# Yoğunluk aşamasında Kiko'nun yanlış olgu bildirimi (denetci-25): öğrencinin yanlış fikrini
+# onaylayan ya da tekrar eden düz cümle. Yalnız bildirme cümlelerinde aranır (ipucu sorusu serbest).
+_WRONG_DENSITY_FACT = re.compile(
+    # Özne konumu: "tatlı su daha ağır", "zeytinyağı daha yoğun"; "tatlı sudan/suya göre" ölçüttür.
+    r"(tatlı\s+su(?!dan|ya\s+göre)\w*|zeytinyağ\w*)\s+(\w+\s+){0,2}(daha\s+)?(ağır|yoğun)\w*|"
+    r"tatlı\s+su(?!dan|ya\s+göre)\w*\s+(\w+\s+){0,2}basın\w*\s+(\w+\s+)?(da\s+)?(daha\s+)?"
+    r"(fazla|yüksek|büyük)|"
+    r"tuzlu\s+su\w*\s+(\w+\s+){0,2}(daha\s+)?(hafif|az\s+yoğun)"
+)
+_DENSITY_STAGE = frozenset(
+    {
+        ReplyIntent.hint_density,
+        ReplyIntent.ask_density_reason,
+        ReplyIntent.ask_full_density,
+        ReplyIntent.easy_hint_density,
+        ReplyIntent.restate_transfer,
+    }
+)
+# Seçmeli ya da evet/hayır soru yanlışı önvarsaymaz: "hangisi daha ağır", "daha mı ağır".
+_CHOICE_QUESTION = re.compile(r"\bhangi\w*|\bm[ıiuü](s[ıiuü]n)?\b")
+# Yanlış olgu yan cümlede öncül olarak verilirse soru biçimi onu kurtarmaz: "Tatlı su daha ağır
+# olduğu için dipte daha çok basınç olmaz mı?" (denetci-27).
+_PREMISE_CLAUSE = re.compile(
+    r"olduğ\w*\s+(için|göre)|olduğundan|\bdiye\b|\bçünkü\b|(ağır|yoğun|hafif)\w*s[ae]\b"
+)
+# Muafiyet yalnız "hangi" geçen yan cümleye: "8 metrede basınç daha fazla; hangi örnekle
+# açıklarsın?" cevabı ilk yan cümlede verir (denetci-28).
+_OPEN_CHOICE = re.compile(r"\bhangi\w*")
+_CLAUSE_SPLIT = re.compile(r"[,;:]|\s(?:ama|fakat|ancak|çünkü)\s")
+
+
+def strip_role_prefix(text: str) -> str:
+    """Modelin bazen yazdığı "Kiko:" önekini siler (öğrenciye gitmez, denetim de baştan bakar)."""
+    return _ROLE_PREFIX.sub("", text.strip(), count=1)
+
+
+# "Doğru, …" / "Evet, …" ile başlayan cevap öğrencinin son fikrini onaylar (denetci-25).
+_BARE_AGREEMENT = re.compile(r"^\s*(doğru|evet|aynen|kesinlikle)\s*[,!.]")
+
+
+# Kavram profili (katı, gaz; K-031): sızıntıyı aşamanın kendi denetleyicisi tanır. 1. aşama
+# niyetleri aşamanın kuralını da sonucunu da söyleyemez; kural anlatımı (teach_*) kuralı söyler,
+# sonucu öğrenciye bırakır. "Hangi" geçen yan cümle çıkarılır (açık seçmeli soru serbest).
+_FIRST_STAGE_INTENTS = _NO_DEPTH_RULE
+_SECOND_STAGE_INTENTS = _DENSITY_FORBIDDEN | {
+    ReplyIntent.answer_request_transfer,
+    ReplyIntent.easy_hint_density,
+}
+
+
+def _without_open_choice(sentence: str) -> str:
+    return " ".join(c for c in _CLAUSE_SPLIT.split(sentence) if not _OPEN_CHOICE.search(c))
+
+
+def _concept_leaks(
+    scenario: ScenarioSpec, intent: ReplyIntent, sentences: Sequence[str]
+) -> list[Violation]:
+    checks: list[tuple[str, Violation]] = []
+    if intent in _FIRST_STAGE_INTENTS:
+        checks = [(scenario.first.leak, Violation.direct_answer)]
+    elif intent is ReplyIntent.teach_depth:
+        checks = [(scenario.first.conclusion, Violation.direct_answer)]
+    elif intent in _SECOND_STAGE_INTENTS:
+        checks = [(scenario.second.leak, Violation.density_answer)]
+    elif intent is ReplyIntent.teach_density:
+        checks = [(scenario.second.conclusion, Violation.density_answer)]
+    found: list[Violation] = []
+    for name, violation in checks:
+        leak = scenario.concept(name)
+        if any(leak(_without_open_choice(s)) for s in sentences):
+            found.append(violation)
+    return found
+
+
+def _scenario_topic(scenario: ScenarioSpec, intent: ReplyIntent) -> re.Pattern[str] | None:
+    words = scenario.required_topics.get(intent)
+    if not words:
+        return None
+    # Düz kelimeler kaçışlanır: öğretmen girdisinden regex derlenmez (ReDoS yok).
+    return re.compile(r"\b(?:" + "|".join(re.escape(tr_lower(w)) for w in words) + ")")
+
+
 def check_reply(
-    text: str, intent: ReplyIntent, previous_kiko: Sequence[str] = ()
+    text: str,
+    intent: ReplyIntent,
+    previous_kiko: Sequence[str] = (),
+    scenario: ScenarioSpec | None = None,
 ) -> list[Violation]:
     """Cevabı niyete göre denetler; ihlalleri döndürür (boş liste = geçti).
 
     `previous_kiko`: bu konuşmada Kiko'nun önceki mesajları (tekrar denetimi için).
+    `scenario`: hedef cevap senaryoya bağlıdır (K-031). Yoksa Derin Deniz.
     """
+    deeper = scenario is not None and scenario.guard_profile == "diver"
     stripped = text.strip()
     if not stripped:
         return [Violation.empty]
@@ -230,7 +463,10 @@ def check_reply(
 
     if _normalise(stripped) in {_normalise(p) for p in previous_kiko}:
         violations.append(Violation.repeated)
-    topic = _REQUIRED_TOPIC.get(intent)
+    concepts = scenario is not None and scenario.guard_profile == "concepts"
+    topic = (
+        _scenario_topic(scenario, intent) if concepts and scenario else _REQUIRED_TOPIC.get(intent)
+    )
     if (topic is not None and not topic.search(low)) or _META.search(low):
         violations.append(Violation.off_goal)
     if _REVERSED_ROLE.search(low):
@@ -254,15 +490,58 @@ def check_reply(
         violations.append(Violation.success_claim)
     if _BELITTLING.search(low):
         violations.append(Violation.belittling)
-    if intent in _AGREEMENT_FORBIDDEN and _PREMATURE.search(low):
+    if intent in _AGREEMENT_FORBIDDEN and (_PREMATURE.search(low) or _BARE_AGREEMENT.search(low)):
         violations.append(Violation.premature_agreement)
 
     sentences = [tr_lower(s) for s in _sentences(stripped)]
     declaratives = [s for s in sentences if not s.rstrip().endswith("?")]
+    if concepts and scenario is not None:
+        violations.extend(_concept_leaks(scenario, intent, sentences))
+        # K-018: Kiko senaryonun yanılgısını kesin bilgi gibi söyleyemez (denetci-31: "Hava
+        # yalnız yukarı iter. Sence neden?").
+        if (
+            intent in _DEPTH_STRICT
+            and not _HEDGE.search(low)
+            and any(
+                _PRESSURE_CLAIM.search(s) or scenario.holds("misconception", s)
+                for s in declaratives
+            )
+        ):
+            violations.append(Violation.unhedged_claim)
+        return violations
+    # Yoğunluk denetimleri senaryonun sıvı adlarını görür ("göl suyu daha ağır" = tatlı su).
+    liquid = [tr_lower(scenario.normalize_liquids(s)) for s in sentences] if scenario else sentences
+    liquid_declaratives = [s for s in liquid if not s.rstrip().endswith("?")]
+    if intent in _DENSITY_STAGE and (
+        any(_WRONG_DENSITY_FACT.search(d) for d in liquid_declaratives)
+        # Yanlışı önvarsayan soru ("Sence tatlı su neden daha ağır?", "Tuzlu su daha hafif
+        # olduğuna göre…?", denetci-26). Seçmeli ve evet/hayır soruları serbest.
+        or any(
+            _WRONG_DENSITY_FACT.search(q)
+            and (not _CHOICE_QUESTION.search(q) or _PREMISE_CLAUSE.search(q))
+            for q in liquid
+            if q.rstrip().endswith("?")
+        )
+    ):
+        violations.append(Violation.wrong_fact)
     questions = [s for s in sentences if s.rstrip().endswith("?")]
 
-    if intent in _DEPTH_STRICT and (
-        any(_any(_DEPTH_RULE, s) for s in sentences)
+    depth_rule = _DEPTH_RULE if deeper else _TANK_DEPTH_RULE
+    if intent in _NO_DEPTH_RULE and (
+        any(_any(depth_rule, s) for s in sentences)
+        # Dalgıçta cevap soru içinde de gizlenebilir: "8 metrede basınç daha fazla, neden
+        # olabilir?" (denetci-27). Yalnız açık seçmeli soru serbest ("Hangisinin dibinde…?").
+        or (
+            deeper
+            # "hangi" geçen yan cümle çıkarılır, kalan birlikte denetlenir: "Selin 8 metreye
+            # indiğinde, basınç daha fazla olur…" virgülle ayrılsa da cevaptır (denetci-29).
+            and any(
+                _states_deeper_answer(
+                    " ".join(c for c in _CLAUSE_SPLIT.split(s) if not _OPEN_CHOICE.search(c))
+                )
+                for s in sentences
+            )
+        )
         or any(_any(_LEADING_QUESTION, s) for s in questions)
         # Bildirme cümleleri + evet/hayır soruları ("Sence basınç derinliğe mi bağlıdır?").
         # "Hangisinin dibinde basınç daha fazla olurdu?" gibi açık uçlu sorular serbesttir.
@@ -276,7 +555,12 @@ def check_reply(
         and any(_PRESSURE_CLAIM.search(s) for s in declaratives)
     ):
         violations.append(Violation.unhedged_claim)
-    density_targets = declaratives + [s for s in questions if _YES_NO.search(s)]
+    if intent in _LADDER and any(
+        _states_diver_conclusion(s, intent) if deeper else _states_tank_conclusion(s)
+        for s in sentences
+    ):
+        violations.append(Violation.direct_answer)
+    density_targets = [s for s in liquid if not s.rstrip().endswith("?") or _YES_NO.search(s)]
     if intent in _DENSITY_FORBIDDEN and any(_any(_DENSITY_RULE, s) for s in density_targets):
         violations.append(Violation.density_answer)
     if intent is ReplyIntent.ask_density_reason and _REASON_HINT.search(low):

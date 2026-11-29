@@ -111,13 +111,11 @@ describe("guidance rail and evidence composer", () => {
     expect(document.querySelectorAll(".kiko-token")).toHaveLength(1);
   });
 
-  it("opens with the A Kuyusu / B Gölü scenario, not a different one", () => {
+  it("opens with the two-tank scenario, not a different one", () => {
     renderChat();
     const first = document.querySelector("[data-role=kiko]")!.textContent!;
-    expect(first).toMatch(/A Kuyusu/);
-    expect(first).toMatch(/B Gölü/);
-    expect(first).toMatch(/50 metre/);
-    expect(first).toMatch(/10 metre/);
+    expect(first).toMatch(/iki su tankı/);
+    expect(first).toMatch(/5 metre/);
     expect(first).not.toMatch(/baraj/i);
   });
 

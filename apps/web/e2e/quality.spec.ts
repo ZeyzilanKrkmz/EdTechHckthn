@@ -50,7 +50,7 @@ test("the whole task is usable with the keyboard only", async ({ page }) => {
   // sidebar navigation by keyboard
   await page.getByRole("link", { name: "Görevlerim" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "A Kuyusu mu, B Gölü mü?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "İki tank, bir tahmin" })).toBeVisible();
 
   for (const [i, a] of ANSWERS.entries()) {
     await page.getByLabel("Cevabını yaz").focus();
@@ -112,7 +112,7 @@ test("touch targets are at least 44px tall on a phone", async ({ page }) => {
 
 test("the page does not auto-scroll on load", async ({ page }) => {
   await page.goto(STUDENT.tasks);
-  await expect(page.getByRole("heading", { level: 1, name: "A Kuyusu mu, B Gölü mü?" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "İki tank, bir tahmin" })).toBeVisible();
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
