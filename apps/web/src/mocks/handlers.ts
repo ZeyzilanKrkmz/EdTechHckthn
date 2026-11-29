@@ -152,7 +152,7 @@ export const handlers = [
       resolved_tag: "sivi_basinci_kap_sekline_baglidir",
       confidence_delta: 35,
       student_quote: said[said.length - 1],
-      ai_reasoning: "Öğrenci kap genişliği ile derinliği doğru ayırdı ve yoğunluğa geçiş yaptı.",
+      ai_reasoning: "Öğrenci kap genişliği ile derinliği doğru ayırdı ve yoğunluğa geçiş yaptı. Sonraki adım: farklı bir bağlamda ipucusuz kısa bir doğrulama yapın.",
       teacher_flag: "ready_for_gaz_basinci",
     };
     if (!existing) {

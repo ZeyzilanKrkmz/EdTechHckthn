@@ -331,4 +331,5 @@ Dal: `fix/zilan-demo-findings` (`origin/dev` üzerinden).
 - `e2e/live.spec.ts` cümleleri `tests/ai/test_api_wiring.py` `DEMO` cümleleriyle hizalandı (yedekler duruyor). Canlı (Docker) koşu bu oturumda ÇALIŞTIRILMADI.
 - Doğrulama (yerel): tsc, oxlint temiz, vitest 189/189, Playwright (MSW) 99/99 (`--workers=3`), sahne ekran görüntüsü elle kontrol edildi.
 - K-027 a: twin `mastered` ise görev tamamlandı sayılır; görev sayfası yeni oturum/sohbet açmaz, kapanış kartı ve "Tamamlandı" etiketi görünür, ana ekranda da etiket. Test: `e2e/student.spec.ts` (mastered twin, sohbet isteği yok).
-- Açık: K-026 b "Cümle başlatıcı iste" yardımı (Gizem `performance_type` bağımlılığı), L-2 sonraki adım kutusu, S2-06.
+- L-2: `splitReasoning` (`features/teacher/evidence.ts`) `ai_reasoning` metnini "Sonraki adım:" işaretinden böler; kartta ayrı "Sonraki adım" kutusu (yeniden yazım yok, işaret yoksa kutu yok). Birim ve e2e testli.
+- Açık: K-026 b "Cümle başlatıcı iste" yardımı (Gizem `performance_type` bağımlılığı), S2-06.

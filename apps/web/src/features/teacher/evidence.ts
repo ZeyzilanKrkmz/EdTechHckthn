@@ -48,3 +48,16 @@ export const STATUS_LABEL: Record<string, string> = {
   in_progress: "Devam ediyor",
   foggy: "Henüz başlanmadı",
 };
+
+const NEXT_STEP_MARKER = "Sonraki adım:";
+
+/**
+ * The backend writes the AI reasoning and the suggested next step in one string
+ * ("... Sonraki adım: ..."). The card shows them in two boxes; nothing is added or reworded.
+ */
+export function splitReasoning(text: string): { reasoning: string; nextStep: string | null } {
+  const at = text.indexOf(NEXT_STEP_MARKER);
+  if (at < 0) return { reasoning: text.trim(), nextStep: null };
+  const next = text.slice(at + NEXT_STEP_MARKER.length).trim();
+  return { reasoning: text.slice(0, at).trim(), nextStep: next.length > 0 ? next : null };
+}

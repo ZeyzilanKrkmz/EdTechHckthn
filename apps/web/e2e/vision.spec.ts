@@ -111,6 +111,7 @@ test.describe("teacher: content and data entry", () => {
     await expect(card).toContainText("İncelemenizi bekliyor");
     await expect(page.getByTestId("evidence-system")).toContainText("Sistemin yaptığı (otomatik): Bağımsız skor +35 güncellendi");
     await expect(card).toContainText("AI'ın önerisi");
+    await expect(page.getByTestId("evidence-next")).toContainText("ipucusuz kısa bir doğrulama");
     await expect(card).toContainText("Kanıtı onaylama ve ek kanıt isteme yakında.");
     // no decision buttons exist yet, and none pretend to work
     await expect(card.getByRole("button")).toHaveCount(0);
