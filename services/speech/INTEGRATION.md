@@ -4,7 +4,7 @@
 
 `web-integration.patch`, `apps/web` için hazır değişikliktir:
 
-- Kiko notlarının altında **Dinle / Durdur** (otomatik çalmaz).
+- Kiko notlarının altında hoparlör / durdur simgesi (otomatik çalmaz). Yapay zekâ sesi olduğu yalnız simgenin açıklamasında yazar; sunumda ayrıca söylenmeli.
 - `EvidenceComposer`'daki mikrofon butonu açılır; duyulan metin cevap kutusuna eklenir, **gönderilmez**.
 - `VITE_SPEECH_URL` verilmezse arayüz bugünkü gibi davranır (mikrofon kapalı, "Dinle" yok).
 

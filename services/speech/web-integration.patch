@@ -87,7 +87,7 @@ index 3a10a82..b759899 100644
 +  height: 20px;
 +}
 diff --git a/apps/web/src/components/student/GuidanceRail.tsx b/apps/web/src/components/student/GuidanceRail.tsx
-index 172cd65..546f700 100644
+index 172cd65..085bc6a 100644
 --- a/apps/web/src/components/student/GuidanceRail.tsx
 +++ b/apps/web/src/components/student/GuidanceRail.tsx
 @@ -3,7 +3,9 @@ import type { KikoMood } from "../../api/types";
@@ -119,7 +119,7 @@ index 172cd65..546f700 100644
 +                  className="gr__listen"
 +                  aria-pressed={voice.playingId === m.id}
 +                  aria-label={voice.playingId === m.id ? "Durdur" : "Dinle"}
-+                  title={voice.playingId === m.id ? "Durdur" : "Kiko'yu dinle"}
++                  title={voice.playingId === m.id ? "Durdur" : "Kiko'yu dinle (yapay zekâ sesi)"}
 +                  onClick={() => voice.toggle(m.id, m.text)}
 +                >
 +                  <Icon name={voice.playingId === m.id ? "stop" : "volume"} />
@@ -134,7 +134,7 @@ index 172cd65..546f700 100644
        </ol>
 +      {TTS_AVAILABLE && (
 +        <p className="gr__mood" role="status">
-+          {voice.failed ? "Ses çalınamadı, metinden devam edebilirsin." : "Kiko'nun sesi yapay zekâ ile üretilir."}
++          {voice.failed ? "Ses çalınamadı, metinden devam edebilirsin." : ""}
 +        </p>
 +      )}
      </section>
