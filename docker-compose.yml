@@ -1,6 +1,6 @@
 # Kiko integration compose (owner: Zeynep).
 #   cp .env.example .env   # once; set POSTGRES_PASSWORD
-#   docker compose up --build                 -> postgres + api (migrate + seed on start)
+#   docker compose up --build -d --wait       -> postgres + api + web (http://localhost:8080)
 #   docker compose --profile ai up --build    -> + Ollama container (set LLM_BASE_URL=http://ollama:11434/v1)
 # Default AI setup (Semra): Ollama + qwen3:8b running on the host machine, reached via
 # host.docker.internal. If the model is down, DEMO_FALLBACK keeps Kiko working.
@@ -36,7 +36,17 @@ services:
       postgres:
         condition: service_healthy
 
-  # web: added by Zilan once apps/web is merged (ZILAN-GAM-01).
+
+  web:
+    # React app + nginx; /api is proxied to the api service (same origin, no CORS).
+    build:
+      context: .
+      dockerfile: infra/web/Dockerfile
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
 
   postgres:
     image: pgvector/pgvector:pg16

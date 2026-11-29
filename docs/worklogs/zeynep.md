@@ -513,3 +513,17 @@ OYSS verisinin bellekte olduğu, K-027 tekrar kuralı, temiz imaj (E4.3).
 ### CROSS_TEAM_REQUEST → Gizem (K-026 b için)
 - `PostgresSimulationSessionRepository.save` ve `MemorySimulationSessionRepository.save`: `performance_type`'ı da yazsın,
   ama yalnız `independent → assisted` yönünde (yükseltme reddedilsin). Gelince backend değişikliği + testler 30 dk.
+
+## S2-11 / F5.4 — Web servisi compose'ta + PR #12 merge (2026-11-29)
+
+**Durum:** done.
+- PR #12 (Zilan, kontrat v2 frontend) dev'e alındı (`da0ae8c`). Taslaktı; açıklamasındaki koşul "CI yeşil olana kadar" — repoda CI yok,
+  bunun yerine elle doğrulandı: dev ile çakışmasız, `tsc -b` temiz, gerçek backend'e karşı `test:e2e:live` **5/5**. Ürün sahibinin kararıyla
+  "ready" yapılıp merge edildi. Not: PR ~18 MB ekran görüntüsü (`artifacts/ui`) ve `assests/` taşıyor (Zilan'ın `979bee7`); imaja girmesin diye
+  `.dockerignore`'a eklendi.
+- `infra/web/Dockerfile` (node:22 build → nginx), `infra/web/nginx.conf` (`/api/` → `api:8000`, aynı origin, CORS gerekmez; 130 MB gövde sınırı
+  OYSS için; `/healthz`), compose'a `web` servisi (`127.0.0.1:8080`, api sağlıklı olunca başlar). Zilan'ın `apps/web` dosyalarına dokunulmadı.
+- Doğrulama: `docker compose up --build -d --wait` → 3 container healthy (37 sn); `GET /` 200, `/api/health` web üzerinden `database: ok`,
+  derin link 200; `test:e2e:live` Docker web'ine (8080) karşı **5/5** (Postgres'li yığın, Ollama yok → yedek Kiko).
+- Kılavuz: tek komut + http://localhost:8080; Vite geliştirme modu isteğe bağlı.
+- Not (ortam): bu makinede Node 22.14 → frontend birim testleri (vitest/jsdom, undici ≥ 22.19 istiyor) çalışmıyor; Docker imajı node:22 ile derliyor.

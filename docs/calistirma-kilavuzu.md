@@ -3,21 +3,27 @@
 Sahibi: Zeynep (E4.2, E4.4). Sunum makinesi: Semra'nın Mac'i. Komutlar repo kökünde çalıştırılır.
 Windows'ta farklı olan satırlar ayrıca yazılı.
 
-## 1. Kurulum (6 adım)
+## 1. Kurulum (tek komut)
 
 ```bash
 cp .env.example .env                       # POSTGRES_PASSWORD'e harf/rakamdan bir şifre yaz
 ollama serve & ollama pull qwen3:8b        # canlı model; modelsiz yedek için 3. bölüme bak
-lsof -i :8000 -i :5433 -i :5173            # boş olmalı (Windows: netstat -ano | findstr ":8000 :5433 :5173")
-docker compose up --build -d --wait        # api + postgres; migrate + seed + model ısınması kendiliğinden
+lsof -i :8000 -i :8080 -i :5433            # boş olmalı (Windows: netstat -ano | findstr ":8000 :8080 :5433")
+docker compose up --build -d --wait        # web + api + postgres; migrate + seed + model ısınması kendiliğinden
+```
+
+Tarayıcı: **http://localhost:8080** (web container'ı; `/api` aynı adresten API'ye iletilir, CORS ayarı gerekmez).
+
+### Geliştirme modu (isteğe bağlı, Vite ile)
+
+```bash
 cd apps/web && npm ci
 VITE_USE_MOCK=false VITE_API_BASE_URL=http://127.0.0.1:8000 VITE_CHAT_TIMEOUT_MS=25000 npm run dev -- --port 5173
 ```
 
 Windows (PowerShell) son satır:
 `$env:VITE_USE_MOCK="false"; $env:VITE_API_BASE_URL="http://127.0.0.1:8000"; $env:VITE_CHAT_TIMEOUT_MS="25000"; npm run dev -- --port 5173`
-
-Tarayıcı: http://localhost:5173
+Bu modda tarayıcı http://localhost:5173 ve API'nin CORS listesi devrede (aşağıda). Node ≥ 22.19 gerekir (birim testleri için).
 
 > **Şifre uyarısı:** compose proje adı sabit (`kiko`), yani bu makinedeki her klon **aynı veritabanı volume'unu** kullanır.
 > Volume ilk oluşturulduğundaki `POSTGRES_PASSWORD` kalıcıdır. `.env`'de farklı bir şifre varsa API açılmaz ve
@@ -33,7 +39,7 @@ curl -s http://127.0.0.1:8000/api/health
 
 Beklenen: `"database":"ok"`. `"ai"`: `ok` (model hazır) · `degraded` (model yok, yedek cevaplar devrede) · `mock` (MOCK_MODE).
 
-- **Port ve CORS (E4.4):** API yalnız `CORS_ORIGINS`'teki adreslere izin verir; varsayılan `http://localhost:5173,http://127.0.0.1:5173`.
+- **Port ve CORS (E4.4):** Docker web'i (8080) CORS'a takılmaz. Geliştirme modunda API yalnız `CORS_ORIGINS`'teki adreslere izin verir; varsayılan `http://localhost:5173,http://127.0.0.1:5173`.
   Web başka portta açılırsa (8000 ya da 5173 doluysa) `.env`'de `CORS_ORIGINS`'i o porta göre değiştir ve `docker compose up -d` ile API'yi yeniden başlat.
   8000 doluysa başka bir proje çalışıyordur: onu kapat (API portu compose'ta sabit).
 - **Model ısınması:** soğuk açılış 40–99 sn sürebilir. `docker compose logs api | grep warmup` → `warmup ok` görünene kadar ilk Kiko cevabı yedekten gelebilir.
