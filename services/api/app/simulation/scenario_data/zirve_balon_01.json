@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "scenario_id": "zirve_balon_01",
+  "other_ids": [],
+  "title": "Zirve Kampı: Balon nasıl şişer?",
+  "topic": "gaz_basinci",
+  "target_misconception": "gaz_basinci_sadece_yukari_etki_eder",
+  "setting": "Zirve Kampı'nda bir balonu şişiriyoruz; balon şiştikçe biçimini izliyoruz. Kamp dağın zirvesinde.",
+  "first": {
+    "explains": "all_directions",
+    "partial": "directions_partial",
+    "predicts": "never",
+    "mentions": "never",
+    "restates": "never",
+    "blockers": [],
+    "leak": "directions_leak",
+    "conclusion": "never",
+    "title": "Yön",
+    "with_phrase": "havanın her yöne ittiğini söyleyerek",
+    "at_phrase": "Yön aşamasında",
+    "for_phrase": "yön için",
+    "question_phrase": "",
+    "hint_phrase": ""
+  },
+  "second": {
+    "explains": "summit",
+    "partial": "never",
+    "predicts": "summit_altitude_only",
+    "mentions": "air_pressure_mentioned",
+    "restates": "directions_restated",
+    "blockers": [],
+    "leak": "summit_leak",
+    "conclusion": "never",
+    "title": "Açık hava basıncı",
+    "with_phrase": "",
+    "at_phrase": "",
+    "for_phrase": "",
+    "question_phrase": "zirve sorusunu",
+    "hint_phrase": "zirve ipucu sorusundan"
+  },
+  "misconception": "upward_misconception",
+  "guard_profile": "concepts",
+  "suggests_gas_next": false,
+  "required_topics": {
+    "concede_and_transfer": [
+      "paket",
+      "zirve"
+    ],
+    "hint_density": [
+      "paket",
+      "zirve",
+      "dağ",
+      "hava",
+      "kulak"
+    ],
+    "ask_density_reason": [
+      "zirve",
+      "paket",
+      "yüksek",
+      "hava",
+      "neden",
+      "sebep"
+    ],
+    "ask_full_density": [
+      "zirve",
+      "paket"
+    ],
+    "restate_transfer": [
+      "paket"
+    ]
+  },
+  "goals": {
+    "defend_misconception": "Hâlâ 'içerideki hava yalnız yukarı iter, balon sadece yukarı doğru uzar' diye tahmin ediyorsun ve henüz ikna olmadın. Bu fikri söylerken 'bence' ya da 'tahminim' de; kesin bilgi gibi söyleme. İkna olduğunu söyleme, öğrenciyi övme. Kendi fikrini bir cümleyle savun, sonra öğrenciye yalnız tek bir şey sor: neden öyle düşündüğünü. Örnek biçim (aynısını yazma): 'Bence hava yukarı gitmek ister, o yüzden balon yukarı uzar. Sen neden farklı düşünüyorsun?'",
+    "probe_depth": "Öğrencinin söyledikleri seni biraz düşündürdü ama hâlâ emin değilsin; ikna olduğunu söyleme, öğrenciyi övme, onun fikrini kendi cümlenle tekrar etme. Öğrenciye yalnız tek bir soru sor: şişen bir balonu yandan izlesek hangi yönlerde büyüdüğünü görürüz?",
+    "concede_and_transfer": "Fikrini değiştiren sensin: öğrenci seni ikna etti. Sadece “Teşekkür ederim!” de. Kuralı tekrar etme. Sonra yalnız şu durumu anlat ve öğrenciye 'sen' diye hitap ederek sor: 'Şimdi dağın eteğinde ağzını kapattığımız cips paketi zirvede şişkin görünüyor. Sence neden?'",
+    "hint_density": "Öğrenci paket sorusunu henüz çözemedi. Cevabı verme, öğrenciyi 'doğru' diye onaylama ve önceki mesajlarını tekrarlama. Yalnız tek bir kısa ipucu sorusu sor: zirvede paketin dışındaki havada ne değişmiş olabilir?"
+  },
+  "replies": {
+    "opening_misconception": [
+      "Merhaba, ben Kiko! Zirve Kampı'nda bir balonu şişiriyoruz. Benim bir tahminim var ama emin değilim. Bence içerideki hava yalnız yukarı doğru iter, bu yüzden balon sadece yukarı doğru uzar. Sen ne düşünüyorsun?"
+    ],
+    "defend_misconception": [
+      "Hmm, bence hava hafif olduğu için hep yukarı gitmek ister. Sence neden başka yönlere de gitsin?",
+      "İlginç bir fikir! Bunu bana bir top ya da sabun köpüğü gibi bir örnekle anlatır mısın?",
+      "Bunu test etmek için aklına gelen basit bir deney var mı?"
+    ],
+    "probe_depth": [
+      "Dikkatimi çeken bir şey söyledin. Şişen bir balonu yandan izlesek, hangi yönlerde büyüdüğünü görürüz sence?",
+      "Biraz kafam karıştı! Balonu düşünürken bana yardım etmek için bir örnek verir misin?"
+    ],
+    "concede_and_transfer": [
+      "Tamam, beni ikna ettin, teşekkürler! Şimdi yeni bir durum: dağın eteğinde ağzını kapattığımız cips paketi zirvede şişkin görünüyor. Sence neden?",
+      "Düşüncemi değiştirdim, sağ ol! Peki dağın eteğinde kapattığımız cips paketi zirveye çıkınca neden şişmiş olabilir?"
+    ],
+    "hint_density": [
+      "Güzel düşünüyorsun. Paketin içindeki hava dışarı, dışarıdaki hava da paketi içeri doğru iter. Zirvede dışarıdaki havada ne değişmiş olabilir sence?",
+      "Dağa tırmanınca kulaklarımız neden tıkanır, hiç düşündün mü?"
+    ],
+    "ask_density_reason": [
+      "Bu ilginç bir tahmin! Sence yükseğe çıkınca paketin çevresinde ne değişiyor olabilir?",
+      "Tahminini merak ettim. Zirvedeki havayı dağın eteğindeki havadan farklı kılan şey sence ne?"
+    ],
+    "ask_full_density": [
+      "Hmm, bir düşünelim. Tahminini ve nedenini zirvedeki paket için tek bir cümlede yazar mısın?",
+      "Şöyle başlayabilirsin: \"Zirvede açık hava basıncı … olduğu için paket …\" Bu cümleyi sen tamamlar mısın?"
+    ],
+    "restate_transfer": [
+      "Evet, balon konusunda anlaştık! Şimdi yeni duruma bakalım: dağın eteğinde kapattığımız cips paketi zirvede neden şişmiş olabilir?",
+      "Balonda haklısın, buna katılıyorum. Peki kapalı cips paketi zirveye çıkınca neden şişiyor sence?"
+    ],
+    "answer_request_transfer": [
+      "Bunu ben de bilmiyorum, bu yeni bir durum! Zirvedeki paket için senin tahminin ne?",
+      "Ben de merak ediyorum! Paket zirvede neden şişti sence?"
+    ],
+    "easy_hint_depth": [
+      "Hmm, ben de takıldım. Bir şey fark ettim: şişen balonun lastiği yalnız tepesinden değil, her yerinden geriliyor. Bu, içerideki hava hakkında sana ne düşündürüyor?",
+      "Bir ipucu buldum: bisiklet lastiğini şişirince lastik yalnız üstten değil, yanlardan ve alttan da sertleşir. Bunu balona uygularsak sen ne düşünürsün?"
+    ],
+    "easy_hint_density": [
+      "Bir ipucu vereyim: havanın da ağırlığı vardır ve zirvede üstümüzdeki hava katmanı daha incedir. Bu fark paketin dışındaki itmeyi sence nasıl etkiler?",
+      "Bir şey hatırladım: dağa tırmanırken kulaklarımız tıkanır, çünkü dışarıdaki hava değişir. Bu durum paket için sence ne anlatıyor?"
+    ],
+    "teach_depth": [
+      "Galiba tahminim yanlışmış, araştırıp öğrendim: kapalı bir kaptaki gaz, kabın bütün yüzeylerine basınç uygularmış. Buna göre balonun biçimi için ne söylersin, neden?"
+    ],
+    "teach_density": [
+      "Sana öğrendiğim bir şeyi anlatayım: yükseğe çıktıkça üstümüzdeki hava azalır, bu yüzden açık hava basıncı düşer. Buna göre zirvedeki paket için ne söylersin, neden?"
+    ],
+    "after_evaluation": [
+      "Zirve görevi tamamlandı. Öğretmenin düşüncelerine birazdan göz atacak, ben de sabırsızlıkla bekliyorum!"
+    ]
+  },
+  "next_steps": {
+    "independent": "Sonraki adım: farklı bir bağlamda ipucusuz kısa bir doğrulama yapın (ör. şişirilmiş bir topun her yerinin aynı sertlikte olması); tahminini ve gerekçesini birlikte isteyin.",
+    "depth_support": "gazın her yöne bastırdığını balon ya da şişirilmiş bir eldivenle görsel olarak yeniden ele alın",
+    "density_support": "yükseklik ile açık hava basıncı ilişkisini kulak tıkanması ya da kapalı şişe örneğiyle yeniden ele alın",
+    "no_depth": "Sonraki adım: şişen balonun biçimini birlikte gözlemleyip havanın hangi yönlere ittiğini ipucu vermeden sorun.",
+    "no_density": "Sonraki adım: zirvede şişen kapalı paket için tahminini ve gerekçesini ipucu vermeden isteyin."
+  },
+  "liquid_places": []
+}
