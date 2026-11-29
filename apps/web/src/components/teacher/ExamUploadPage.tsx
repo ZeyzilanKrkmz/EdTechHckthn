@@ -4,10 +4,8 @@ import { oyssApi } from "../../api/oyss";
 import type { ExamFileStatus, ExamPreviewRow } from "../../api/types";
 import { checkExamFiles, type FileSelection } from "../../features/teacher/examFiles";
 import { setNewAnalysis } from "../../features/teacher/newAnalysis";
-import { Button, PageHeader, SectionCard, StatusMessage, Tag, type TagTone } from "../../ui";
-import { ExcelUpload } from "./ExcelUpload";
+import { Button, FileField, PageHeader, RowItem, RowList, SectionCard, StatusMessage, Tag, type TagTone } from "../../ui";
 import "./TeacherPages.css";
-import "./ExamUploadPage.css";
 
 /** The demo has one class (K-021); there is no class list endpoint. */
 export const CLASS_ID = "cls_8a";
@@ -21,6 +19,8 @@ const STATUS: Record<ExamFileStatus, { label: string; tone: TagTone }> = {
   changed_since_preview: { label: "Dosya değişti", tone: "warning" },
   unreadable: { label: "Okunamadı", tone: "danger" },
 };
+
+const XLSX_ACCEPT = ".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
 const NOTHING_SELECTED: FileSelection = { accepted: [], problems: [] };
 
@@ -73,16 +73,12 @@ export function ExamUploadPage() {
       />
 
       <SectionCard id="exam-files" title="1. Dosyaları seçin" description="En fazla 60 Excel dosyası; her dosya tek öğrenci, en çok 2 MB.">
-        <ExcelUpload label="OYS öğrenci raporları (.xlsx)" disabled={busy} onSelect={select} />
-        {selection.problems.length > 0 && (
-          <StatusMessage kind="error">
-            <ul>
-              {selection.problems.map((problem, index) => (
-                <li key={index}>{problem}</li>
-              ))}
-            </ul>
+        <FileField label="OYS öğrenci raporları (.xlsx)" accept={XLSX_ACCEPT} multiple disabled={busy} onChange={select} />
+        {selection.problems.map((problem, index) => (
+          <StatusMessage key={index} kind="error">
+            {problem}
           </StatusMessage>
-        )}
+        ))}
         <p>{selection.accepted.length > 0 ? `${selection.accepted.length} dosya seçildi.` : "Henüz dosya seçilmedi."}</p>
         <Button
           onClick={() => {
@@ -106,7 +102,7 @@ export function ExamUploadPage() {
           <p role="status">
             {preview.data.ready_count} dosya kaydedilebilir, {rows.length - preview.data.ready_count} dosya atlanacak.
           </p>
-          <ul className="exam-rows">
+          <RowList label="Önizleme">
             {rows.map((row, index) => (
               <PreviewRow
                 key={index}
@@ -116,7 +112,7 @@ export function ExamUploadPage() {
                 onToggle={() => toggle(index)}
               />
             ))}
-          </ul>
+          </RowList>
           <Button
             icon="check"
             onClick={() => confirm.mutate(chosen)}
@@ -139,15 +135,17 @@ export function ExamUploadPage() {
             {confirm.data.saved_count} sonuç kaydedildi. Sınav sonuçları Kiko ustalık skorunu değiştirmez.
           </StatusMessage>
           {confirm.data.saved_count > 0 && <Button href="#/ogretmen/sinif">Sınıf özetini aç</Button>}
-          <ul className="exam-rows">
+          <RowList label="Kayıt sonucu">
             {confirm.data.rows.map((row, index) => (
-              <li key={index} className="exam-row">
-                <span className="exam-row__file">{row.file_name}</span>
-                <Tag tone={STATUS[row.status].tone}>{STATUS[row.status].label}</Tag>
+              <RowItem
+                key={index}
+                title={row.file_name}
+                tag={<Tag tone={STATUS[row.status].tone}>{STATUS[row.status].label}</Tag>}
+              >
                 {row.message && <p>{row.message}</p>}
-              </li>
+              </RowItem>
             ))}
-          </ul>
+          </RowList>
         </SectionCard>
       )}
     </div>
@@ -167,10 +165,11 @@ function PreviewRow({
 }) {
   const status = STATUS[row.status];
   return (
-    <li className="exam-row">
-      <strong>{row.full_name ?? "Ad okunamadı"}</strong>
-      <Tag tone={excluded ? "neutral" : status.tone}>{excluded ? "Listeden çıkarıldı" : status.label}</Tag>
-      <span className="exam-row__file">{row.file_name}</span>
+    <RowItem
+      title={row.full_name ?? "Ad okunamadı"}
+      tag={<Tag tone={excluded ? "neutral" : status.tone}>{excluded ? "Listeden çıkarıldı" : status.label}</Tag>}
+      meta={row.file_name}
+    >
       {row.exam && (
         <p>
           {row.exam.course} · {row.exam.exam_name}
@@ -180,8 +179,11 @@ function PreviewRow({
       )}
       {row.message && <p>{row.message}</p>}
       {row.warnings?.map((warning) => (
-        <p key={warning.code} className="exam-row__warning">
-          Uyarı: {warning.message}
+        <p key={warning.code}>
+          <Tag tone="warning" icon="warning">
+            Uyarı
+          </Tag>{" "}
+          {warning.message}
         </p>
       ))}
       {row.status === "ready" && (
@@ -194,6 +196,6 @@ function PreviewRow({
           {excluded ? "Geri al" : "Listeden çıkar"}
         </Button>
       )}
-    </li>
+    </RowItem>
   );
 }

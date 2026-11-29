@@ -1,0 +1,16 @@
+.ui-disclosure {
+  min-width: 0;
+}
+
+.ui-disclosure__summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+
+.ui-disclosure__body {
+  padding-bottom: var(--space-2);
+  color: var(--color-text);
+}

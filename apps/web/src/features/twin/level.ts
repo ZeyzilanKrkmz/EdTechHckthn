@@ -10,9 +10,13 @@ export interface ExplorerLevel {
   progress: number;
 }
 
-/** Level table, highest first. Derived from the independent score only, so guidance never inflates the title. */
+/**
+ * Level table, highest first. Derived from the independent score only, so guidance never inflates the title.
+ * K-016: one solved task is not mastery, so no tier says "usta". The title the student sees at the top is
+ * "Baros Kaşifi". A mastery title needs the teacher's approval, which the contract does not carry yet.
+ */
 const LEVELS = [
-  { min: 70, level: 3, title: "Baros Ustası" },
+  { min: 70, level: 3, title: "Baros Kaşifi" },
   { min: 30, level: 2, title: "Derin Deniz Kaşifi" },
   { min: 0, level: 1, title: "Yeni Kaşif" },
 ] as const;

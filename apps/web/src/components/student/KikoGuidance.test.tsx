@@ -173,7 +173,11 @@ describe("sentence starters", () => {
 describe("starter help (K-026 b)", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it("is off by default: no help button, the free starters stay", () => {
+  it("is on by default for the demo, and VITE_STARTER_HELP=false switches it off", () => {
+    renderChat();
+    expect(screen.getByTestId("starter-help")).toBeTruthy();
+    cleanup();
+    vi.stubEnv("VITE_STARTER_HELP", "false");
     renderChat();
     expect(screen.queryByTestId("starter-help")).toBeNull();
     expect(screen.getByRole("button", { name: SENTENCE_STARTERS[0] })).toBeTruthy();

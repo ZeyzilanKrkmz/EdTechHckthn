@@ -1,0 +1,11 @@
+.kiko-ideas__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.kiko-ideas__head img {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}

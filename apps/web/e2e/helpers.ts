@@ -25,6 +25,8 @@ export const TEACHER = {
   demo: "/#/ogretmen/demo",
   profile: "/#/ogretmen/profil",
   classAi: "/#/ogretmen/sinif-analizi",
+  exams: "/#/ogretmen/sinavlar",
+  classOutcomes: "/#/ogretmen/sinif",
 };
 
 export function studentNav(page: Page) {

@@ -17,7 +17,7 @@ describe("Evren game layer", () => {
     render(<UniversePage twin={eceTwin} />);
     const hud = screen.getByTestId("explorer-hud");
     expect(within(hud).getByText(/Seviye 2 · Derin Deniz Kaşifi/)).toBeTruthy();
-    expect(screen.getByTestId("hud-next").textContent).toMatch(/Baros Ustası unvanına 35 bağımsız puan kaldı/);
+    expect(screen.getByTestId("hud-next").textContent).toMatch(/Baros Kaşifi unvanına 35 bağımsız puan kaldı/);
     expect(screen.getByTestId("hud-keys").textContent).toMatch(/0\/2/);
     expect(screen.getByTestId("hud-planets").textContent).toMatch(/1\/7/);
     expect(screen.getByTestId("hud-quests").textContent).toMatch(/0\/3/);

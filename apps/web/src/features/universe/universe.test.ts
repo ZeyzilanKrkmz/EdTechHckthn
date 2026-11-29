@@ -45,20 +45,27 @@ describe("derivePlanets", () => {
     expect(p.kimara.status).toBe("locked");
   });
 
-  it("the guide key alone opens the door with a silver seal and opens the road", () => {
+  it("the guide key alone opens the door with a silver seal, but not the road (K-016)", () => {
     const p = byId(eceTwin, true);
     expect(p.baros.doorOpen).toBe(true);
     expect(p.baros.seal).toBe("silver");
     expect(p.baros.keys).toEqual({ guide: true, proof: false });
-    expect(p.kimara.status).toBe("next");
+    // one session is not mastery: the next planet waits for the teacher's approval
+    expect(p.kimara.status).toBe("locked");
     expect(p.mekano.status).toBe("locked");
+  });
+
+  it("the road to the next planet opens only with the teacher's approval of the topic", () => {
+    const views = derivePlanets(eceTwin, true, new Set(["sivi_basinci"]));
+    expect(views.find((v) => v.def.id === "kimara")?.status).toBe("next");
+    expect(views.find((v) => v.def.id === "mekano")?.status).toBe("locked");
   });
 
   it("the proof key alone opens the door with a gold seal", () => {
     const p = byId(mastered(), false);
     expect(p.baros.seal).toBe("gold");
     expect(p.baros.keys).toEqual({ guide: false, proof: true });
-    expect(p.kimara.status).toBe("next");
+    expect(p.kimara.status).toBe("locked");
   });
 
   it("proof is derived from the twin, so the guide never counts as mastery", () => {
@@ -75,9 +82,10 @@ describe("derivePlanets", () => {
 });
 
 describe("kikoPlanetId", () => {
-  it("stands on Baros until the road opens, then on the next planet", () => {
+  it("stands on Baros until the teacher approves the road, then on the next planet", () => {
     expect(kikoPlanetId(derivePlanets(eceTwin, false))).toBe("baros");
-    expect(kikoPlanetId(derivePlanets(eceTwin, true))).toBe("kimara");
+    expect(kikoPlanetId(derivePlanets(eceTwin, true))).toBe("baros");
+    expect(kikoPlanetId(derivePlanets(eceTwin, true, new Set(["sivi_basinci"])))).toBe("kimara");
   });
 });
 

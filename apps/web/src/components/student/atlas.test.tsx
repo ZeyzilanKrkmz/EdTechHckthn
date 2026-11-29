@@ -158,6 +158,14 @@ describe("DeepSeaPressureScene", () => {
     const { container } = show("density_transfer");
     expect(container.querySelectorAll(".scene__salt").length).toBeGreaterThan(0);
     const text = container.querySelector("svg")!.textContent!;
+    // the water names show now; the density figures are numbers and wait for the comparison step
+    expect(text).toMatch(/Tatlı su/);
+    expect(text).toMatch(/Tuzlu su/);
+    expect(text).not.toMatch(/1,00|1,03/);
+  });
+
+  it("the density figures appear together with the other numbers, not before", () => {
+    const text = show("ready_to_evaluate").container.querySelector("svg")!.textContent!;
     expect(text).toMatch(/Tatlı su \(1,00\)/);
     expect(text).toMatch(/Tuzlu su \(1,03\)/);
   });

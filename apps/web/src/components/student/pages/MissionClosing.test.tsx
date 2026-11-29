@@ -16,7 +16,7 @@ function Page() {
   return <MissionPage chat={chat} mission={mission} kikoMood="curious" />;
 }
 
-function seedCompleted(resolved: boolean | null | undefined) {
+function seedCompleted(resolved: boolean | null | undefined, evidenceQuote?: string) {
   saveChatSession("stu_ece_8a", {
     sessionId: "s",
     messages: [
@@ -29,6 +29,7 @@ function seedCompleted(resolved: boolean | null | undefined) {
     completed: true,
     scoreChange: { before: 35, after: 70 },
     ...(resolved === undefined ? {} : { resolved }),
+    ...(evidenceQuote === undefined ? {} : { evidenceQuote }),
   });
 }
 
@@ -59,6 +60,14 @@ describe("closing card reads the outcome from the evidence, not from the state",
     expect(screen.getByTestId("new-badge")).toBeTruthy();
     expect(screen.getByTestId("found-card")).toBeTruthy();
     expect(screen.queryByTestId("not-resolved")).toBeNull();
+  });
+
+  it("quotes the sentence recorded as evidence, not the student's last chat message", () => {
+    seedCompleted(true, "Aynı derinlikte basınç aynıdır, tuzlu suda daha fazladır.");
+    renderPage();
+    const quote = screen.getByTestId("closing-quote").textContent ?? "";
+    expect(quote).toMatch(/Aynı derinlikte basınç aynıdır, tuzlu suda daha fazladır/);
+    expect(quote).not.toMatch(/Basınç derinliğe bağlı/);
   });
 
   it("not resolved: neutral wording, the evidence still goes to the teacher, no door/badge/discovery", () => {
