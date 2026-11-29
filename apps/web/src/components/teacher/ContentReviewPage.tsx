@@ -4,9 +4,21 @@ import { type ShownContent, shownContent } from "../../features/content/classCon
 import { hostOf, isVerifiedSource, teacherChecks } from "../../features/content/policy";
 import { useClassContent } from "../../features/content/useClassContent";
 import { MISCONCEPTION_LABEL } from "../../features/teacher/evidence";
-import { useId, useState } from "react";
-import { Button, Icon, MetricStrip, PageHeader, StatusMessage, Tag } from "../../ui";
-import "./TeacherPages.css";
+import { useState } from "react";
+import {
+  Button,
+  Disclosure,
+  FactList,
+  MetricStrip,
+  PageHeader,
+  RowItem,
+  RowList,
+  SearchField,
+  SelectField,
+  StatusMessage,
+  Tag,
+  Toolbar,
+} from "../../ui";
 
 function activeMisconceptions(card: TeacherStudentCard | undefined): string[] {
   return card?.topic_mastery?.sivi_basinci?.active_misconceptions ?? [];
@@ -23,82 +35,71 @@ function ContentDetailRow({
 }) {
   const { rec, students } = item;
   const { content } = rec;
-  const [open, setOpen] = useState(false);
-  const panelId = useId();
   const checks = teacherChecks(rec, misconceptions);
   return (
-    <li className="content-review fx-soft" data-testid={`review-${content.content_id}`} data-students={students.length}>
-      <h3 className="content-review__heading">
-        <button
-          type="button"
-          className="content-review__trigger"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={() => setOpen((v) => !v)}
-        >
-          <span className="content-review__title">
-            <strong>{content.title}</strong>
-            <span>{content.source_platform}</span>
-          </span>
-          <span className="content-review__status">
-            <Tag tone="success" icon="check">
-              {single ? "Bu öğrenciye gösteriliyor" : `${students.length} öğrenciye gösteriliyor`}
-            </Tag>
-          </span>
-          <span className="content-review__meta">
-            <span>{label(FORMAT_LABEL, content.format)}</span>
-            <span>{label(DIFFICULTY_LABEL, content.difficulty)}</span>
-            <strong>{rec.score}/100</strong>
-          </span>
-          <span className="content-review__reason">{rec.why}</span>
-          <span className="content-review__chevron" aria-hidden="true">
-            <Icon name="chevron" />
-          </span>
-        </button>
-      </h3>
-      <div id={panelId} className={`content-review__panel${open ? " content-review__panel--open" : ""}`} inert={!open}>
-        <div className="content-review__detail">
-          <dl className="facts content-review__facts">
-            <div><dt>Gösterilen öğrenciler</dt><dd>{students.map((s) => s.name).join(", ")}</dd></div>
-            <div><dt>İçerik kimliği</dt><dd>{content.content_id}</dd></div>
-            <div><dt>Kaynak adresi</dt><dd>{hostOf(content.url)}</dd></div>
-            <div><dt>Hedeflenen yanılgı</dt><dd>{label(MISCONCEPTION_LABEL, content.target_misconception)}</dd></div>
-          </dl>
-          <div className="content-review__technical">
-            <section aria-labelledby={`signals-${content.content_id}`}>
-              <h4 id={`signals-${content.content_id}`}>Teknik skor ayrıntıları</h4>
-              <ul className="signal-list">
-                {rec.matched_signals.map((signal) => (
-                  <li key={signal.signal}>
-                    <span>{label(SIGNAL_LABEL, signal.signal)}</span>
-                    <strong>{signal.points > 0 ? "+" : ""}{signal.points}</strong>
-                    <span>{signal.detail}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-            <section aria-labelledby={`checks-${content.content_id}`}>
-              <h4 id={`checks-${content.content_id}`}>Kaynak ve eşleşme kontrolleri</h4>
-              <ul className="checks">
-                {checks.map((check) => (
-                  <li key={check.id} className={`check ${check.ok ? "" : "check--bad"}`} data-ok={check.ok}>
-                    <Icon name={check.ok ? "check" : "warning"} />
-                    <span>{check.label}: {check.detail}</span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </div>
-          <div className="content-review__action">
-            {isVerifiedSource(content.url) ? (
-              <Button href={content.url} variant="ghost" icon="arrow">Kaynağı aç: {content.title}</Button>
-            ) : (
-              <p data-testid={`demo-${content.content_id}`}><strong>Demo içeriği:</strong> Bağlantı doğrulanmadığı için öğrenciye açılmaz.</p>
-            )}
-          </div>
-        </div>
-      </div>
-    </li>
+    <RowItem
+      testId={`review-${content.content_id}`}
+      data={{ "data-students": students.length }}
+      title={content.title}
+      tag={
+        <Tag tone="success" icon="check">
+          {single ? "Bu öğrenciye gösteriliyor" : `${students.length} öğrenciye gösteriliyor`}
+        </Tag>
+      }
+      meta={`${label(FORMAT_LABEL, content.format)} · ${label(DIFFICULTY_LABEL, content.difficulty)} · ${rec.score}/100`}
+    >
+      <p>
+        {content.source_platform} · {rec.why}
+      </p>
+      <Disclosure summary="Ayrıntıları göster">
+        <FactList
+          facts={[
+            { label: "Gösterilen öğrenciler", value: students.map((s) => s.name).join(", ") },
+            { label: "İçerik kimliği", value: content.content_id },
+            { label: "Kaynak adresi", value: hostOf(content.url) },
+            { label: "Hedeflenen yanılgı", value: label(MISCONCEPTION_LABEL, content.target_misconception) },
+          ]}
+        />
+        <h4>Teknik skor ayrıntıları</h4>
+        <RowList label="Teknik skor ayrıntıları">
+          {rec.matched_signals.map((signal) => (
+            <RowItem
+              key={signal.signal}
+              title={label(SIGNAL_LABEL, signal.signal)}
+              meta={`${signal.points > 0 ? "+" : ""}${signal.points}`}
+            >
+              {signal.detail}
+            </RowItem>
+          ))}
+        </RowList>
+        <h4>Kaynak ve eşleşme kontrolleri</h4>
+        <RowList label="Kaynak ve eşleşme kontrolleri">
+          {checks.map((check) => (
+            <RowItem
+              key={check.id}
+              data={{ "data-ok": String(check.ok) }}
+              tag={
+                <Tag tone={check.ok ? "success" : "warning"} icon={check.ok ? "check" : "warning"}>
+                  {check.ok ? "Uygun" : "Dikkat"}
+                </Tag>
+              }
+              title={check.label}
+            >
+              {check.detail}
+            </RowItem>
+          ))}
+        </RowList>
+        {isVerifiedSource(content.url) ? (
+          <Button href={content.url} variant="ghost" icon="arrow">
+            Kaynağı aç: {content.title}
+          </Button>
+        ) : (
+          <StatusMessage kind="info" testId={`demo-${content.content_id}`}>
+            <strong>Demo içeriği:</strong> Bağlantı doğrulanmadığı için öğrenciye açılmaz.
+          </StatusMessage>
+        )}
+      </Disclosure>
+    </RowItem>
   );
 }
 
@@ -150,40 +151,28 @@ export function ContentReviewPage() {
               },
             ]}
           />
-          <div className="toolbar" role="search" aria-label="İçerik filtreleri">
-            <label className="toolbar__search">
-              <span className="sr-only">İçeriklerde ara</span>
-              <Icon name="search" />
-              <input
-                type="search"
-                className="ui-input"
-                placeholder="Başlık veya kaynak ara"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </label>
-            <label className="toolbar__select">
-              <span>Öğrenci</span>
-              <select className="ui-input" value={studentId} onChange={(e) => setStudentId(e.target.value)}>
-                <option value="all">Tüm öğrenciler</option>
-                {students.map((s) => (
-                  <option key={s.student_id} value={s.student_id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="toolbar__select">
-              <span>İçerik türü</span>
-              <select className="ui-input" value={format} onChange={(e) => setFormat(e.target.value)}>
-                <option value="all">Tümü</option>
-                {formats.map((f) => (
-                  <option key={f} value={f}>
-                    {label(FORMAT_LABEL, f)}
-                  </option>
-                ))}
-              </select>
-            </label>
+          <Toolbar label="İçerik filtreleri">
+            <SearchField
+              label="İçeriklerde ara"
+              placeholder="Başlık veya kaynak ara"
+              value={query}
+              onChange={setQuery}
+            />
+            <SelectField
+              label="Öğrenci"
+              value={studentId}
+              onChange={setStudentId}
+              options={[
+                { value: "all", label: "Tüm öğrenciler" },
+                ...students.map((s) => ({ value: s.student_id, label: s.name })),
+              ]}
+            />
+            <SelectField
+              label="İçerik türü"
+              value={format}
+              onChange={setFormat}
+              options={[{ value: "all", label: "Tümü" }, ...formats.map((f) => ({ value: f, label: label(FORMAT_LABEL, f) }))]}
+            />
             {filtering && (
               <Button
                 variant="ghost"
@@ -197,15 +186,15 @@ export function ContentReviewPage() {
                 Filtreleri temizle
               </Button>
             )}
-          </div>
-          <p className="toolbar__count" aria-live="polite">
+          </Toolbar>
+          <p className="sr-only" aria-live="polite">
             {filtered.length} içerik
           </p>
           {filtered.length === 0 && (
             <StatusMessage kind="empty">Bu filtrelerle eşleşen içerik yok. Filtreleri temizleyip tekrar deneyin.</StatusMessage>
           )}
           <h2 className="sr-only">Öğrencilere gösterilen içerikler</h2>
-          <ul className="content-review-list">
+          <RowList label="İçerik listesi">
             {filtered.map((item) => (
               <ContentDetailRow
                 key={item.rec.content.content_id}
@@ -214,7 +203,7 @@ export function ContentReviewPage() {
                 single={studentId !== "all"}
               />
             ))}
-          </ul>
+          </RowList>
         </>
       )}
     </div>

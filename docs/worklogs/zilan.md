@@ -395,3 +395,12 @@ Dal: `fix/zilan-closing-resolved` (PR #18 dalının üstünde).
 - Ortak bileşenler: `RowList`/`RowItem`, `FileField`, `Disclosure`, `TagList`, `EmptyState.headingLevel`. Sınıf Analizi, Genel Bakış sınıf listesi, Sınav Sonuçları ve Sınav Kazanımları bunları kullanır; `ExcelUpload`, `ExamUploadPage.css`, `.roster`, `.class-ai__*` satır CSS'leri silindi.
 - Kalite taraması Sınav Sonuçları ve Sınıf Kazanımları rotalarını da kapsar (bilinen, bilerek 404 dönen boş durum konsol satırı süzülür).
 - Doğrulama: tsc ve oxlint temiz, vitest 231/231, Playwright mock 102/102. Canlı e2e bu değişikliklerden sonra çalıştırılmadı.
+
+## Öğretmen portalı: platform bileşenlerine uyum (2026-11-29)
+
+**Durum:** kod hazır (`feat/zilan-file-button`).
+- Dosya seçici artık platform `Button`'u (yerel kutu gizli, input etiketli ve erişilebilir).
+- Yeni ortak bileşenler: `SearchField`, `Toolbar`, `FactList`, `ProfileSummary`; `SectionCard` `danger` tonu ve `eyebrow`; `Disclosure` zengin özet, `RowItem` `data-*`.
+- Taşınan sayfalar: İçerik Önerileri (ham `input/select` ve özel akordeon gitti), Genel Bakış içgörü kartı, Öğrenci Profilleri, Profilim, Kanıtlar bölümü ve kanıt gerçekleri, Demo Ayarları tehlikeli işlem kartı.
+- `TeacherPages.css` 664 satırdan 78'e indi (kullanılmayan sayfaya özel kurallar silindi); `EvidenceCard.css` ölü kuralları temizlendi.
+- Kapsam dışı (denetlendi, dokunulmadı): öğrenci portalındaki ham `button/textarea/input` (EvidenceComposer, GuidedPathPage, KikoWelcome, GuidanceRail, MissionPage, GalaxyMap): defter temalı öğrenci arayüzü ayrı karar gerektirir.

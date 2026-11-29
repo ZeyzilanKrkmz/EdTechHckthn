@@ -7,7 +7,7 @@ import {
   evidenceState,
   splitReasoning,
 } from "../../features/teacher/evidence";
-import { Icon, Tag } from "../../ui";
+import { FactList, Icon, Tag } from "../../ui";
 import "./EvidenceCard.css";
 
 export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
@@ -70,20 +70,13 @@ export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
         </div>
       )}
 
-      <dl className="evidence__facts">
-        <div>
-          <dt>İlgili yanılgı</dt>
-          <dd>{label(MISCONCEPTION_LABEL, evidence.resolved_tag)}</dd>
-        </div>
-        <div>
-          <dt>Önerilen güven artışı</dt>
-          <dd>+{evidence.confidence_delta}</dd>
-        </div>
-        <div>
-          <dt>Yönlendirme önerisi</dt>
-          <dd>{label(TEACHER_FLAG_LABEL, evidence.teacher_flag)}</dd>
-        </div>
-      </dl>
+      <FactList
+        facts={[
+          { label: "İlgili yanılgı", value: label(MISCONCEPTION_LABEL, evidence.resolved_tag) },
+          { label: "Önerilen güven artışı", value: `+${evidence.confidence_delta}` },
+          { label: "Yönlendirme önerisi", value: label(TEACHER_FLAG_LABEL, evidence.teacher_flag) },
+        ]}
+      />
 
     </li>
   );

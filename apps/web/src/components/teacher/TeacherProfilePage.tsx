@@ -1,4 +1,4 @@
-import { Button, PageHeader, Tag } from "../../ui";
+import { Button, FactList, PageHeader, ProfileSummary, SectionCard, Tag } from "../../ui";
 import "./TeacherPages.css";
 
 export interface TeacherPersona {
@@ -30,44 +30,39 @@ export function TeacherProfilePage({
         title="Profilim"
         subtitle="Öğretmen kimliğin ve sorumlu olduğun sınıfın özeti."
       />
-      <section className="teacher-section" aria-labelledby="teacher-card" data-testid="teacher-profile">
-        <div className="profile-summary">
-          <span className="profile-summary__avatar" aria-hidden="true">
-            {persona.initials}
-          </span>
-          <h2 id="teacher-card">{persona.name}</h2>
-          <Tag tone="info" icon="info">
-            Demo hesabı
-          </Tag>
-        </div>
-        <dl className="facts">
-          <div>
-            <dt>Rol</dt>
-            <dd>{persona.role}</dd>
-          </div>
-          <div>
-            <dt>Sınıf</dt>
-            <dd>{persona.school}</dd>
-          </div>
-          <div>
-            <dt>Öğrenci sayısı</dt>
-            <dd data-testid="teacher-students">{students ?? "Yükleniyor veya alınamadı"}</dd>
-          </div>
-          <div>
-            <dt>İncelemeni bekleyen kanıt</dt>
-            <dd data-testid="teacher-waiting">{waiting}</dd>
-          </div>
-        </dl>
+      <SectionCard
+        id="teacher-card"
+        title={persona.name}
+        testId="teacher-profile"
+        action={
+          <Button href="#/ogretmen/kanitlar" icon="doc">
+            Kanıtları incele
+          </Button>
+        }
+      >
+        <ProfileSummary
+          initials={persona.initials}
+          name={persona.role}
+          detail={persona.school}
+          tag={
+            <Tag tone="info" icon="info">
+              Demo hesabı
+            </Tag>
+          }
+        />
+        <FactList
+          facts={[
+            { label: "Rol", value: persona.role },
+            { label: "Sınıf", value: persona.school },
+            { label: "Öğrenci sayısı", value: students ?? "Yükleniyor veya alınamadı", testId: "teacher-students" },
+            { label: "İncelemeni bekleyen kanıt", value: waiting, testId: "teacher-waiting" },
+          ]}
+        />
         <p>
           Yapay zekâ çıkarımları yalnızca öneridir; son karar her zaman sende. Bu demoda oturum açma ve profil
           düzenleme yok, bu yüzden bilgiler değiştirilemez.
         </p>
-        <div>
-          <Button href="#/ogretmen/kanitlar" icon="doc">
-            Kanıtları incele
-          </Button>
-        </div>
-      </section>
+      </SectionCard>
     </div>
   );
 }

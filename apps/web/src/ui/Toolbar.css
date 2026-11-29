@@ -1,0 +1,15 @@
+.ui-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+
+.ui-toolbar > * {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.ui-toolbar > .ui-btn {
+  flex: 0 0 auto;
+}
