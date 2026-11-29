@@ -613,3 +613,14 @@ Etki: gerekçeyi "çünkü …" ile uzatan doğru cevap ipucu basamağına düş
 - PR #17 incelemesi (Zeynep): çakışma yok; backend 6 koşuda 6/6 yeşil (Gizem'in gördüğü tek seferlik düşüş tekrarlanmadı);
   Postgres 135 passed. Notlar: örnek sınıf yüklüyken `student_id`'siz dashboard 24 kart; `0003` uygulandıktan sonra eski koda dönülürse
   API "bilinmeyen revision" ile açılmaz; Gizem'in dosyalarında 106 ruff uyarısı (ortak kapsam dışında, bilgi).
+
+## Öğretmen "İçerik Önerileri" sayfası revizyonu — PR #20 (2026-11-29)
+
+**Durum:** PR #20 açık (`feat/zeynep-content-review`), Semra inceleyici. Ürün sahibi kararı; alan Zilan'ın (`apps/web`), Zilan bilgilendirilecek.
+- Sayfa artık yalnız öğrencilere **gösterilen** içerikleri listeliyor (öğrenci ekranıyla aynı kural), tüm sınıf için gruplu ("N öğrenciye gösteriliyor"),
+  öğrenci filtresiyle; üstte "Öğrencilerinize en uygun içerikleri seçip sunuyoruz; aşağıdan inceleyebilirsiniz." Gizlenen içerik, kural kutusu ve
+  "Kuralla gizlenen" sayacı kaldırıldı.
+- Doğrulama: tsc + oxlint temiz; vitest (Docker'da Node 22) 191/191; Playwright mock 99/99; gerçek veriyle 24 öğrenci, 6 içerik, filtre çalışıyor.
+- Gözlem: öneriler kişisel (yanılgı, bağımsız skordan seviye, etkin format) ama örnek sınıfın 23 öğrencisi aynı başlangıç durumunda → hepsine
+  aynı 3 içerik. Demoda kişiselleştirmeyi göstermek için örnek sınıf verisi çeşitlenmeli (Semra'nın G-6 dağılımı; Gizem).
+- Not: Playwright mock suite `artifacts/ui/final/*.png`'yi her koşuda yeniden yazıyor (Zilan); commit'lere girmemeli.
