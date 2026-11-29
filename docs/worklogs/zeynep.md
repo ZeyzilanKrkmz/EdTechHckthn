@@ -474,3 +474,42 @@ OYSS verisinin bellekte olduğu, K-027 tekrar kuralı, temiz imaj (E4.3).
 - Komutlar bu makinede Docker'da denendi (compose `--wait`, health, reset, `MOCK_MODE`/`CORS_ORIGINS` compose'a geçiyor).
 - **E4.5 (Zeynep ya da Gizem):** temiz klondan kılavuz denemesi — Gizem G-9 kurulumunda bu kılavuzu kullanabilir.
 - **E4.3:** Semra AI-08'i commit edince temiz dev ağacından imaj; SHA buraya.
+
+## E4.3, V6, E4.5 + Y11 analizi, K-026 b durumu (2026-11-29)
+
+### E4.3 — Temiz dev ağacından imaj
+- Ağaç: `origin/dev` @ **`10e0836`** (worktree, `git status` temiz). `docker compose -p kiko build --no-cache api` →
+  imaj `sha256:cd6302d5199c…`. Duman testi (Postgres'li yığın, MOCK yok, Ollama yok → `ai: degraded`): Ece 35 → 70,
+  tekrar +0 `needs_teacher_review` (Y6.3), API yeniden başlatılınca 70 ve 2 kanıt duruyor, reset 35/0, OYSS 20/20 kaydedildi
+  ve özet doğru, loglarda öğrenci metni yok.
+- **Yeniden yapılacak:** Semra AI-08'i commit edince ve bu PR dev'e girince (entrypoint değişti) aynı adımlar; SHA buraya.
+
+### V6 — Veritabanı kapalı (izole yığın)
+- Ayrı proje `kikov6`, API 8100, Postgres 5440, kendi volume'u; paylaşılan veriye dokunulmadı, sonunda `down -v` ile kaldırıldı.
+- Postgres durdurulunca: `/api/health` 200 + `database: unavailable`; twin, recommend, chat, dashboard, demo/reset ve
+  öğrenci oluşturma **503 `db_unavailable`** ("Veritabanına erişilemiyor."); 500 ve traceback yok. OYSS sınıf özeti 404 (bellekte sınav yok).
+  Postgres açılınca kendiliğinden toparlandı (`database: ok`, twin 200). Kabul: ✅ (ekrandaki mesaj Zilan'da).
+
+### E4.5 — Temiz klondan kılavuz denemesi
+- GitHub'dan `dev` klonu, kılavuz adım adım: `.env`, port kontrolü, compose (14 sn), Ece akışı, `npm ci` (7 sn),
+  `npm run dev -- --port 5173` → 200; 5173'ten CORS izinli, 3000'den 400.
+- **Bulgu (sunum riski):** compose `name: kiko` sabit olduğu için makinedeki her klon **aynı volume'u** kullanıyor. Yeni klonda
+  `.env`'e farklı `POSTGRES_PASSWORD` yazılınca API `password authentication failed` ile çöküyordu (yalnız traceback).
+  Düzeltme: `docker-entrypoint.sh` migration başarısız olursa nedenini ve çözümünü (`docker compose down -v`) Türkçe yazıyor
+  (yanlış şifreyle denendi, mesaj görünüyor); kılavuzun 1. bölümüne şifre uyarısı eklendi.
+- **Semra (sunum Mac'i):** Mac'te daha önce compose çalıştırıldıysa ilk şifreyi kullan ya da `down -v`.
+
+### Y11 — Öneri eşitliği (Zeynep payı)
+- Sıralama zaten belirli: `(-puan, -benzerlik, content_id)`; Ece için 85'te berabere `cnt_sivi_04` ve `cnt_sivi_06` her seferinde
+  bu sırayla (test: `test_deterministic_regardless_of_input_order`). Kod değişikliği gerekmedi.
+- `cnt_sivi_08` (Bileşik Kaplar) **elenmiyor**: zorluk filtre değil, +25'lik sinyal. Yanılgıyı hedefliyor ama `hard`; Ece'nin hedefi
+  `medium` (bağımsız 35) → 60 puan, 4. sırada; varsayılan `limit=3` olduğu için listede görünmüyor. Bilinçli: içerik seviyesi
+  öğrencinin bağımsız skoruna göre seçiliyor; Ece 70'e çıkınca hedef `hard` olur ve 08 öne geçer.
+
+### K-026 b — Yapılmadı (engel)
+- Backend tarafı tek satırlık (iddia `assisted` ise oturumu düşür, yükseltme 409), ama oturum depoları `save()` içinde yalnız
+  `state` ve `transcript` yazıyor; `performance_type` kalıcı olmuyor. Yarım uygulama, yardım alan öğrenciye yine bağımsız +35 verirdi.
+
+### CROSS_TEAM_REQUEST → Gizem (K-026 b için)
+- `PostgresSimulationSessionRepository.save` ve `MemorySimulationSessionRepository.save`: `performance_type`'ı da yazsın,
+  ama yalnız `independent → assisted` yönünde (yükseltme reddedilsin). Gelince backend değişikliği + testler 30 dk.

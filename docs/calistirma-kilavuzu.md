@@ -19,6 +19,12 @@ Windows (PowerShell) son satır:
 
 Tarayıcı: http://localhost:5173
 
+> **Şifre uyarısı:** compose proje adı sabit (`kiko`), yani bu makinedeki her klon **aynı veritabanı volume'unu** kullanır.
+> Volume ilk oluşturulduğundaki `POSTGRES_PASSWORD` kalıcıdır. `.env`'de farklı bir şifre varsa API açılmaz ve
+> `docker compose logs api` içinde `password authentication failed` görünür. Çözüm: ilk şifreyi kullan ya da
+> eski demo verisi gerekmiyorsa `docker compose down -v && docker compose up --build -d --wait` (veri silinir, seed yeniden yüklenir).
+> Temiz klonla denendi (E4.5): bu adım dışında kılavuz olduğu gibi çalıştı.
+
 ## 2. Kontrol
 
 ```bash
@@ -46,5 +52,5 @@ Beklenen: `"database":"ok"`. `"ai"`: `ok` (model hazır) · `degraded` (model yo
 - **OYSS sentetik dosyaları:** sınıf `cls_8a`. Örnek raporlar `tests/integration/oyss_reports.py` ile üretilir; isimler uydurmadır.
   Gerçek öğrenci dosyası yüklenmez (giriş yetkisi yok).
 - **Aynı görev ikinci kez** çözülürse bağımsız skor artmaz; kanıt "öğretmen incelemesi" olarak düşer (K-027). Yeniden göstermek için demo reset.
-- **Veritabanı şifresi:** `.env` repoya girmez. Volume eski bir şifreyle oluşturulduysa: `docker compose down -v` (tüm demo verisi silinir).
+- **Veritabanı şifresi:** `.env` repoya girmez. Şifre uyarısı yukarıda (1. bölüm).
 - **Temiz imaj (E4.3):** sunumdan önce `git status` temizken `docker compose build --no-cache api`; derlenen commit SHA'sı worklog'a.

@@ -6,7 +6,15 @@ set -e
 
 if [ -n "$DATABASE_URL" ]; then
   echo "kiko: alembic upgrade head"
-  alembic -c app/db/alembic.ini upgrade head
+  if ! alembic -c app/db/alembic.ini upgrade head; then
+    # Most common cause on a demo machine: the data volume was created with another
+    # POSTGRES_PASSWORD (compose project name is fixed to "kiko", so every clone shares it).
+    echo "kiko: HATA veritabanına bağlanılamadı ya da migration başarısız." >&2
+    echo "kiko: 'password authentication failed' görüyorsan .env'deki POSTGRES_PASSWORD" >&2
+    echo "kiko: volume'u ilk oluşturan şifreyle aynı olmalı. Eski veriyi silmek sorun değilse:" >&2
+    echo "kiko:   docker compose down -v && docker compose up --build -d --wait" >&2
+    exit 1
+  fi
   echo "kiko: seed"
   python -m app.db.seed
 fi
