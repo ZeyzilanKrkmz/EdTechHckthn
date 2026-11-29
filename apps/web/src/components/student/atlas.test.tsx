@@ -5,6 +5,7 @@ import { derivePlanets } from "../../features/universe/state";
 import { eceTwin } from "../../mocks/data";
 import { DeepSeaPressureScene } from "./DeepSeaPressureScene";
 import { GalaxyMap } from "./GalaxyMap";
+import { FRESH_AND_SALT, SAME_WATER } from "../../features/mission/pressureModel";
 import { PlanetArtwork } from "./PlanetArtwork";
 import { PLANET_CATALOG } from "./planetCatalog";
 import { TactileButton } from "./TactileButton";
@@ -99,9 +100,9 @@ describe("GalaxyMap", () => {
 });
 
 describe("DeepSeaPressureScene", () => {
-  const show = (stage: Parameters<typeof deriveMission>[0], water: "fresh" | "salt" = "fresh") => {
+  const show = (stage: Parameters<typeof deriveMission>[0]) => {
     const m = deriveMission(stage, "idle");
-    return render(<DeepSeaPressureScene stage={m.stage} scene={m.scene} water={water} />);
+    return render(<DeepSeaPressureScene stage={m.stage} scene={m.scene} fill={m.scene.showDensity ? FRESH_AND_SALT : SAME_WATER} />);
   };
 
   it("is an accessible image with title and description, decoration hidden", () => {
@@ -109,32 +110,56 @@ describe("DeepSeaPressureScene", () => {
     const svg = container.querySelector("svg")!;
     expect(svg.getAttribute("role")).toBe("img");
     expect(svg.getAttribute("viewBox")).toBe("0 0 700 450");
-    expect(container.querySelector("title")?.textContent).toMatch(/A Kuyusu.*B Gölü/);
+    expect(container.querySelector("title")?.textContent).toMatch(/geniş tank.*dar tank/);
     expect(container.querySelector("desc")?.textContent).toMatch(/Henüz ölçüm/);
     expect(container.querySelectorAll("[aria-hidden=true]").length).toBeGreaterThan(3);
   });
 
-  it("changes with the stage: no marks first, depth marks and arrows at depth_probe", () => {
-    const first = show("misconception_present").container;
-    expect(first.textContent).not.toMatch(/50 m/);
-    expect(first.querySelector(".scene__arrows")).toBeNull();
-    cleanup();
-    const probe = show("depth_probe").container;
-    expect(probe.textContent).toMatch(/50 m/);
-    expect(probe.textContent).toMatch(/10 m/);
-    expect(probe.querySelector(".scene__arrows")).not.toBeNull();
-    expect(probe.querySelector("desc")?.textContent).toMatch(/50 metre/);
+  it("is fog only before the first answer: no tank, no measure, no tank labels", () => {
+    const m = deriveMission("misconception_present", "idle");
+    const { container } = render(<DeepSeaPressureScene stage={m.stage} scene={m.scene} fill={SAME_WATER} fogged />);
+    const svg = container.querySelector("svg")!;
+    expect(container.querySelector("[data-testid=deep-sea-scene]")?.getAttribute("data-fogged")).toBe("true");
+    expect(svg.querySelector(".scene__fog")).not.toBeNull();
+    expect(svg.querySelector(".scene__sub, .scene__dot")).toBeNull();
+    expect(svg.textContent).not.toMatch(/Dar tank|Geniş tank|5 m(?!etre)|birim/);
+    expect(svg.textContent).toMatch(/Önce senin tahminin/);
+    expect(svg.querySelector("desc")?.textContent).toMatch(/sisle kaplı/);
   });
 
-  it("density changes the particles and the relative pressure readout", () => {
-    const fresh = show("density_transfer", "fresh").container;
-    expect(fresh.querySelectorAll(".scene__salt")).toHaveLength(0);
-    expect(fresh.textContent).toMatch(/50,0 birim/);
+  it("shows things one step later: ruler, then arrows, then numbers", () => {
+    const first = show("misconception_present").container;
+    expect(first.textContent).not.toMatch(/5 m(?!etre)/);
+    expect(first.querySelector(".scene__arrows")).toBeNull();
     cleanup();
-    const salt = show("density_transfer", "salt").container;
-    expect(salt.querySelectorAll(".scene__salt").length).toBeGreaterThan(0);
-    expect(salt.textContent).toMatch(/51,5 birim/);
-    expect(salt.textContent).toMatch(/10,3 birim/);
+    const depth = show("depth_probe").container;
+    expect(depth.textContent).toMatch(/5 m(?!etre)/);
+    expect(depth.querySelector(".scene__arrows")).toBeNull();
+    expect(depth.textContent).not.toMatch(/birim/);
+    expect(depth.querySelector("desc")?.textContent).toMatch(/5 metre/);
+    cleanup();
+    const density = show("density_transfer").container;
+    expect(density.querySelector(".scene__arrows")).not.toBeNull();
+    // equal arrows: the drawing does not hint at a winner, only the numbers do
+    const lengths = Array.from(density.querySelectorAll(".scene__arrows")).map((g) => {
+      const m = /^M(-?[\d.]+) \S+ L(-?[\d.]+)/.exec(g.querySelector("path")?.getAttribute("d") ?? "");
+      return m ? Number(m[2]) - Number(m[1]) : NaN;
+    });
+    expect(lengths).toHaveLength(2);
+    expect(lengths[0]).toBe(40);
+    expect(lengths[1]).toBe(40);
+    expect(density.textContent).not.toMatch(/birim/);
+    cleanup();
+    const ready = show("ready_to_evaluate").container;
+    expect(ready.textContent).toMatch(/birim/);
+  });
+
+  it("density step shows one fresh and one salt tank at the same time", () => {
+    const { container } = show("density_transfer");
+    expect(container.querySelectorAll(".scene__salt").length).toBeGreaterThan(0);
+    const text = container.querySelector("svg")!.textContent!;
+    expect(text).toMatch(/Tatlı su \(1,00\)/);
+    expect(text).toMatch(/Tuzlu su \(1,03\)/);
   });
 
   it("never writes the answer, and has no frame or gradient of its own", () => {
@@ -145,16 +170,17 @@ describe("DeepSeaPressureScene", () => {
   });
 
   it("writes depth, density and relative pressure on the drawing", () => {
-    const { container } = show("density_transfer", "salt");
+    const { container } = show("ready_to_evaluate");
     const text = container.querySelector("svg")!.textContent!;
-    expect(text).toMatch(/50 m/);
-    expect(text).toMatch(/Yoğunluk: tuzlu su \(1,03\)/);
-    expect(text).toMatch(/51,5 birim/);
+    expect(text).toMatch(/5 m(?!etre)/);
+    expect(text).toMatch(/Tuzlu su \(1,03\)/);
+    expect(text).toMatch(/5,2 birim/);
+    expect(text).toMatch(/5,0 birim/);
   });
 
   it("is calm after completion", () => {
     const m = deriveMission("ready_to_evaluate", "success");
-    const { container } = render(<DeepSeaPressureScene stage={m.stage} scene={m.scene} water="fresh" />);
+    const { container } = render(<DeepSeaPressureScene stage={m.stage} scene={m.scene} fill={SAME_WATER} />);
     expect(container.querySelector(".scene--calm")).not.toBeNull();
     expect(container.querySelector("desc")?.textContent).toMatch(/Kanıt gönderildi/);
   });

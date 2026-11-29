@@ -6,7 +6,7 @@
  */
 export type Water = "fresh" | "salt";
 
-export const DEPTH_M = { well: 50, lake: 10 } as const;
+export const DEPTH_M = { narrow: 5, wide: 5 } as const;
 
 /** Relative density: fresh water = 1. Seawater is about 3% denser. */
 export const DENSITY: Record<Water, number> = { fresh: 1, salt: 1.03 };
@@ -18,18 +18,30 @@ export function relativePressure(depthM: number, water: Water): number {
 }
 
 export interface Comparison {
-  well: number;
-  lake: number;
+  narrow: number;
+  wide: number;
   /** 0..1, relative to the larger one: used for bars only. */
-  wellShare: number;
-  lakeShare: number;
+  narrowShare: number;
+  wideShare: number;
 }
 
-export function compare(water: Water): Comparison {
-  const well = relativePressure(DEPTH_M.well, water);
-  const lake = relativePressure(DEPTH_M.lake, water);
-  const max = Math.max(well, lake);
-  return { well, lake, wellShare: well / max, lakeShare: lake / max };
+/** What fills each tank. */
+export interface Fill {
+  narrow: Water;
+  wide: Water;
+}
+
+/** Before the density step both tanks hold the same (fresh) water. */
+export const SAME_WATER: Fill = { narrow: "fresh", wide: "fresh" };
+
+/** Density step: the same transfer situation Kiko asks about, one tank fresh and one salt, at the same depth. */
+export const FRESH_AND_SALT: Fill = { narrow: "salt", wide: "fresh" };
+
+export function compare(fill: Fill): Comparison {
+  const narrow = relativePressure(DEPTH_M.narrow, fill.narrow);
+  const wide = relativePressure(DEPTH_M.wide, fill.wide);
+  const max = Math.max(narrow, wide);
+  return { narrow, wide, narrowShare: narrow / max, wideShare: wide / max };
 }
 
 export const formatUnits = (n: number): string => n.toFixed(1).replace(".", ",");

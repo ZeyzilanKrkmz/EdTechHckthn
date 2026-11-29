@@ -31,7 +31,7 @@ describe("HomePage is a focused dashboard", () => {
   it("has exactly one primary action", () => {
     const { container } = render(<HomePage twin={eceTwin} />);
     expect(container.querySelectorAll(".tactile--primary, .ui-btn--primary")).toHaveLength(1);
-    expect(screen.getByRole("link", { name: "Göreve devam et" }).getAttribute("href")).toBe("#/ogrenci/gorevlerim");
+    expect(screen.getByRole("link", { name: "Göreve başla" }).getAttribute("href")).toBe("#/ogrenci/gorevlerim");
   });
 
   it("puts independent, assisted and energy on one evidence rail", () => {

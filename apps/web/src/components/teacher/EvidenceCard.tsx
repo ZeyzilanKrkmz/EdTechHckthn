@@ -5,6 +5,7 @@ import {
   SCENARIO_LABEL,
   TEACHER_FLAG_LABEL,
   evidenceState,
+  splitReasoning,
 } from "../../features/teacher/evidence";
 import { Icon, Tag } from "../../ui";
 import "./EvidenceCard.css";
@@ -12,6 +13,7 @@ import "./EvidenceCard.css";
 export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
   const state = evidenceState(evidence);
   const assisted = evidence.performance_type !== "independent";
+  const { reasoning, nextStep } = splitReasoning(evidence.ai_reasoning);
   const titleId = `evidence-title-${evidence.evidence_id}`;
 
   return (
@@ -38,7 +40,7 @@ export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
           <h4>
             <Icon name="bolt" /> <span>AI'ın önerisi</span> <Tag tone="info">Karar değil</Tag>
           </h4>
-          <p>{evidence.ai_reasoning}</p>
+          <p>{reasoning}</p>
         </div>
         <div className="evidence__decision">
           <h4>
@@ -58,6 +60,15 @@ export function EvidenceCard({ evidence }: { evidence: LearningEvidence }) {
           <p className="evidence__soon">Kanıtı onaylama ve ek kanıt isteme yakında.</p>
         </div>
       </div>
+
+      {nextStep && (
+        <div className="evidence__next" data-testid="evidence-next">
+          <h4>
+            <Icon name="arrow" /> Sonraki adım
+          </h4>
+          <p>{nextStep}</p>
+        </div>
+      )}
 
       <dl className="evidence__facts">
         <div>

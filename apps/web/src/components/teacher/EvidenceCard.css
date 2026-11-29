@@ -70,6 +70,27 @@
   margin: 0;
 }
 
+.evidence__next {
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-primary-soft);
+}
+
+.evidence__next h4 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-primary-strong);
+}
+
+.evidence__next p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .evidence__facts {
   display: grid;
   gap: var(--space-3);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { computeKikoMood } from "../kiko/mood";
 import { MISSION_STAGES, MISSION_STEPS, deriveMission, toMissionStage } from "./fsm";
-import { DENSITY, DEPTH_M, compare, formatUnits, relativePressure } from "./pressureModel";
+import { DENSITY, DEPTH_M, FRESH_AND_SALT, SAME_WATER, compare, formatUnits, relativePressure } from "./pressureModel";
 
 describe("toMissionStage", () => {
   it("maps every backend state to the same-named stage", () => {
@@ -23,10 +23,10 @@ describe("deriveMission", () => {
 
   it("the scene emphasis grows with the stage", () => {
     const at = (s: string) => deriveMission(s, "idle").scene;
-    expect(at("misconception_present")).toMatchObject({ showDepthMarks: false, showPressureVectors: false, showDensityControl: false, showComparison: false });
-    expect(at("depth_probe")).toMatchObject({ showDepthMarks: true, showPressureVectors: true, showDensityControl: false });
-    expect(at("density_transfer")).toMatchObject({ showDensityControl: true, showComparison: false });
-    expect(at("ready_to_evaluate")).toMatchObject({ showComparison: true });
+    expect(at("misconception_present")).toMatchObject({ showDepthMarks: false, showPressureVectors: false, showDensity: false, showComparison: false });
+    expect(at("depth_probe")).toMatchObject({ showDepthMarks: true, showPressureVectors: false, showNumbers: false, showDensity: false });
+    expect(at("density_transfer")).toMatchObject({ showPressureVectors: true, showDensity: true, showNumbers: false, showComparison: false });
+    expect(at("ready_to_evaluate")).toMatchObject({ showNumbers: true, showComparison: true });
   });
 
   it("the student may evaluate only at ready_to_evaluate and never twice", () => {
@@ -66,15 +66,19 @@ describe("pressure model", () => {
     expect(relativePressure(20, "fresh")).toBe(2 * relativePressure(10, "fresh"));
   });
 
-  it("the deeper well always has the larger pressure, and salt water raises both", () => {
-    for (const w of ["fresh", "salt"] as const) {
-      const c = compare(w);
-      expect(c.well).toBeGreaterThan(c.lake);
-      expect(c.wellShare).toBe(1);
-      expect(c.lakeShare).toBeCloseTo(DEPTH_M.lake / DEPTH_M.well, 10);
-    }
-    expect(compare("salt").well).toBeGreaterThan(compare("fresh").well);
-    expect(compare("salt").lake).toBeGreaterThan(compare("fresh").lake);
+  it("equal depth and equal water give equal pressure whatever the width", () => {
+    const c = compare(SAME_WATER);
+    expect(DEPTH_M.narrow).toBe(DEPTH_M.wide);
+    expect(c.narrow).toBe(c.wide);
+    expect(c.narrowShare).toBe(1);
+    expect(c.wideShare).toBe(1);
+  });
+
+  it("with fresh and salt water at the same depth, only the denser water raises the pressure", () => {
+    const c = compare(FRESH_AND_SALT);
+    expect(FRESH_AND_SALT.wide).not.toBe(FRESH_AND_SALT.narrow);
+    expect(c.narrow).toBeGreaterThan(c.wide);
+    expect(c.narrow / c.wide).toBeCloseTo(DENSITY.salt / DENSITY.fresh, 10);
   });
 
   it("container shape and total water are not inputs of the model", () => {

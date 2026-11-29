@@ -3,9 +3,7 @@
  * the student finishes the sentence and sends it. Kiko never receives a ready-made answer.
  */
 export const SENTENCE_STARTERS: readonly string[] = [
-  "Bence toplam su miktarından çok ...",
-  "A Kuyusu daha dar olsa da ...",
-  "Suyun yoğunluğu arttığında basınç ...",
+  "Bence ... çünkü ...",
 ];
 
 export const STARTERS_NOTE =

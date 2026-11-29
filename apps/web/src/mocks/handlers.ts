@@ -20,7 +20,7 @@ type Step = Pick<ChatResponse, "state" | "kiko_mood" | "performance_type"> & { t
 /** Deterministic mock of the simulation state machine (per session). */
 const STEPS: readonly Step[] = [
   {
-    text: "İlginç bir düşünce! Kabın şeklini ve su miktarını bir kenara bırakalım. A Kuyusu'nda ve B Gölü'nde dibe doğru indikçe basınca ne olur sence?",
+    text: "İlginç bir düşünce! Kabın şeklini ve su miktarını bir kenara bırakalım. Geniş ve dar tankta dibe doğru indikçe basınca ne olur sence?",
     kiko_mood: "thinking",
     state: "depth_probe",
     performance_type: "independent",
@@ -110,7 +110,8 @@ export const handlers = [
       const opening: ChatResponse = {
         session_id: sessionId,
         reply: { role: "kiko", text: KIKO_OPENING },
-        state: "misconception_present",
+        // like the real backend: the opening turn already moves the state on (state_machine._classify)
+        state: "depth_probe",
         kiko_mood: "curious",
         performance_type: "independent",
         turn_index: 0,
@@ -152,7 +153,7 @@ export const handlers = [
       resolved_tag: "sivi_basinci_kap_sekline_baglidir",
       confidence_delta: 35,
       student_quote: said[said.length - 1],
-      ai_reasoning: "Öğrenci kap genişliği ile derinliği doğru ayırdı ve yoğunluğa geçiş yaptı.",
+      ai_reasoning: "Öğrenci kap genişliği ile derinliği doğru ayırdı ve yoğunluğa geçiş yaptı. Sonraki adım: farklı bir bağlamda ipucusuz kısa bir doğrulama yapın.",
       teacher_flag: "ready_for_gaz_basinci",
     };
     if (!existing) {

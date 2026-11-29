@@ -11,4 +11,4 @@ export const OPENING_MESSAGE = "Başlayalım!";
  * Same wording as the backend opening: Kiko's idea is presented as a guess, never as a fact.
  */
 export const KIKO_OPENING =
-  "Merhaba kaşif! Bir denizaltı için hangisi daha riskli: dar ama 50 metre derin A Kuyusu mu, geniş ama 10 metre derin ve daha fazla su içeren B Gölü mü? Benim bir tahminim var ama emin değilim: geniş tankın dibine daha çok basınç biner, çünkü içinde çok daha fazla su var. Sen ne düşünüyorsun?";
+  "Merhaba, ben Kiko! Derin Deniz Üssü'nde iki su tankı var: biri çok geniş, biri dar ama ikisinde de su 5 metre yüksekliğinde. Benim bir tahminim var ama emin değilim: geniş tankın dibine daha çok basınç biner, çünkü içinde çok daha fazla su var. Sen ne düşünüyorsun?";

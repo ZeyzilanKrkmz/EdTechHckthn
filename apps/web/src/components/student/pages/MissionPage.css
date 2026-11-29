@@ -44,50 +44,6 @@
   min-width: 0;
 }
 
-.water {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.water__label {
-  font-weight: var(--weight-bold);
-}
-
-.water__group {
-  display: inline-flex;
-  border: 1px solid var(--color-control-border);
-  border-radius: var(--radius-md);
-  overflow: hidden;
-}
-
-.water__btn {
-  min-height: 44px;
-  padding: 0 var(--space-4);
-  border: 0;
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-  font: inherit;
-  font-weight: var(--weight-bold);
-  cursor: pointer;
-  transition: background-color var(--motion-fast) var(--ease-out);
-}
-
-.water__btn:hover:not([aria-pressed="true"]) {
-  background: var(--color-shell);
-}
-
-.water__btn + .water__btn {
-  border-left: 1px solid var(--color-control-border);
-}
-
-/* interactive science element: teal */
-.water__btn[aria-pressed="true"] {
-  background: var(--color-primary);
-  color: var(--color-on-primary);
-}
-
 .compare {
   display: grid;
   gap: var(--space-2);
