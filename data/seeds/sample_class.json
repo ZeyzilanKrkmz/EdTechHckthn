@@ -3,95 +3,118 @@
   "students": [
     {
       "student_id": "stu_ornek_01",
-      "full_name": "Arda Kaya"
+      "full_name": "Arda Kaya",
+      "profile": "independent"
     },
     {
       "student_id": "stu_ornek_02",
-      "full_name": "Zeynep Aksoy"
+      "full_name": "Zeynep Aksoy",
+      "profile": "independent"
     },
     {
       "student_id": "stu_ornek_03",
-      "full_name": "Mert Demir"
+      "full_name": "Mert Demir",
+      "profile": "independent"
     },
     {
       "student_id": "stu_ornek_04",
-      "full_name": "Elif Şahin"
+      "full_name": "Elif Şahin",
+      "profile": "independent"
     },
     {
       "student_id": "stu_ornek_05",
-      "full_name": "Kerem Öztürk"
+      "full_name": "Kerem Öztürk",
+      "profile": "independent"
     },
     {
       "student_id": "stu_ornek_06",
-      "full_name": "Defne Arslan"
+      "full_name": "Defne Arslan",
+      "profile": "independent"
     },
     {
       "student_id": "stu_ornek_07",
-      "full_name": "Emir Koç"
+      "full_name": "Emir Koç",
+      "profile": "independent"
     },
     {
       "student_id": "stu_ornek_08",
-      "full_name": "Nehir Çelik"
+      "full_name": "Nehir Çelik",
+      "profile": "assisted"
     },
     {
       "student_id": "stu_ornek_09",
-      "full_name": "Yusuf Aydın"
+      "full_name": "Yusuf Aydın",
+      "profile": "assisted"
     },
     {
       "student_id": "stu_ornek_10",
-      "full_name": "Ada Polat"
+      "full_name": "Ada Polat",
+      "profile": "assisted"
     },
     {
       "student_id": "stu_ornek_11",
-      "full_name": "Eren Kurt"
+      "full_name": "Eren Kurt",
+      "profile": "assisted"
     },
     {
       "student_id": "stu_ornek_12",
-      "full_name": "Duru Özkan"
+      "full_name": "Duru Özkan",
+      "profile": "assisted"
     },
     {
       "student_id": "stu_ornek_13",
-      "full_name": "Alp Erdem"
+      "full_name": "Alp Erdem",
+      "profile": "assisted"
     },
     {
       "student_id": "stu_ornek_14",
-      "full_name": "Lina Güneş"
+      "full_name": "Lina Güneş",
+      "profile": "misconception"
     },
     {
       "student_id": "stu_ornek_15",
-      "full_name": "Kaan Yalçın"
+      "full_name": "Kaan Yalçın",
+      "profile": "misconception"
     },
     {
       "student_id": "stu_ornek_16",
-      "full_name": "Masal Tekin"
+      "full_name": "Masal Tekin",
+      "profile": "misconception"
     },
     {
       "student_id": "stu_ornek_17",
-      "full_name": "Ömer Doğan"
+      "full_name": "Ömer Doğan",
+      "profile": "misconception"
     },
     {
       "student_id": "stu_ornek_18",
-      "full_name": "İpek Bulut"
+      "full_name": "İpek Bulut",
+      "profile": "misconception"
     },
     {
       "student_id": "stu_ornek_19",
-      "full_name": "Berk Kılıç"
+      "full_name": "Berk Kılıç",
+      "profile": "misconception"
     },
     {
       "student_id": "stu_ornek_20",
-      "full_name": "Azra Karaca"
+      "full_name": "Azra Karaca",
+      "profile": "misconception"
     },
     {
       "student_id": "stu_ornek_21",
-      "full_name": "Can Uysal"
+      "full_name": "Can Uysal",
+      "profile": "misconception"
     },
     {
       "student_id": "stu_ornek_22",
-      "full_name": "Ela Turan"
+      "full_name": "Ela Turan",
+      "profile": "untried"
     },
     {
       "student_id": "stu_ornek_23",
-      "full_name": "Deniz Aslan"
+      "full_name": "Deniz Aslan",
+      "profile": "untried"
     }
   ]
 }

@@ -242,6 +242,26 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 - `infra/postgres/.env.example` → `.env` kopyalanıp şifre doldurulur, sonra `docker compose up -d --wait`.
 - Zeynep: kök compose'a alınırken servis, healthcheck ve volume `infra/postgres/docker-compose.yml`'den taşınabilir.
 
+## ZILAN-GAM-07 — Excel yükleme ve onay ekranı (K-028, 2026-11-29)
+
+Frontend Zilan'ın alanı; K-028 bu ekranı Zilan'ın onayı ve incelemesi şartıyla Gizem'e öneriyor. **Onay henüz kayıtlı değil.** Dal: `feat/gizem-oyss-ui` (`origin/dev` da0ae8c üzerinden).
+
+- Yeni: `api/oyss.ts`, `features/teacher/examFiles.ts`, `components/teacher/ExcelUpload.tsx`, `ExamUploadPage.tsx`, `.css`, `.test.tsx`.
+- Değişen: `TeacherPortal.tsx` ("Sınav Sonuçları" sekmesi), `mocks/handlers.ts` (önizleme/onay mock'u), `api/types.ts`, `types/generated.ts` (kontrat 2.1 kopyası).
+- Doğrulama: `npm test` 194 passed, `npm run build` ve `npm run lint` temiz. Bu bilgisayarda Node 22.14 olduğu için testler yalnız geçici bir `zlib` yamasıyla başladı (repoda değil); Node 22.22+ ile yamasız çalıştırılmalı.
+- Gerçek API (bellek modu) ile tarayıcıda: Excel dışı dosya mesajı, önizleme, ad eşleşmedi, kayıt, aynı dosyada "daha önce yüklendi"; 375 px'te yatay taşma ve konsol hatası yok.
+- Çalıştırılmadı: Playwright e2e, ekran okuyucu denemesi, mock modunda tarayıcı denemesi.
+- Sırada: GAM-09 (sınıf sayfasında "Sınav Kazanımları").
+
+## ZILAN-GAM-09 — Sınıf kazanım özeti (K-028, 2026-11-29)
+
+- Yeni: `components/teacher/ClassOutcomesPage.tsx` + test, `features/teacher/newAnalysis.ts`. Değişen: `api/oyss.ts`, `TeacherPortal.tsx` ("Sınıf Kazanımları" sekmesi), `ExamUploadPage.tsx` (özet bağlantısı), `ExamUploadPage.css`, `mocks/handlers.ts`.
+- Kapsama satırı, en çok zorlanılan kazanım, eşik seçimi (%40–80, varsayılan sunucudaki gibi %50), zayıftan güçlüye liste, gerekçeli öneri, "Yeni analiz" işareti (localStorage).
+- K-021'in sınıf sayfası (L-4) henüz yok; bölüm ayrı sekme olarak açıldı. L-4 gelince oraya taşınmalı.
+- Eşik altındaki öğrencilerin adları gösterilmiyor (özet yalnız kimlik döndürüyor). Atama düğmesi demo sonrası.
+- Doğrulama: `npm test` 199 passed (Node 22.14 için geçici yamayla), build ve lint temiz. Gerçek API (bellek modu) + 20 sentetik rapor ile tarayıcıda: sıvı basıncı 12/20, ortalama %35; gaz 2/19; 375 px'te yatay taşma yok. Konsolda yalnız yükleme öncesi beklenen 404.
+- Çalıştırılmadı: Playwright e2e, mock modunda tarayıcı denemesi.
+
 ## K-026 b — oturum türünün kalıcılığı (2026-11-29)
 
 - `SimulationSessionRepository.save` (memory ve Postgres) artık `performance_type` yazıyor; yalnız `independent → assisted`. Yükseltme `conflict`, hiçbir alan yazılmaz.
@@ -251,3 +271,9 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 
 - Zeynep: backend değişikliği yapılabilir (istemci `assisted` derse oturumu düşürüp `save`).
 - Semra (Y11): 24 içeriği Gizem inceleyip onayladı (2026-11-28); `needs_human_review` bayrağının "video izlendi" anlamına gelip gelmediği netleşmeden değiştirilmedi.
+
+## Örnek sınıfın çeşitlendirilmesi (2026-11-29)
+
+- Zeynep'in gözlemi: 23 örnek öğrenci aynı durumda olduğu için herkese aynı 3 içerik çıkıyordu.
+- `sample_class.json`'a `profile` eklendi: 7 ipucusuz çözen, 6 destekli, 8 yanılgısı süren, 2 denemeyen (Ece ayrı; sayılar `app/ai/teacher/sample.py` ile aynı).
+- Sınır: bu skorların arkasında kanıt kaydı yoktur (`is_sample=true`). Daha önce yüklenmiş örnek öğrenciler güncellenmez; boş veritabanında yüklenmelidir.

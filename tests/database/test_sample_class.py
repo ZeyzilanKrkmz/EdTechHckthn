@@ -1,6 +1,7 @@
 """8-A sınıfı: varsayılan seed (yalnız Ece) ve ayrı komutla yüklenen sentetik sınıf."""
 
 import ast
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -11,6 +12,7 @@ from app.db import tables
 from app.db.seed import seed, seed_sample_class
 from app.models import Topic
 from app.oyss.parser import tr_normalize
+from app.recommender import recommend
 from app.repositories.postgres import postgres_repositories
 
 REPORTS = Path(__file__).resolve().parents[1] / "integration" / "oyss_reports.py"
@@ -71,6 +73,25 @@ def test_sample_class_matches_report_names_and_is_idempotent(seeded):
     twins = postgres_repositories(seeded).twins.list_all()
     assert len(twins) == 24
     assert all(set(t.topic_mastery) == set(Topic) for t in twins)
+
+
+def test_sample_class_is_varied_so_recommendations_differ(seeded):
+    seed_sample_class(seeded)
+    repos = postgres_repositories(seeded)
+    sample = [t for t in repos.twins.list_all() if t.student_id != ECE]
+    sivi = Topic.sivi_basinci
+    states = Counter(
+        (t.topic_mastery[sivi].independent_score, t.topic_mastery[sivi].assisted_score,
+         bool(t.topic_mastery[sivi].active_misconceptions))
+        for t in sample
+    )
+    assert states == {(70, 70, False): 7, (35, 100, False): 6, (35, 70, True): 8, (0, 0, False): 2}
+
+    contents = repos.contents.list_by_topic(sivi)
+    lists = {
+        tuple(r.content.content_id for r in recommend(t, sivi, contents, 3)) for t in sample
+    }
+    assert len(lists) >= 3
 
 
 def test_sample_class_keeps_a_student_who_already_has_the_name(seeded):

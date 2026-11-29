@@ -83,21 +83,36 @@ def load_outcome_topics(seed_dir: Path = SEED_DIR) -> list[dict]:
     return rows
 
 
-def _sample_twin(student_id: str, full_name: str, grade: int) -> StudentTwin:
-    """Henüz Kiko görevi yapmamış öğrenci (uygulamadan eklenen yeni öğrenciyle aynı başlangıç)."""
+_SIVI_TAG = "sivi_basinci_kap_sekline_baglidir"
+# Sıvı basıncı başlangıç durumları: (destekli, bağımsız, durum, aktif yanılgılar).
+# Sayılar app/ai/teacher/sample.py'deki örnek sınıf kurallarıyla aynıdır.
+_SAMPLE_PROFILES = {
+    "independent": (70, 70, MasteryStatus.in_progress, []),
+    "assisted": (100, 35, MasteryStatus.in_progress, []),
+    "misconception": (70, 35, MasteryStatus.needs_simulation, [_SIVI_TAG]),
+    "untried": (0, 0, MasteryStatus.foggy, []),
+}
+
+
+def _sample_twin(student_id: str, full_name: str, grade: int, profile: str) -> StudentTwin:
+    """Gösterim amaçlı sentetik öğrenci. Skorların arkasında kanıt kaydı yoktur (is_sample)."""
+    if profile not in _SAMPLE_PROFILES:
+        raise ValueError(f"Bilinmeyen örnek öğrenci profili: {profile}")
     words = full_name.split()
+    mastery = {topic: _SAMPLE_PROFILES["untried"] for topic in Topic}
+    mastery[Topic.sivi_basinci] = _SAMPLE_PROFILES[profile]
     return StudentTwin(
         student_id=student_id,
         name=" ".join(words[:-1]) or full_name,
         grade=grade,
         topic_mastery={
             topic: TopicMastery(
-                assisted_score=0,
-                independent_score=0,
-                status=MasteryStatus.foggy,
-                active_misconceptions=[],
+                assisted_score=assisted,
+                independent_score=independent,
+                status=status,
+                active_misconceptions=misconceptions,
             )
-            for topic in Topic
+            for topic, (assisted, independent, status, misconceptions) in mastery.items()
         },
         kiko_state=KikoState(
             energy_level=50, current_zone=Zone.bataklik_gecidi, mood=KikoMood.curious
@@ -155,7 +170,10 @@ def seed_sample_class(engine: Engine, seed_dir: Path = SEED_DIR) -> int:
     rows = sample["students"]
     _unique([r["student_id"] for r in rows])
     _unique([tr_normalize(r["full_name"]) for r in rows])
-    twins = [(_sample_twin(r["student_id"], r["full_name"], grade), r["full_name"]) for r in rows]
+    twins = [
+        (_sample_twin(r["student_id"], r["full_name"], grade, r["profile"]), r["full_name"])
+        for r in rows
+    ]
 
     added = 0
     with Session(engine) as db, db.begin():
