@@ -123,7 +123,11 @@ function EvidenceClosing({ chat }: { chat: KikoChatApi }) {
   // the sentence that changed Kiko's mind: the student's last message, quoted as written
   const quote = [...chat.messages].reverse().find((m) => m.role === "student")?.text;
   return (
-    <EditorialFrame label="Kanıt tamamlandı" labelledBy="complete-title" testId="mission-complete">
+    <EditorialFrame
+      label={unresolved ? "Kanıt gönderildi" : "Kanıt tamamlandı"}
+      labelledBy="complete-title"
+      testId="mission-complete"
+    >
       <div className={unresolved ? "closing closing--single" : "closing"}>
         <div className="closing__main">
           <h2 id="complete-title">
@@ -141,8 +145,7 @@ function EvidenceClosing({ chat }: { chat: KikoChatApi }) {
           )}
           {unresolved && (
             <p data-testid="not-resolved">
-              Kiko henüz tam ikna olmadı. Öğretmenin kanıtını inceleyecek; istersen düşüncenle ilgili başka bir örnek
-              düşünüp onu da anlatabilirsin.
+              Kiko henüz tam ikna olmadı. Öğretmenin kanıtını inceleyecek.
             </p>
           )}
           {chat.messages.length === 0 && (
