@@ -1,0 +1,46 @@
+// OYSS exam upload calls (contract 2.1). Separate from client.ts because these send multipart
+// bodies and show the server's own message to the teacher.
+import { ApiError } from "./client";
+import type { ErrorResponse, ExamConfirmResponse, ExamPreviewResponse } from "./types";
+
+const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
+const UPLOAD_TIMEOUT_MS = 60_000;
+
+async function upload<T>(path: string, body: FormData): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      method: "POST",
+      body, // the browser sets the multipart boundary itself
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT_MS),
+    });
+  } catch (err) {
+    if ((err as { name?: string } | null)?.name === "TimeoutError") {
+      throw new ApiError(408, "Sunucu zamanında yanıt vermedi.", "timeout");
+    }
+    throw new ApiError(0, "Sunucuya ulaşılamadı. Bağlantıyı kontrol edin.", "network");
+  }
+  if (!res.ok) {
+    const detail = (await res.json().catch(() => null)) as ErrorResponse | null;
+    throw new ApiError(res.status, detail?.error?.message ?? "İstek tamamlanamadı.");
+  }
+  return (await res.json()) as T;
+}
+
+function form(classId: string, files: readonly File[]): FormData {
+  const body = new FormData();
+  body.append("class_id", classId);
+  for (const file of files) body.append("files", file, file.name);
+  return body;
+}
+
+export const oyssApi = {
+  preview: (classId: string, files: readonly File[]) =>
+    upload<ExamPreviewResponse>("/api/teacher/exams/preview", form(classId, files)),
+  /** The same files are re-sent with the preview's hashes, in the same order. */
+  confirm: (classId: string, items: readonly { file: File; sha256: string }[]) => {
+    const body = form(classId, items.map((item) => item.file));
+    for (const item of items) body.append("sha256", item.sha256);
+    return upload<ExamConfirmResponse>("/api/teacher/exams/confirm", body);
+  },
+};

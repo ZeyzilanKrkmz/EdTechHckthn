@@ -4,6 +4,9 @@ import type {
   ChatResponse,
   DemoResetResponse,
   ErrorResponse,
+  ExamConfirmResponse,
+  ExamPreviewResponse,
+  ExamPreviewRow,
   EvaluateRequest,
   EvaluateResponse,
   LearningEvidence,
@@ -45,6 +48,7 @@ const AI_DISCLAIMER =
 const turns = new Map<string, number>();
 const transcripts = new Map<string, string[]>();
 let sessionCounter = 0;
+const importedExams = new Set<string>();
 let twin: StudentTwin = structuredClone(eceTwin);
 let evidences: LearningEvidence[] = [];
 
@@ -53,6 +57,7 @@ export function resetMockState(): void {
   turns.clear();
   transcripts.clear();
   sessionCounter = 0;
+  importedExams.clear();
   twin = structuredClone(eceTwin);
   evidences = [];
 }
@@ -79,7 +84,39 @@ function dashboard(): TeacherDashboardResponse {
   };
 }
 
+/** Mock preview: no Excel parsing; the file name stands in for the hash and the student name. */
+async function examRows(request: Request): Promise<ExamPreviewRow[]> {
+  const files = (await request.formData()).getAll("files") as File[];
+  return files.map((file, index) => {
+    const sha256 = [...file.name].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16).padStart(64, "0");
+    const done = importedExams.has(sha256);
+    return {
+      file_name: file.name,
+      sha256,
+      status: done ? "already_imported" : "ready",
+      message: done ? "Bu dosya daha önce yüklendi, yeni sonuç eklenmedi." : null,
+      full_name: `Örnek Öğrenci ${index + 1}`,
+    };
+  });
+}
+
 export const handlers = [
+  http.post("/api/teacher/exams/preview", async ({ request }) => {
+    const rows = await examRows(request);
+    const body: ExamPreviewResponse = { class_id: "cls_8a", rows, ready_count: rows.filter((r) => r.status === "ready").length };
+    return HttpResponse.json(body);
+  }),
+  http.post("/api/teacher/exams/confirm", async ({ request }) => {
+    const rows = await examRows(request);
+    const saved = rows.filter((r) => r.status === "ready");
+    for (const r of saved) importedExams.add(r.sha256);
+    const body: ExamConfirmResponse = {
+      class_id: "cls_8a",
+      saved_count: saved.length,
+      rows: rows.map((r) => ({ file_name: r.file_name, status: r.status === "ready" ? "saved" : r.status, message: r.message })),
+    };
+    return HttpResponse.json(body);
+  }),
   http.get("/api/health", () =>
     HttpResponse.json({ status: "ok", contract_version: "1.0.0", components: { api: "mock" } }),
   ),

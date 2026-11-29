@@ -28,4 +28,10 @@ export type {
   SimulationEvaluateResponse as EvaluateResponse,
   SimulationState as SimState,
   MasteryStatus as TopicStatus,
+  ClassOutcomesResponse,
+  ClassOutcomeStat,
+  ExamConfirmResponse,
+  ExamFileStatus,
+  ExamPreviewResponse,
+  ExamPreviewRow,
 } from "../types/generated";

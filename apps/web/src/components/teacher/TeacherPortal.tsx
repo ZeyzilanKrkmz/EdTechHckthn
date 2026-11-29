@@ -7,6 +7,7 @@ import { Sidebar, type NavItem } from "../layout/Sidebar";
 import { ContentReviewPage } from "./ContentReviewPage";
 import { DemoPage } from "./DemoPage";
 import { EvidencePage } from "./EvidencePage";
+import { ExamUploadPage } from "./ExamUploadPage";
 import { OverviewPage } from "./OverviewPage";
 import { StudentProfilesPage } from "./StudentProfilesPage";
 import { TeacherProfilePage } from "./TeacherProfilePage";
@@ -15,6 +16,7 @@ const HOME = "/ogretmen/genel-bakis";
 const PROFILES = "/ogretmen/ogrenciler";
 const EVIDENCE = "/ogretmen/kanitlar";
 const CONTENT = "/ogretmen/icerikler";
+const EXAMS = "/ogretmen/sinavlar";
 const DEMO = "/ogretmen/demo";
 const PROFILE = "/ogretmen/profil";
 
@@ -35,6 +37,7 @@ export function TeacherPortal({ path }: { path: string }) {
     { path: PROFILES, label: "Öğrenci Profilleri", icon: "user" },
     { path: EVIDENCE, label: "Öğrenme Kanıtları", icon: "doc", badge: waiting },
     { path: CONTENT, label: "İçerik Önerileri", icon: "book" },
+    { path: EXAMS, label: "Sınav Sonuçları", icon: "tasks" },
     { path: DEMO, label: "Demo Ayarları", icon: "refresh" },
   ];
   const current = items.find((i) => i.path === path) ?? items[0];
@@ -44,6 +47,8 @@ export function TeacherPortal({ path }: { path: string }) {
   let page;
   if (onProfile) {
     page = <TeacherProfilePage persona={TEACHER} waiting={waiting} students={data?.students.length} />;
+  } else if (current.path === EXAMS) {
+    page = <ExamUploadPage />;
   } else if (current.path === DEMO) {
     page = <DemoPage />;
   } else if (current.path === PROFILES) {

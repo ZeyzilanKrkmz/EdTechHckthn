@@ -181,3 +181,14 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 
 - `infra/postgres/.env.example` → `.env` kopyalanıp şifre doldurulur, sonra `docker compose up -d --wait`.
 - Zeynep: kök compose'a alınırken servis, healthcheck ve volume `infra/postgres/docker-compose.yml`'den taşınabilir.
+
+## ZILAN-GAM-07 — Excel yükleme ve onay ekranı (K-028, 2026-11-29)
+
+Frontend Zilan'ın alanı; K-028 bu ekranı Zilan'ın onayı ve incelemesi şartıyla Gizem'e öneriyor. **Onay henüz kayıtlı değil.** Dal: `feat/gizem-oyss-ui` (`origin/dev` da0ae8c üzerinden).
+
+- Yeni: `api/oyss.ts`, `features/teacher/examFiles.ts`, `components/teacher/ExcelUpload.tsx`, `ExamUploadPage.tsx`, `.css`, `.test.tsx`.
+- Değişen: `TeacherPortal.tsx` ("Sınav Sonuçları" sekmesi), `mocks/handlers.ts` (önizleme/onay mock'u), `api/types.ts`, `types/generated.ts` (kontrat 2.1 kopyası).
+- Doğrulama: `npm test` 194 passed, `npm run build` ve `npm run lint` temiz. Bu bilgisayarda Node 22.14 olduğu için testler yalnız geçici bir `zlib` yamasıyla başladı (repoda değil); Node 22.22+ ile yamasız çalıştırılmalı.
+- Gerçek API (bellek modu) ile tarayıcıda: Excel dışı dosya mesajı, önizleme, ad eşleşmedi, kayıt, aynı dosyada "daha önce yüklendi"; 375 px'te yatay taşma ve konsol hatası yok.
+- Çalıştırılmadı: Playwright e2e, ekran okuyucu denemesi, mock modunda tarayıcı denemesi.
+- Sırada: GAM-09 (sınıf sayfasında "Sınav Kazanımları").
