@@ -10,6 +10,7 @@ import {
   starterHelpEnabled,
 } from "../../features/mission/starters";
 import type { KikoPresenceApi } from "../../features/kiko/usePresence";
+import { useDictation } from "../../features/voice/useDictation";
 import { STT_AVAILABLE } from "../../features/voice/voiceChannel";
 import { Icon, StatusMessage, useToast } from "../../ui";
 import { TactileButton } from "./TactileButton";
@@ -37,6 +38,10 @@ export function EvidenceComposer({
   const input = useRef<HTMLTextAreaElement>(null);
   const evaluating = chat.evaluation.isPending;
   const toast = useToast();
+  // speech only fills the box; the student reads, corrects and sends
+  const dictation = useDictation((text) =>
+    setDraft((d) => [d.trim(), text].filter(Boolean).join(" ").slice(0, 500)),
+  );
 
   // Toast feedback when the reply arrives. Failures stay as the inline alert below (one announcement, not two).
   const wasSending = useRef(false);
@@ -202,13 +207,22 @@ export function EvidenceComposer({
             <span className="composer__count" aria-live="off">
               {draft.length}/500
             </span>
-            {/* speech-to-text will plug in here; until then the microphone is visible but off */}
             <button
               type="button"
               className="icon-btn composer__mic"
-              disabled={!STT_AVAILABLE}
-              aria-label="Sesle anlat (yakında)"
-              title="Sesle anlatma yakında"
+              disabled={
+                !STT_AVAILABLE || chat.isSending || dictation.state === "starting" || dictation.state === "transcribing"
+              }
+              aria-pressed={STT_AVAILABLE ? dictation.state === "recording" : undefined}
+              aria-label={
+                !STT_AVAILABLE
+                  ? "Sesle anlat (yakında)"
+                  : dictation.state === "recording"
+                    ? "Kaydı bitir"
+                    : "Sesle anlat"
+              }
+              title={STT_AVAILABLE ? "Sesle anlat" : "Sesle anlatma yakında"}
+              onClick={dictation.toggle}
             >
               <Icon name="mic" />
             </button>
@@ -216,6 +230,11 @@ export function EvidenceComposer({
               {chat.isSending ? "Gönderiliyor..." : "Yanıtı gönder"}
             </TactileButton>
           </div>
+          {STT_AVAILABLE && (
+            <p className="composer__note" role="status">
+              {dictation.note}
+            </p>
+          )}
         </form>
       )}
     </section>

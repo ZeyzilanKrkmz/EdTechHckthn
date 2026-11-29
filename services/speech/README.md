@@ -1,6 +1,8 @@
 # Kiko ses servisi (deneysel)
 
-Durum: **ekip onayı bekliyor** (`docs/worklogs/gizem.md`). API, veritabanı ve compose'a bağlı değildir.
+Durum: **mimari onayı bekliyor** (`docs/worklogs/gizem.md`). API, veritabanı ve compose'a bağlı değildir.
+
+Hepsini birlikte başlatmak için: `powershell -ExecutionPolicy Bypass -File services\speech\start-demo.ps1 -EnvFile <kök .env>` (arayüz: http://localhost:5173).
 
 ## Kurulum (Python 3.12)
 

@@ -308,3 +308,9 @@ Frontend Zilan'ın alanı; K-028 bu ekranı Zilan'ın onayı ve incelemesi şart
 
 - Zilan: metin değişikliğini onayla; `quality.spec.ts` 320/390px renk kontrastı hatası `dev`'de duruyor.
 - Semra: "Kiko henüz tam ikna olmadı. Öğretmenin kanıtını inceleyecek." ve "Kanıt gönderildi" metin onayı.
+
+## Ses arayüzü dala alındı (2026-11-29)
+
+- Kullanıcı Zilan'ın onay verdiğini belirtti; `apps/web` değişikliği commit edildi, yama dosyası kaldırıldı.
+- Chrome'da (sahte mikrofon) hoparlör, mikrofon ve yazıya çevirme çalıştı; kullanıcı kendi mikrofonuyla da denedi.
+- Compose/8080 kapsam dışı; ses servisi için `ARCHITECTURE_CHANGE_REQUEST` hâlâ Zeynep onayı bekliyor.
