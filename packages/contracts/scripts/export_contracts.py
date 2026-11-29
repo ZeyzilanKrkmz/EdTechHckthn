@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -113,6 +114,8 @@ def build_ts(schema: dict[str, Any]) -> str:
 
 
 def build_openapi() -> dict[str, Any] | None:
+    # The OpenAPI document does not depend on the AI mode; never call a model here.
+    os.environ.setdefault("MOCK_MODE", "true")
     try:
         from app.main import create_app  # type: ignore[attr-defined]
     except ImportError:

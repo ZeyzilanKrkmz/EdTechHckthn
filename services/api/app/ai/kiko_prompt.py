@@ -25,6 +25,10 @@ class ReplyIntent(StrEnum):
     probe_depth = "probe_depth"  # öğrenci yaklaşıyor; örnekle sınat
     concede_and_transfer = "concede_and_transfer"  # Kiko ikna oldu; yoğunluk sorusu
     hint_density = "hint_density"  # transfer sorusu henüz çözülmedi
+    ask_density_reason = "ask_density_reason"  # doğru yönde tahmin, gerekçe yok (ipucu değil)
+    answer_request = "answer_request"  # öğrenci cevabı istedi; sabit replik, ipucu değil (K-018)
+    # Yoğunluk aşamasında Kiko'nun artık bir tahmini yok (fikrini değiştirdi): ayrı metin.
+    answer_request_transfer = "answer_request_transfer"
     wrap_up = "wrap_up"  # değerlendirmeye geçiş (soru yok)
     after_evaluation = "after_evaluation"  # görev bitti (soru yok)
 
@@ -37,25 +41,37 @@ EXPECTED_QUESTIONS: dict[ReplyIntent, int] = {
     ReplyIntent.probe_depth: 1,
     ReplyIntent.concede_and_transfer: 1,
     ReplyIntent.hint_density: 1,
+    ReplyIntent.ask_density_reason: 1,
+    ReplyIntent.answer_request: 1,
+    ReplyIntent.answer_request_transfer: 1,
     ReplyIntent.wrap_up: 0,
     ReplyIntent.after_evaluation: 0,
 }
 
 # Sabit metinle gönderilen niyetler: LLM çağrılmaz (K-011). Açılış senaryoyu ve K-002 yanılgısını
 # kesin kurmalı; canlı testte LLM açılışta yanılgıyı söylemedi. Kapanışlarda LLM katkı sağlamıyor.
+# answer_request (K-018): canlı model "Doğru cevap ne?" sorusuna yanlış fikri kesin bilgi gibi
+# söyledi; cevap isteyen öğrenciye model hiç çağrılmaz.
 SCRIPTED_INTENTS: frozenset[ReplyIntent] = frozenset(
-    {ReplyIntent.opening_misconception, ReplyIntent.wrap_up, ReplyIntent.after_evaluation}
+    {
+        ReplyIntent.opening_misconception,
+        ReplyIntent.wrap_up,
+        ReplyIntent.after_evaluation,
+        ReplyIntent.answer_request,
+        ReplyIntent.answer_request_transfer,
+    }
 )
 
 GOALS: dict[ReplyIntent, str] = {
     ReplyIntent.opening_misconception: (
-        "Kendini kısaca tanıt. Şu yanlış fikri kendi fikrin gibi, neşeyle savun: "
+        "Kendini kısaca tanıt. Şu yanlış fikri emin olmadığın bir tahmin olarak, neşeyle savun: "
         "'Geniş tankın dibine daha çok basınç biner, çünkü içinde daha çok su var.' "
         "Sonra öğrenciye ne düşündüğünü sor."
     ),
     ReplyIntent.defend_misconception: (
         "Hâlâ 'geniş tankta daha çok su olduğu için dipte daha çok basınç var' diye "
-        "düşünüyorsun ve henüz ikna olmadın. İkna olduğunu söyleme, öğrenciyi övme. Kendi "
+        "tahmin ediyorsun ve henüz ikna olmadın. Bu fikri söylerken 'bence' ya da 'tahminim' de; "
+        "kesin bilgi gibi söyleme. İkna olduğunu söyleme, öğrenciyi övme. Kendi "
         "fikrini bir cümleyle savun, sonra öğrenciye yalnız tek bir şey sor: neden öyle "
         "düşündüğünü."
     ),
@@ -75,6 +91,20 @@ GOALS: dict[ReplyIntent, str] = {
         "Öğrenci tatlı su ve tuzlu su sorusunu henüz çözemedi. Cevabı verme, öğrenciyi 'doğru' "
         "diye onaylama ve önceki mesajlarını tekrarlama. Yalnız tek bir kısa ipucu sorusu sor: "
         "aynı miktardaki tatlı su ile tuzlu sudan hangisi daha ağırdır?"
+    ),
+    ReplyIntent.ask_density_reason: (
+        "Öğrenci tuzlu suda basıncın daha fazla olacağını tahmin etti ama nedenini söylemedi. "
+        "Tahminin doğru ya da yanlış olduğunu söyleme, öğrenciyi övme, yoğunluk veya ağırlık "
+        "kelimesini kullanma. Tuzlu sudan söz ederek yalnız tek bir soru sor: neden öyle "
+        "düşündüğünü."
+    ),
+    # answer_request*: sabit metinle karşılanır, model çağrılmaz (SCRIPTED_INTENTS). Hedef metin
+    # yalnız niyetin anlamını belgeler; sözlük tüm niyetleri kapsamalı.
+    ReplyIntent.answer_request: (
+        "Öğrenci cevabı istedi. Sen de emin olmadığını söyle ve öğrencinin fikrini sor."
+    ),
+    ReplyIntent.answer_request_transfer: (
+        "Öğrenci tuzlu su sorusunun cevabını istedi. Bilmediğini söyle ve tahminini sor."
     ),
     ReplyIntent.wrap_up: (
         "Öğrenci yeni durumu da düşündü. Düşünme çabasını içtenlikle takdir et; sonuç bildirme, "

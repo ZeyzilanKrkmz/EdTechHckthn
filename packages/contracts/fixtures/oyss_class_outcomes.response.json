@@ -1,0 +1,143 @@
+{
+  "class_id": "cls_8a",
+  "exam_id": "exm_426dd0a0e122b600",
+  "exam": {
+    "academic_year": "2026-2027",
+    "course": "Fen Bilimleri",
+    "exam_name": "1. Dönem 1. Ortak Yazılı Sınavı",
+    "grade": 8
+  },
+  "threshold": 50,
+  "roster_size": 24,
+  "students_with_results": 20,
+  "coverage_text": "Sınıf: 24 öğrenci · sonucu yüklenen: 20.",
+  "top_struggles": [
+    {
+      "outcome": "Sıvı basıncını etkileyen değişkenleri deneyerek açıklar.",
+      "topic": "sivi_basinci",
+      "students_with_data": 20,
+      "below_threshold": 12,
+      "average_ratio": 0.3466666666666667,
+      "question_count": 1,
+      "lost_points": 196.0,
+      "low_data": false,
+      "action": "class_review",
+      "reason": "Eşik (%50) altı: 12 / 20 öğrenci (%60); ortalama %35; 1 soruya dayanıyor.",
+      "below_threshold_students": [
+        "stu_132e0ef8",
+        "stu_27a1c052",
+        "stu_437a6812",
+        "stu_43895d6d",
+        "stu_9eee6a16",
+        "stu_a5c07155",
+        "stu_a7b605eb",
+        "stu_c030e762",
+        "stu_e618cdd3",
+        "stu_ece_8a",
+        "stu_f46cb46f",
+        "stu_f611d3a1"
+      ]
+    },
+    {
+      "outcome": "Gaz basıncının günlük yaşamdaki uygulamalarına örnek verir.",
+      "topic": "gaz_basinci",
+      "students_with_data": 19,
+      "below_threshold": 2,
+      "average_ratio": 0.712280701754386,
+      "question_count": 1,
+      "lost_points": 82.0,
+      "low_data": false,
+      "action": "targeted_practice",
+      "reason": "Eşik (%50) altı: 2 / 19 öğrenci (%11); ortalama %71; 1 soruya dayanıyor.",
+      "below_threshold_students": [
+        "stu_a5c07155",
+        "stu_e618cdd3"
+      ]
+    }
+  ],
+  "outcomes": [
+    {
+      "outcome": "Sıvı basıncını etkileyen değişkenleri deneyerek açıklar.",
+      "topic": "sivi_basinci",
+      "students_with_data": 20,
+      "below_threshold": 12,
+      "average_ratio": 0.3466666666666667,
+      "question_count": 1,
+      "lost_points": 196.0,
+      "low_data": false,
+      "action": "class_review",
+      "reason": "Eşik (%50) altı: 12 / 20 öğrenci (%60); ortalama %35; 1 soruya dayanıyor.",
+      "below_threshold_students": [
+        "stu_132e0ef8",
+        "stu_27a1c052",
+        "stu_437a6812",
+        "stu_43895d6d",
+        "stu_9eee6a16",
+        "stu_a5c07155",
+        "stu_a7b605eb",
+        "stu_c030e762",
+        "stu_e618cdd3",
+        "stu_ece_8a",
+        "stu_f46cb46f",
+        "stu_f611d3a1"
+      ]
+    },
+    {
+      "outcome": "Gaz basıncının günlük yaşamdaki uygulamalarına örnek verir.",
+      "topic": "gaz_basinci",
+      "students_with_data": 19,
+      "below_threshold": 2,
+      "average_ratio": 0.712280701754386,
+      "question_count": 1,
+      "lost_points": 82.0,
+      "low_data": false,
+      "action": "targeted_practice",
+      "reason": "Eşik (%50) altı: 2 / 19 öğrenci (%11); ortalama %71; 1 soruya dayanıyor.",
+      "below_threshold_students": [
+        "stu_a5c07155",
+        "stu_e618cdd3"
+      ]
+    },
+    {
+      "outcome": "İklim ve hava olayları arasındaki farkı örneklerle açıklar.",
+      "topic": null,
+      "students_with_data": 20,
+      "below_threshold": 0,
+      "average_ratio": 0.7333333333333333,
+      "question_count": 1,
+      "lost_points": 80.0,
+      "low_data": false,
+      "action": "none",
+      "reason": "Eşik (%50) altı: 0 / 20 öğrenci (%0); ortalama %73; 1 soruya dayanıyor.",
+      "below_threshold_students": []
+    },
+    {
+      "outcome": "Katı basıncını etkileyen değişkenleri deneyerek keşfeder.",
+      "topic": "kati_basinci",
+      "students_with_data": 20,
+      "below_threshold": 0,
+      "average_ratio": 0.7575,
+      "question_count": 1,
+      "lost_points": 97.0,
+      "low_data": false,
+      "action": "none",
+      "reason": "Eşik (%50) altı: 0 / 20 öğrenci (%0); ortalama %76; 1 soruya dayanıyor.",
+      "below_threshold_students": []
+    },
+    {
+      "outcome": "Mevsimlerin oluşumunu Dünya'nın eksen eğikliği ve Güneş etrafındaki hareketiyle ilişkilendirir.",
+      "topic": null,
+      "students_with_data": 20,
+      "below_threshold": 0,
+      "average_ratio": 0.7928571428571428,
+      "question_count": 2,
+      "lost_points": 145.0,
+      "low_data": false,
+      "action": "none",
+      "reason": "Eşik (%50) altı: 0 / 20 öğrenci (%0); ortalama %79; 2 soruya dayanıyor.",
+      "below_threshold_students": []
+    }
+  ],
+  "disclaimer": "Sınav sonuçları Kiko ustalık skorunu değiştirmez; tek sınav kesin teşhis değildir.",
+  "generated_at": "2026-11-29T10:00:00Z"
+}

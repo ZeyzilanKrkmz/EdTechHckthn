@@ -43,8 +43,13 @@ CATALOG = [
     content("cnt_sivi_video", target_misconception=TAG, format="short_video", difficulty="easy"),
     content("cnt_sivi_sim", format="interactive_sim", difficulty="medium"),
     content("cnt_sivi_plain"),
-    content("cnt_gaz_01", topic="gaz_basinci", target_misconception=TAG, format="interactive_sim",
-            difficulty="medium"),
+    content(
+        "cnt_gaz_01",
+        topic="gaz_basinci",
+        target_misconception=TAG,
+        format="interactive_sim",
+        difficulty="medium",
+    ),
 ]
 
 
@@ -75,7 +80,10 @@ def test_no_profile_or_duration_signals_exist() -> None:
 def test_ece_first_recommendation_targets_her_active_misconception() -> None:
     recs = recommend(ECE, Topic.sivi_basinci, CATALOG, limit=5)
     assert ids(recs)[0] == "cnt_sivi_04"
-    assert recs[0].content.target_misconception in ECE.topic_mastery["sivi_basinci"].active_misconceptions
+    assert (
+        recs[0].content.target_misconception
+        in ECE.topic_mastery["sivi_basinci"].active_misconceptions
+    )
     assert all(r.why and r.matched_signals for r in recs)
 
 
@@ -93,7 +101,9 @@ def test_without_active_misconception_level_and_format_decide() -> None:
         (FIXTURES / "student_twin.after_demo.json").read_text(encoding="utf-8")
     )  # misconception resolved, independent 70 -> target difficulty "hard"
     recs = recommend(after, Topic.sivi_basinci, CATALOG, limit=5)
-    assert all(s.signal is not SignalType.misconception_match for r in recs for s in r.matched_signals)
+    assert all(
+        s.signal is not SignalType.misconception_match for r in recs for s in r.matched_signals
+    )
     assert ids(recs)[0] == "cnt_sivi_plain"  # hard = her new level
 
 

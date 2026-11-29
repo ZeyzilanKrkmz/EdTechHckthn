@@ -275,3 +275,174 @@ ZILAN-GAM-01 "öğrenci/öğretmen görünüm geçişi" bir header switch'i olar
 2. **Süre:** kaldırıldı (yukarıda). Kriterin yerine: ilk öneri aktif yanılgıyı hedefler.
 3. **İçerik sonrası kontrol:** yeni endpoint gerekmez; mevcut `/simulation/chat` + `/simulation/evaluate` ayrı bir senaryo türüyle (ör. `icerik_kontrol_<content>`) kullanılabilir (Semra'nın state machine'i). Kanıtta kaynak içerik için **isteğe bağlı** `source_content_id` alanı önerilir; özellik yapılırken kontrata (v2.1) eklenir, şimdi değil. Performans türü **assisted** olmalı: içerik izlendikten hemen sonraki cevap destekli performanstır; yalnız `assisted_score`'u artırır, bağımsız ustalık yine bağımsız Kiko görevinden gelir.
 4. **MVP kapsamı:** "Keşfet" listesi sığar (mevcut `/recommend` ile `limit` artırılarak yapılabilir, yeni endpoint gerektirmez — Zilan). İpucu kartı ve altyazı tercihi MVP sonrası: ipucu kartı assisted/independent anlamını değiştirir (Semra), altyazı tercihi öğrenci tarafı tercih toplamayı gerektirir (az önce kaldırdığımız türden veri).
+
+### Kontrat v2 birleştirme (2026-11-28)
+- PR #8 (kontrat v2) ve PR #7 (Gizem: migration 0002, gerçek içerik, seed) birlikte merge edildi. Birleşik hâl: backend 97, DB 90 passed / 2 skipped (Postgres), kontrat dosyaları güncel.
+- Docker (mevcut volume): `alembic upgrade head` → 0002, eski 6 kolon kalktı, 24 gerçek içerik; HTTP Ece akışı 11/11. Ece'nin ilk önerisi: `cnt_sivi_04` "Sıvı Basıncı ve Derinlik: U Borusu" (YouTube), aktif yanılgıyı hedefliyor.
+- Geçiş kodu kaldırıldı (`_drop_legacy`, `LearningProfile`): `learning_profile` / `duration_min` artık her bilinmeyen alan gibi reddediliyor (yeni test). Backend 98 passed, DB testleri exit 0.
+
+## ZEYNEP-BE-04 (AI yarısı) — gerçek Kiko bağlantısı + K-013 (2026-11-29)
+
+Semra'nın PR #11 notu (P2, sağlık, K-013) ve entegrasyon yorumundaki Zeynep maddeleri 1–4.
+
+### Ne değişti
+- `app/dependencies.py`: `FakeKikoChat`/`FakeEvidenceEvaluator` yerine `build_chat_service(ai)` ve `build_evidence_evaluator(ai)`; ayarlar `AISettings.from_env()`. Eksik AI ayarında uygulama açılmaz (`AIConfigError`, Semra'nın kuralı). `orchestration/fakes.py` silinmedi: `tests/database` (Gizem) kullanıyor.
+- `app/orchestration/ai_health.py` (yeni): `/api/health` → `ai`: MOCK_MODE → `mock`; model `GET /models` cevap veriyor → `ok`; model kapalı + yedek açık → `degraded` (genel durum `ok`); model kapalı + STRICT_AI → `unavailable` (genel durum `degraded`). 1,5 sn zaman aşımı, 5 sn önbellek; öğrenci verisi gönderilmez.
+- `app/errors.py`: `AIError` ailesi → `ai_unavailable` 503, `ai_timeout` 504, `ai_invalid_output` 502 (yalnız STRICT_AI'da istemciye ulaşır). Önce 500 `internal_error` dönüyordu.
+- `app/orchestration/services.py` `_ground_evidence`: **K-013** — değerlendirici türü yalnız **düşürebilir** (independent → assisted); yükseltme hâlâ `evidence_rejected`. `apply_evidence` assisted kanıtta yalnız destekli skoru artırır, bağımsız skoru ve yanılgı etiketini değiştirmez.
+- `docker-compose.yml` `api` + `.env.example`: `LLM_BASE_URL` (varsayılan `http://host.docker.internal:11434/v1`, Ollama sunum makinesinde), `LLM_MODEL=qwen3:8b`, `LLM_EXTRA_BODY`, `LLM_TIMEOUT_S=12`, `MOCK_MODE=false`, `DEMO_FALLBACK=true`, `STRICT_AI=false`, `EVALUATOR_LLM=false`, **`EVIDENCE_HINT_DOWNGRADE=true`**, `extra_hosts: host.docker.internal:host-gateway`. Bulut yedeği (`LLM_FALLBACK_*`) `.env.example`'da kapalı.
+- Testler: `tests/conftest.py` (ortak; AI ayarı yoksa `MOCK_MODE=true` varsayılanı — yalnız `setdefault`), `tests/{integration,contract}/conftest.py` (bellek deposu), `packages/contracts/scripts/export_contracts.py` OpenAPI üretirken `MOCK_MODE` varsayılanı. Yeni `tests/integration/test_ai_wiring.py` (13 test): gerçek Kiko bağlı, ayar eksikse açılmama, sağlık 4 durum, STRICT_AI 503/504/502 (öğrenci metni yankılanmaz), DEMO_FALLBACK görevi sürdürür, K-013 düşürme kabul / yükseltme red, compose varsayılanları geçerli. `test_evaluate_success_updates_twin` artık alıntının öğrencinin kendi cümlesi olduğunu kontrol ediyor (hangi cümle seçildiği değerlendiricinin işi).
+
+### Doğrulama
+- Backend `pytest` → **110 passed**. DB testleri (Postgres) → geçti. Kontratlar güncel.
+- `tests/ai` → 426 passed, **2 beklenen başarısız**: (1) `test_hinted_session_through_backend_keeps_independent_score` **XPASS(strict)** — K-013 artık çalışıyor; Semra'nın notuna göre xfail işaretini o kaldırır. (2) `test_refused_connection_maps_to_ai_unavailable` (Windows; PR #11'de düzeliyor).
+- Docker (`docker compose up --build`, Ollama yok): container healthy, `/api/health` → `ai: degraded`; HTTP Ece akışı **11/11**; ipuçlu oturum → `assisted`, bağımsız 35 kalır, destekli 100; tur süresi ~0,03 sn; loglarda öğrenci metni yok.
+
+### CROSS_TEAM_REQUEST → Semra
+- PR #11'de `test_hinted_session_through_backend_keeps_independent_score` üzerindeki `xfail(strict=True)` kaldırılmalı (K-013 backend izni bu PR'da).
+- `tests/ai`'yi varsayılan `testpaths`'e ekleme isteğin: xfail işareti kalkınca ekleyeceğim (şimdi eklenirse varsayılan komut kırmızı olur).
+- Testlerin `build_backend()`'i yalnız depolar için çağırıyor; ileride `build_repositories()` kullanırsan AI ayarına bağımlılık kalkar (zorunlu değil, `tests/conftest.py` bunu karşılıyor).
+
+### Açık kalanlar (benim alanım, bu PR'da yok)
+- ~~Evaluate ile eşzamanlı chat yarışı~~ → kapatıldı (aşağıda).
+- ~~Veritabanı kapalıyken Docker healthcheck'in "healthy" görmesi~~ → kapatıldı (aşağıda).
+- Compose'a `web` servisi (Zilan'ın `apps/web/Dockerfile`'ı gelince).
+
+## Açıkların kapatılması — oturum yarışı ve container sağlığı (2026-11-29)
+
+### 1. Evaluate ile eşzamanlı chat yarışı
+**Sorun:** Bir chat turu sürerken gelen evaluate, transcript T1 için evidence yazabiliyordu. Bu sırada chat T2'yi ekleyince oturum kaydı (`save`) 409 veriyordu. Sonuçta evidence vardı ama oturum hiç `completed` olmuyordu; öğrenci donmuş görevde konuşmaya devam edebiliyordu.
+**Çözüm (`app/orchestration/services.py`):**
+- Aynı oturumun chat ve evaluate istekleri sıraya giriyor. 64 kilitlik sabit havuz kullanılıyor (`crc32(session_id) % 64`); bellek kullanımı sınırlı, farklı oturumlar birbirini beklemiyor (havuz çakışması hariç).
+- `_ensure_open`: chat, oturum `completed` değilse bile evidence var mı diye bakıyor. Varsa oturumu `completed`'a çekiyor (onarım) ve 409 dönüyor.
+- Evaluate'in duplicate yolu da `completed` olmayan oturumu onarıyor. `record_with_twin` `False` dönse bile (başka istek kazandı) oturum `completed` yapılıyor.
+- Sınır: kilit yalnız süreç içi çalışıyor (API tek uvicorn worker'ıyla çalışıyor). Birden fazla süreçte evidence kontrolü ve repository'nin transcript-önek kontrolü chat'i yine reddediyor; yarışın kapanma noktası onarım.
+
+### 2. Veritabanı kapalıyken container "healthy"
+**Sorun:** HEALTHCHECK yalnız 200'e bakıyordu; `/api/health` DB kapalıyken de 200 dönüyor (UI hangi parçanın düştüğünü gösterebilsin diye).
+**Çözüm:** `app/healthcheck.py` (yeni). Dockerfile `python -m app.healthcheck` kullanıyor. Container `api=ok` ve `database ≠ unavailable` iken sağlıklı. AI kapalıyken sağlıklı kalıyor: restart Ollama'yı geri getirmez, yedek mod demoyu sürdürüyor. Endpoint davranışı ve kontrat değişmedi.
+
+### Doğrulama
+- Yeni `tests/integration/test_session_races.py` (13 test). Yarış testleri eski `services.py` ile **5/5 kırmızı**, yenisiyle yeşil.
+- Backend `pytest` → **123 passed** (110 → 123). DB testleri compose Postgres'e karşı → **90 passed, 2 skipped**. `export_contracts.py --check` → güncel. `tests/ai` → 426 passed, 2 bilinen kırmızı (Semra PR #11; değişmedi).
+- Docker: `docker compose up --build` → healthy. `postgres` durdurulunca api ~80 sn'de `unhealthy` (`/api/health`: `database: unavailable`, HTTP 200). Postgres açılınca tekrar `healthy`. HTTP Ece akışı: 35 → 70, ikinci evaluate `duplicate`, bitmiş oturuma chat 409, reset 35/0.
+
+### Değişen dosyalar
+- `services/api/app/orchestration/services.py`, `services/api/app/healthcheck.py` (yeni), `services/api/Dockerfile`
+- `tests/integration/test_session_races.py` (yeni), `docs/worklogs/zeynep.md`
+
+## Semra'nın PR #11 istekleri ve yeni AI işleriyle uyum (2026-11-29)
+
+PR #11 (`origin/feat/semra-ai` @ 73bc711: SEMRA-AI-07 "tahmin" dili, `answer_request` niyetleri, `test_api_wiring`, `app.ai.warmup`) takip edildi. PR yorumundaki Zeynep maddeleri 1–4 (gerçek Kiko bağlantısı, `AIError` çevirisi, compose LLM env'leri, `.env.example`) ve K-013 zaten PR #9'da (4521c7d). Bu turda kalanlar yapıldı:
+
+### Ne değişti
+- **Kontrat fixture'ı (CROSS_TEAM_REQUEST 2, K-002/K-018):** `packages/contracts/fixtures/simulation_chat.response.json` artık gerçek Kiko açılışı. Yanılgıyı Kiko kendisi, "tahminim var ama emin değilim" diye ortaya atıyor (`depth_probe`, `curious`, `turn_index` 1, `fallback_used` false). Metin, PR #11 kodunun `Başlayalım!` cevabından birebir alındı. Alan adları aynı.
+- **Ortak kalite kapısı (CROSS_TEAM_REQUEST 4):** `services/api/pyproject.toml` içine `[tool.ruff]` (line-length 100, py312, `E,F,W,I,B,UP`; FastAPI `Depends` için `B008` hariç) ve `[tool.mypy]` (strict, pydantic eklentisi; kapsam `app/ai`, `app/simulation`, `app/orchestration`, `app/errors.py`, `app/healthcheck.py`) eklendi. Benim alanım bu ayarla temiz (`ruff format` uygulandı, 2 mypy düzeltmesi). Başka sahiplerin dosyalarına dokunulmadı; Gizem'in alanı (`app/db`, migration'lar) hazır olduğunda kapsama girer.
+- **Model ısınması:** `docker-entrypoint.sh`, `MOCK_MODE` değilken ve `AI_WARMUP=true` iken `python -m app.ai.warmup`'ı **arka planda** çalıştırıyor. Açılışı bloklamıyor; model yoksa yalnız log yazıyor. `app/ai/warmup.py` henüz `dev`'de değil; dosya yoksa adım atlanıyor, PR #11 merge edilince kendiliğinden devreye giriyor. Compose ve `.env.example`'a `AI_WARMUP=true` eklendi.
+
+### Doğrulama
+- Benim branch'im: backend `pytest` → **123 passed**, kontratlar güncel, `mypy` → 0 hata, ruff temiz.
+- **Deneme merge'ü** (geçici worktree: bu branch + `origin/feat/semra-ai`): çakışma yok. Backend 123 passed. `tests/ai` 560 passed, 1 skipped, 1 xfailed, **1 failed** (aşağıdaki beklenen XPASS). Ortak ruff, format ve mypy Semra'nın koduyla birlikte temiz.
+- Docker (birleşik ağaçtan imaj, Ollama erişilemez): log `kiko: ai warmup (background)` → `warmup failed error=AIUnavailableError`, uvicorn hemen açıldı, container `healthy`, `/api/health` → `ai: degraded`.
+
+### CROSS_TEAM_REQUEST → Semra
+1. `tests/ai/test_evidence_honesty.py::test_hinted_session_through_backend_keeps_independent_score`: K-013 backend'de (PR #9). `dev` ile birleşince **XPASS(strict) → kırmızı**; xfail işaretini kaldır.
+2. `tests/ai/test_api_wiring.py::test_strict_ai_surfaces_model_outage_as_domain_error`: `AIError` çevirisi PR #9'da var. Windows'ta kapalı porta bağlanmak 2 sn'lik `LLM_TIMEOUT_S`'e takıldığı için cevap **504 `ai_timeout`** oluyor (testin beklediği 503 değil; `--runxfail` ile doğrulandı). Test `status in {503, 504}` ve `code in {ai_unavailable, ai_timeout}` kabul etmeli ya da timeout bağlantı süresinden uzun olmalı. Sonra xfail kaldırılmalı.
+3. İkisi kalkınca `tests/ai`'yi varsayılan `testpaths`'e eklerim (söz verildiği gibi).
+4. Ortak lint ayarı artık `pyproject.toml`'da. `.claude/kalite/kontrol.sh` aynı ayarları kullanırsa sonuçlar herkeste aynı olur.
+
+### Bilerek yapılmayanlar
+- Öğretmen karar düğmeleri ("onayla / daha fazla kanıt iste"): kilitli API'de olmayan yeni bir endpoint ve kontrat değişikliği gerektiriyor. Ekip kararı bekliyor (Semra O7/O8).
+- Compose `web` servisi: Zilan'ın `apps/web/Dockerfile`'ı bekleniyor.
+
+## ARCHITECTURE_CHANGE_REQUEST — OYSS kazanım uçları (2026-11-29)
+
+**Neden:** OYSS kazanım sonucu yükleme özelliği (`docs/specs/oyss-kazanim-spec.md`, demoya yetişecek: OYSS-K10)
+kilitli API'de (AGENTS.md §7) olmayan uçlar ve modeller gerektiriyor. Teknoloji kararı değişmiyor (§4); yeni
+kütüphaneler yalnız Excel okumak ve güvenli XML için: `openpyxl`, `defusedxml`, dosya yükleme için `python-multipart`.
+Semra'nın öğretmen paneli planındaki Z-1 (K-021) ile tek istek olarak sunulur; sınıf yolları onunla aynı ailededir.
+
+**Eklenecek uçlar (yalnız ekleme; mevcut uçların ve alanların hiçbiri değişmez):**
+
+| Metot | Uç | Amaç | Dilim |
+|---|---|---|---|
+| POST | `/api/teacher/exams/preview` | OYS raporlarını oku, hiçbir şey saklamadan önizleme döndür (sha256 dahil) | Demo |
+| POST | `/api/teacher/exams/confirm` | Dosyalar yeniden gönderilir, sha256 karşılaştırılır, sonuçlar kaydedilir | Demo |
+| GET | `/api/teacher/students/{studentId}/outcomes` | Öğrencinin sınav kazanım sonuçları | Demo |
+| GET | `/api/teacher/classes/{classId}/outcomes` | Sınıf kazanım özeti, en çok zorlanılan kazanım, öneriler (eşik parametresi) | Demo |
+| POST | `/api/students` | "Yeni öğrenci ekle" (OYSS-K8 başlangıç durumuyla) | Demo |
+| POST | `/api/teacher/assignments` | Öneriden atama | Demo sonrası |
+
+**Etkiler:**
+- Kontrat sürümü K-021 değişiklikleriyle birlikte artar; `StudentTwin` dahil mevcut modeller aynı kalır. `full_name`
+  yalnız veritabanında (`student_twins.full_name`), kontrata girmez.
+- `/api/demo/reset` sınıfın OYSS verisini ve eklenen öğrencileri de siler.
+- Kimlik doğrulama yok (mevcut ürün kararı). Bu yüzden demo yalnız sentetik dosyalarla yapılır; gerçek MEB dosyası
+  kullanımı giriş yetkisi ve KVKK aydınlatması gelene kadar kapsam dışıdır.
+
+**Onay:** ekip (Semra, Gizem, Zilan). Onay gelene kadar kod yazılmaz; görevler `docs/specs/oyss-kazanim-gorevler.md`.
+
+## ZEYNEP-BE-06 + BE-07 (+ BE-08/09/11 bellek sürümü) — OYSS demo dilimi (2026-11-29)
+
+**Durum:** başladı. Ekip onayı (ARCHITECTURE_CHANGE_REQUEST) henüz gelmedi; ürün sahibinin "başla" kararıyla
+`feat/zeynep-backend`'de ilerleniyor, `dev`'e onaydan sonra girer.
+
+### Varsayımlar
+- Kontrat yalnız ekleme: `CONTRACT_VERSION` 2.0.0 → 2.1.0; mevcut modeller ve alanlar aynı.
+- K-021 G-1/G-6 henüz yok. Sınıf kimliği `cls_8a` (K-021 ile aynı), sınıf listesi ve tam adlar Gizem'in DB-06'sı
+  gelene kadar **benim alanımda geçici bellek adaptörüyle** (`app/orchestration/oyss_memory.py`) tutulur;
+  Gizem'in koduna dokunulmaz. Port imzaları `app/orchestration/ports.py`'de.
+- Excel okuyucu ve hesaplar saf fonksiyonlar: `app/oyss/` (yeni paket, sahibi Zeynep).
+- Yeni öğrenci bellek modunda Kiko görevine giremez (twin Gizem'in deposunda değil); DB-06 ile kalkar.
+
+### Beklenen çıktı
+- Kontrat + OpenAPI + TS + fixture'lar; 5 demo ucu (önizleme, onay, öğrenci kazanımları, sınıf özeti, öğrenci oluşturma).
+- `tests/integration/test_oyss.py`: sentetik raporlarla kabul kriterleri (BE-07/08/09/11).
+
+### Sonuç (2026-11-29)
+**Durum:** BE-06, BE-07 done; BE-08, BE-09, BE-11 **bellek sürümüyle** done (Postgres: GIZEM-DB-06 bekliyor). BE-10 (uçtan uca) testlerin içinde; tek komut: `pytest`.
+
+**Ne değişti**
+- Kontrat 2.1.0 (yalnız ekleme): `ExamPreviewResponse`, `ExamConfirmResponse`, `StudentOutcomesResponse`,
+  `ClassOutcomesResponse`, `CreateStudentRequest/Response` ve yardımcı modeller; OpenAPI + TS + 4 fixture.
+- Uçlar: `POST /api/teacher/exams/preview`, `POST /api/teacher/exams/confirm` (dosyalar + `sha256` listesi yeniden gönderilir),
+  `GET /api/teacher/students/{id}/outcomes`, `GET /api/teacher/classes/{id}/outcomes?exam_id&threshold`, `POST /api/students` (201).
+- `app/oyss/parser.py`: etiketle okuma, boş puanı atlama, TOPLAM kontrolü, Asıl/Mazeret aynı sınav; güvenlik: 2 MB dosya,
+  20 MB açılmış boyut, sıkıştırma oranı ≤ 100, ≤ 200 zip üyesi, makrolu çalışma kitabı reddi, `defusedxml` (XXE reddi).
+- `app/oyss/analysis.py`: öğrenci kazanım oranı (Decimal), sınıf özeti, en çok zorlanılan (≥ 5 öğrenci), öneri ve sayısal gerekçe.
+- `app/orchestration/oyss_service.py` + port'lar (`ClassDirectory`, `ExamResultRepository`, `OutcomeTopicMap`) +
+  geçici bellek adaptörü `oyss_memory.py`. Demo reset sınıfın OYSS verisini ve eklenen öğrencileri de siler.
+- Bağımlılıklar: `openpyxl==3.1.5`, `defusedxml==0.7.1`, `python-multipart`.
+
+**Gerçek dosyadan çıkan bulgu:** MEB raporunun `[Content_Types].xml`'inde kullanılmayan bir `Default Extension="bin" …macroEnabled…`
+satırı var. İlk makro kontrolü bunu makro sandı ve gerçek dosyayı reddetti; kontrol artık yalnız çalışma kitabının kendi türüne
+ve `vbaProject.bin`'e bakıyor (regresyon testi: `test_meb_default_bin_content_type_is_not_a_macro`). Gerçek dosya okunuyor:
+5 soru, toplam 63, uyuşmazlık yok. Dosya repoya eklenmedi.
+
+**Doğrulama**
+- Backend `pytest` → **148 passed** (123 + 21 OYSS + 4 fixture). `tests/integration/test_oyss.py`: Ece 25/35 (2 soru) ve 4/15;
+  sıvı basıncı 12/20 (%60, ortalama %35) → sınıfla tekrar; gaz 2/19 → çalışma; kapsama 24/20; tekrar yükleme 0 kayıt;
+  Asıl + Mazeret aynı onayda ikinci reddedilir; önizlemeden sonra değişen dosya reddedilir; CSV/PDF/xlsm/zip bombası/XXE okunamaz;
+  öneri metinlerinde yasak kelime yok; Kiko bağımsız skoru 35'te kalır; reset sonrası aynı dosyalar yeniden yüklenebilir.
+- `ruff` + `ruff format --check` + `mypy --strict` (28 dosya, `app/oyss` dahil) temiz; kontratlar güncel.
+- `tests/ai`: 426 passed, 2 failed — ikisi de önceki (dev'de Semra'nın PR'ıyla düzeldi), OYSS'ten bağımsız.
+- DB testleri (bellek varyantı) 16 passed.
+- Docker (Postgres'li yığın): 23 öğrenci eklendi, `D:\Downloads\OYS_sentetik_ornek` 20/20 önizlendi ve kaydedildi, sınıf özeti doğru,
+  tekrar yükleme `already_imported`, reset temiz, container loglarında öğrenci adı yok.
+
+**Bilinen sınırlar**
+- OYSS verisi ve eklenen öğrenciler bellekte (container yeniden başlayınca gider) — GIZEM-DB-06 ile kalıcı olur.
+- Bellek modunda eklenen öğrenci Kiko görevine giremez (kanıt Gizem'in deposundan yazılıyor).
+- Gerçek Fen raporunun kazanım metinleri görülmedi; `outcome_topic_map` sentetik üç satırla duruyor.
+
+### CROSS_TEAM_REQUEST → Gizem (GIZEM-DB-06/07)
+- Port'lar `app/orchestration/ports.py` sonunda: `ClassDirectory` (`class_exists`, `roster`, `class_of`, `add_student` → `DuplicateStudentError`),
+  `ExamResultRepository` (`save_imports` tek transaction, sha256 ve (öğrenci, sınav, soru) benzersiz), `OutcomeTopicMap`.
+  Davranış referansı: `app/orchestration/oyss_memory.py`; testler `tests/integration/test_oyss.py` aynen geçmeli.
+- Sınav kimliği `app.oyss.analysis.exam_id_for(...)`; tablo bunu saklamalı.
+- Sentetik rapor üreticisi `tests/integration/oyss_reports.py` (G-6 isimleri gelince `ROSTER` güncellenir).
+
+### CROSS_TEAM_REQUEST → Zilan (GAM-07/08/09/11)
+- Tipler `packages/contracts/generated/contracts.ts`, örnekler `packages/contracts/fixtures/oyss_*.json` ve `student_create.response.json`.
+- Önizleme `multipart/form-data`: `class_id` + `files[]`. Onay: aynı `files[]` + her biri için `sha256` (önizlemedeki sırayla).
+  Satırı çıkarmak = o dosyayı onaya göndermemek. Sınıf kimliği şimdilik `cls_8a`.

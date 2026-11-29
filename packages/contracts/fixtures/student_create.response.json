@@ -1,0 +1,34 @@
+{
+  "class_id": "cls_8a",
+  "full_name": "Toprak Yılmaz",
+  "student": {
+    "student_id": "stu_a2d067de",
+    "name": "Toprak",
+    "grade": 8,
+    "topic_mastery": {
+      "kati_basinci": {
+        "assisted_score": 0,
+        "independent_score": 0,
+        "status": "foggy",
+        "active_misconceptions": []
+      },
+      "sivi_basinci": {
+        "assisted_score": 0,
+        "independent_score": 0,
+        "status": "foggy",
+        "active_misconceptions": []
+      },
+      "gaz_basinci": {
+        "assisted_score": 0,
+        "independent_score": 0,
+        "status": "foggy",
+        "active_misconceptions": []
+      }
+    },
+    "kiko_state": {
+      "energy_level": 50,
+      "current_zone": "bataklik_gecidi",
+      "mood": "curious"
+    }
+  }
+}
