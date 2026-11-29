@@ -63,6 +63,13 @@ def test_tts_returns_wav_with_trimmed_text(client, fakes):
     assert fakes[0].texts[-1] == "Merhaba"
 
 
+def test_tts_reuses_audio_for_the_same_sentence(client, fakes):
+    client.post("/tts", json={"text": "Tekrar"})
+    before = len(fakes[0].texts)
+    assert client.post("/tts", json={"text": "Tekrar"}).status_code == 200
+    assert len(fakes[0].texts) == before
+
+
 @pytest.mark.parametrize("body", [{}, {"text": ""}, {"text": "   "}, {"text": None},
                                   {"text": "a" * 501}, {"text": "a", "x": 1}])
 def test_tts_rejects_invalid_text(client, body):

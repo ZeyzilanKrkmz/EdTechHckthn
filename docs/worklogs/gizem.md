@@ -195,3 +195,9 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 
 - Zilan: butonlar `POST /tts` ve `POST /stt` kullanır (`services/speech/README.md`). Duyulan metin otomatik gönderilmesin; `accepted=false` ise `message` gösterilsin.
 - Zeynep: mimari onayı; demo makinesinde (Mac ise) ayrıca denenmesi gerekiyor.
+
+## Ses özelliğinin arayüze bağlanması (2026-11-29)
+
+- Kullanıcı mikrofonla deneme sayfasını onayladı. Servise son 64 cümle için bellek içi TTS önbelleği eklendi.
+- `apps/web` değişikliği commit edilmedi (sahibi Zilan): `services/speech/web-integration.patch` ve `INTEGRATION.md`.
+- Test: `tests/speech` 26 passed; yama uygulanmışken vitest 192 passed, build/tsc/oxlint temiz; Chrome'da Dinle ve sesle yazma uçtan uca çalıştı (sahte mikrofon). Playwright e2e çalıştırılmadı.

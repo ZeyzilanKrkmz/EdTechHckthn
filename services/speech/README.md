@@ -27,7 +27,7 @@ Ayarlar: `STT_MODEL` (varsayılan `turbo`), `STT_MIN_CONFIDENCE` (0.6), `CORS_OR
 
 ## Kurallar ve sınırlar
 
-- Ses ve metin saklanmaz, loglanmaz.
+- Metin ve kayıtlar saklanmaz, loglanmaz. Üretilen son 64 cümlenin sesi yalnız bellekte önbelleğe alınır.
 - Duyulan metin **otomatik gönderilmez**; öğrenci kontrol eder.
 - Güven düşükse veya bilinen uydurma kalıbı çıkarsa metin döndürülmez. Bu her yanlışı yakalamaz.
 - STT işlemcide birkaç saniye sürer. Güven eşiği az sayıda kayıtla seçildi; ölçülmüş bir doğruluk değeri yoktur.

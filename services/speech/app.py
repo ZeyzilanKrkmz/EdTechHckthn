@@ -6,7 +6,10 @@ API'den ve veritabanından bağımsızdır. Ses ve metin saklanmaz, loglanmaz.
 
 from __future__ import annotations
 
+import hashlib
 import os
+import threading
+from collections import OrderedDict
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -19,6 +22,7 @@ from engines import AudioError, SpeechToText, TextToSpeech
 
 MAX_TEXT = 500
 MAX_AUDIO_BYTES = 5 * 1024 * 1024
+TTS_CACHE_SIZE = 64  # Kiko cümleleri tekrarlar; anahtar metnin özetidir, metin tutulmaz
 RETRY_MESSAGE = "Seni iyi duyamadım. Mikrofona biraz yaklaşıp tekrar dener misin?"
 STATIC = Path(__file__).parent / "static"
 
@@ -52,13 +56,25 @@ def create_app(tts: TextToSpeech, stt: SpeechToText, min_confidence: float) -> F
         allow_headers=["Content-Type"],
     )
 
+    cache: OrderedDict[str, bytes] = OrderedDict()
+    cache_lock = threading.Lock()
+
     @app.get("/health")
     def health() -> dict[str, str]:
         return {"status": "ok"}
 
     @app.post("/tts", response_class=Response)
     def speak(body: SpeakRequest) -> Response:
-        return Response(tts.synthesize(body.text), media_type="audio/wav")
+        key = hashlib.sha256(body.text.encode()).hexdigest()
+        with cache_lock:
+            audio = cache.get(key)
+        if audio is None:
+            audio = tts.synthesize(body.text)
+            with cache_lock:
+                cache[key] = audio
+                while len(cache) > TTS_CACHE_SIZE:
+                    cache.popitem(last=False)
+        return Response(audio, media_type="audio/wav")
 
     @app.post("/stt")
     def transcribe(audio: UploadFile = File(...)) -> Transcript:
