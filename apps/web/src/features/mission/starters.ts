@@ -23,8 +23,9 @@ export const HELP_NOTE = "Bu yardımı kullanırsan görev destekli sayılır.";
 
 /**
  * The help needs the backend to accept a one-way downgrade (independent to assisted) on a chat message;
- * until it does, asking for it would end in a 409. Off by default: set VITE_STARTER_HELP=true to enable.
+ * until it does, asking for it would end in a 409. The backend has it (PR #23) and the help-starter completion is
+ * fixed (PR #34), so it is on by default for the demo. Set VITE_STARTER_HELP=false to switch it off.
  */
 export function starterHelpEnabled(): boolean {
-  return import.meta.env.VITE_STARTER_HELP === "true";
+  return import.meta.env.VITE_STARTER_HELP !== "false";
 }

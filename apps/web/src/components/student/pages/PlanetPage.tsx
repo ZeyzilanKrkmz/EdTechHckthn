@@ -36,8 +36,11 @@ export function PlanetPage({ twin, planetId }: { twin: StudentTwin; planetId: st
       <PlanetArtwork id={planetId} size={160} />
       <DoorPanel view={view} guideSteps={guideSteps} />
       {view.doorOpen && next && (
-        <StatusMessage kind="success" testId="next-planet">
-          Sıradaki gezegen: {next.def.name} ({next.def.unit}). Yolu açıldı, çok yakında ziyaret edebilirsin.
+        <StatusMessage kind={next.status === "next" ? "success" : "info"} testId="next-planet">
+          Sıradaki gezegen: {next.def.name} ({next.def.unit}).{" "}
+          {next.status === "next"
+            ? "Yolu açıldı, çok yakında ziyaret edebilirsin."
+            : "Yolu, öğretmenin bu konuyu onaylamasından sonra açılır."}
         </StatusMessage>
       )}
       <section aria-labelledby="chests-title" className="stack stack--tight">
