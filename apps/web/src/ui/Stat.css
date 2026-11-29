@@ -4,8 +4,8 @@
   gap: var(--space-1);
   min-width: 0;
   padding: var(--space-4);
-  background: var(--color-surface);
-  border: var(--border-w) solid var(--color-line);
+  background: var(--color-surface-raised);
+  border: var(--border-w) solid var(--color-border-subtle);
   border-radius: var(--radius-md);
 }
 

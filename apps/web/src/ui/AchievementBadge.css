@@ -3,39 +3,29 @@
   display: grid;
   justify-items: start;
   gap: var(--space-2);
-  padding: var(--space-4);
-  border: var(--border-w) solid var(--color-line);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-card);
-}
-
-.ui-badge--earned {
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
-}
-
-.ui-badge--locked,
-.ui-badge--preview {
-  border-style: dashed;
-  box-shadow: none;
-  background: var(--color-surface-sunk);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
 }
 
 .ui-badge__medal {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
-  border: var(--border-w) solid var(--color-line);
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border);
   border-radius: 50%;
   background: var(--color-surface);
-  color: var(--color-ink);
+  color: var(--color-text);
 }
 
-.ui-badge__medal .icon {
-  width: 26px;
-  height: 26px;
+.ui-badge--earned .ui-badge__medal {
+  background: var(--color-seal-gold);
+}
+
+.ui-badge--locked .ui-badge__medal,
+.ui-badge--preview .ui-badge__medal {
+  color: var(--color-text-muted);
+  border-color: var(--color-border);
 }
 
 .ui-badge__title {
@@ -46,13 +36,5 @@
 .ui-badge__desc {
   margin: 0;
   font-size: var(--text-sm);
-}
-
-.ui-badge--earned .ui-badge__desc {
-  color: var(--color-accent-contrast);
-}
-
-.ui-badge--locked .ui-badge__desc,
-.ui-badge--preview .ui-badge__desc {
   color: var(--color-text-muted);
 }

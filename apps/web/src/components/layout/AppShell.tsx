@@ -1,77 +1,27 @@
 import type { ReactNode } from "react";
-import { Icon, type IconName } from "../../ui";
 import "./AppShell.css";
 
-export interface NavItem {
-  path: string;
-  label: string;
-  icon: IconName;
-  /** Small count next to the label, e.g. items waiting for review. */
-  badge?: number;
-}
+export type { NavItem } from "./Sidebar";
 
-interface Props {
-  portalName: string;
-  menuLabel: string;
-  items: readonly NavItem[];
-  currentPath: string;
-  /** Persistent companion shown at the top of the sidebar (student: Kiko). */
-  sidebarTop?: ReactNode;
-  switchLink: { href: string; label: string };
-  /** Picks the color theme (tokens.css): student = Baros paper, teacher = calm classroom. */
-  theme: "student" | "teacher";
-  children: ReactNode;
-}
-
+/**
+ * Page frame: the sidebar on the left, the page on the right.
+ * Both portals use it; the theme only decides which portal label and data-theme apply.
+ */
 export function AppShell({
-  portalName,
-  menuLabel,
-  items,
-  currentPath,
-  sidebarTop,
-  switchLink,
+  sidebar,
   theme,
   children,
-}: Props) {
+}: {
+  sidebar: ReactNode;
+  theme: "student" | "teacher";
+  children: ReactNode;
+}) {
   return (
     <div className="shell" data-theme={theme}>
-      <aside className="sidebar">
-        <div className="sidebar__brand">
-          <span className="sidebar__logo">Kiko</span>
-          <span className="sidebar__portal">{portalName}</span>
-        </div>
-        {sidebarTop && <div className="sidebar__top">{sidebarTop}</div>}
-        <nav aria-label={menuLabel}>
-          <ul className="nav">
-            {items.map((item) => {
-              const current = item.path === currentPath;
-              return (
-                <li key={item.path}>
-                  <a
-                    className="nav__link"
-                    href={`#${item.path}`}
-                    aria-current={current ? "page" : undefined}
-                  >
-                    <Icon name={item.icon} />
-                    <span className="nav__label">{item.label}</span>{" "}
-                    {item.badge !== undefined && item.badge > 0 && (
-                      <span className="nav__badge">
-                        {item.badge}
-                        <span className="sr-only"> bekliyor</span>
-                      </span>
-                    )}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-        <a className="sidebar__switch" href={switchLink.href}>
-          <Icon name="swap" />
-          <span>{switchLink.label}</span>
-        </a>
-      </aside>
-      <main className="shell__main">{children}</main>
+      {sidebar}
+      <main className="shell__main">
+        <div className="shell__content">{children}</div>
+      </main>
     </div>
   );
 }

@@ -1,0 +1,81 @@
+/*
+ * The main action of the student screens. Flat teal fill, no offset shadow:
+ * the lift and press come from Motion (hover y -1, tap scale 0.98).
+ */
+.tactile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-4);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  box-shadow: var(--shadow-tactile);
+  transition:
+    background-position var(--fx-ms) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}
+
+.tactile--primary {
+  color: var(--color-on-primary);
+  box-shadow: var(--shadow-cta);
+}
+
+.tactile--secondary {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-hover);
+  box-shadow: none;
+}
+
+.tactile--secondary:hover:not(:disabled) {
+  border-color: var(--color-primary);
+}
+
+.tactile--success {
+  background: var(--color-success-ink);
+  color: var(--color-surface-raised);
+}
+
+.tactile:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--color-focus-ring);
+}
+
+.tactile:disabled {
+  background: var(--color-surface-sunk);
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-muted);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.tactile__spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: tactile-spin 0.7s linear infinite;
+}
+
+.tactile[aria-busy="true"] {
+  cursor: progress;
+  background: var(--gradient-primary);
+  color: var(--color-on-primary);
+  border-color: transparent;
+}
+
+@keyframes tactile-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

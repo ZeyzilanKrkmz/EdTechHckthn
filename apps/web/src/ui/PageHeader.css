@@ -9,20 +9,26 @@
 
 .ui-page-header__eyebrow {
   margin: 0 0 var(--space-1);
-  font-size: var(--text-sm);
+  font-size: var(--text-xs);
   font-weight: var(--weight-bold);
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-primary-strong);
+  color: var(--color-text-muted);
 }
 
 .ui-page-header__title {
   margin: 0;
-  font-size: var(--text-xl);
+  font-size: var(--text-page);
+  font-weight: 800;
+  line-height: 1.12;
+}
+
+.ui-page-header__mark {
+  color: var(--color-text);
 }
 
 .ui-page-header__subtitle {
   margin: var(--space-2) 0 0;
-  max-width: 60ch;
+  max-width: var(--measure);
   color: var(--color-text-muted);
 }
