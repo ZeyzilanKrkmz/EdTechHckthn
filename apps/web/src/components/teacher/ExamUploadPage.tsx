@@ -4,7 +4,8 @@ import { oyssApi } from "../../api/oyss";
 import type { ExamFileStatus, ExamPreviewRow } from "../../api/types";
 import { checkExamFiles, type FileSelection } from "../../features/teacher/examFiles";
 import { setNewAnalysis } from "../../features/teacher/newAnalysis";
-import { Button, FileField, PageHeader, RowItem, RowList, SectionCard, StatusMessage, Tag, type TagTone } from "../../ui";
+import { Button, Disclosure, FileField, PageHeader, RowItem, RowList, SectionCard, StatusMessage, Tag, type TagTone } from "../../ui";
+import { ExamChart, StudentAnalysis } from "./StudentAnalysis";
 import "./TeacherPages.css";
 
 /** The demo has one class (K-021); there is no class list endpoint. */
@@ -29,6 +30,7 @@ export function ExamUploadPage() {
   const [selection, setSelection] = useState(NOTHING_SELECTED);
   // Row positions the teacher took out; rows come back in the order the files were sent.
   const [excluded, setExcluded] = useState<ReadonlySet<number>>(new Set());
+  const [showAnalysis, setShowAnalysis] = useState(false);
 
   const preview = useMutation({ mutationFn: (files: File[]) => oyssApi.preview(CLASS_ID, files) });
   const confirm = useMutation({
@@ -47,9 +49,16 @@ export function ExamUploadPage() {
       ? [{ file: selection.accepted[index], sha256: row.sha256 }]
       : [],
   );
+  // The students whose results were just saved, named as in their reports.
+  const saved = (confirm.data?.rows ?? []).flatMap((row) =>
+    row.status === "saved" && row.student_id
+      ? [{ student_id: row.student_id, name: rows.find((r) => r.student_id === row.student_id)?.full_name ?? row.file_name }]
+      : [],
+  );
 
   function clearResults() {
     setExcluded(new Set());
+    setShowAnalysis(false);
     preview.reset();
     confirm.reset();
   }
@@ -109,6 +118,7 @@ export function ExamUploadPage() {
                 key={index}
                 row={row}
                 excluded={excluded.has(index)}
+                single={rows.length === 1}
                 disabled={busy}
                 onToggle={() => toggle(index)}
               />
@@ -135,7 +145,16 @@ export function ExamUploadPage() {
           <StatusMessage kind={confirm.data.saved_count > 0 ? "success" : "info"}>
             {confirm.data.saved_count} sonuç kaydedildi. Sınav sonuçları Kiko ustalık skorunu değiştirmez.
           </StatusMessage>
-          {confirm.data.saved_count > 0 && <Button href="#/ogretmen/sinif">Sınıf özetini aç</Button>}
+          {saved.length > 0 && (
+            <div className="exam-actions">
+              <Button icon="chart" onClick={() => setShowAnalysis((shown) => !shown)} aria-expanded={showAnalysis}>
+                {showAnalysis ? "Bireysel analizi gizle" : "Bireysel analizi gör"}
+              </Button>
+              <Button variant="secondary" href="#/ogretmen/sinif">
+                Sınıf özetini aç
+              </Button>
+            </div>
+          )}
           <RowList label="Kayıt sonucu">
             {confirm.data.rows.map((row, index) => (
               <RowItem
@@ -149,6 +168,8 @@ export function ExamUploadPage() {
           </RowList>
         </SectionCard>
       )}
+
+      {showAnalysis && saved.length > 0 && <StudentAnalysis students={saved} />}
     </div>
   );
 }
@@ -156,15 +177,30 @@ export function ExamUploadPage() {
 function PreviewRow({
   row,
   excluded,
+  single,
   disabled,
   onToggle,
 }: {
   row: ExamPreviewRow;
   excluded: boolean;
+  /** The only file: its chart is shown open. */
+  single: boolean;
   disabled: boolean;
   onToggle: () => void;
 }) {
   const status = STATUS[row.status];
+  const outcomes = row.outcomes ?? [];
+  // Only for students of this class, and not once the teacher takes the file out.
+  const chart = row.exam && row.student_id && !excluded && outcomes.length > 0 && (
+    <ExamChart
+      exam={{
+        exam: row.exam,
+        total_points: row.total_points ?? 0,
+        max_total: outcomes.reduce((sum, o) => sum + o.max_points, 0),
+        outcomes,
+      }}
+    />
+  );
   return (
     <RowItem
       title={row.full_name ?? "Ad okunamadı"}
@@ -187,6 +223,7 @@ function PreviewRow({
           {warning.message}
         </p>
       ))}
+      {chart && (single ? chart : <Disclosure summary="Sınav analizi">{chart}</Disclosure>)}
       {row.status === "ready" && (
         <Button
           variant="ghost"

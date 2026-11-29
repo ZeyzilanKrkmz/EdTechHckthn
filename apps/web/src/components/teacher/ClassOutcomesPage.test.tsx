@@ -93,6 +93,17 @@ describe("ClassOutcomesPage", () => {
     }
   });
 
+  it("says the class picture is not there yet when only a few results are saved", async () => {
+    vi.spyOn(oyssApi, "classOutcomes").mockResolvedValue({
+      ...summary([stat("Gaz basıncı örneği", { average_ratio: 0.6 })]),
+      students_with_results: 1,
+    });
+    renderPage();
+    await screen.findByText(/Yalnız 1 öğrencinin sonucu kayıtlı/);
+    expect(document.body.textContent).toContain("Sınıf ortalaması %60");
+    expect(screen.getByText("Geliştirilebilir")).toBeTruthy();
+  });
+
   it("gives no suggestions when nobody is below the threshold", async () => {
     vi.spyOn(oyssApi, "classOutcomes").mockResolvedValue(
       summary([stat("İklim kazanımı", { below_threshold: 0, action: "none" })]),
