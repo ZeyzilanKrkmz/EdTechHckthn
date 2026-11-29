@@ -533,3 +533,340 @@ def test_gas_direction_negation_and_lists(text: str, advances: bool) -> None:
 def test_solid_spread_synonym_advances() -> None:
     text = "Efe'nin ağırlığı daha geniş bir yüzeye dağılır, o yüzden daha az batar."
     assert _classify(S.depth_probe, text, BATAKLIK).state is S.density_transfer
+
+
+# --- denetci-33 / 33c kapanışları ---------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("text", "intent"),
+    [
+        (
+            "Bence ayakkabının genişliği önemli değil, ağırlık önemli. Sen neden farklı "
+            "düşünüyorsun?",
+            I.defend_misconception,
+        ),
+        # Seçmeli/açık uçlu soru sabit metinli niyette serbest; model niyetinde katı kural
+        # (denetci-38) bunları da yedeğe düşürür (test_model_intents_use_the_strict_rule).
+        ("Sence ayakkabının tabanı mı önemli, ağırlık mı?", I.easy_hint_depth),
+        ("Kar ayakkabısının neyi etkilediğini düşünüyorsun?", I.easy_hint_depth),
+    ],
+)
+def test_solid_guard_allows_hedged_defence_and_open_questions(
+    text: str, intent: ReplyIntent
+) -> None:
+    assert check_reply(text, intent, scenario=BATAKLIK) == []
+
+
+def test_first_stage_cannot_leak_the_transfer_answer() -> None:
+    text = "Sivri çivi daha kolay girer, sence neden?"
+    assert Violation.density_answer in check_reply(text, I.probe_depth, scenario=BATAKLIK)
+
+
+def test_outside_air_pushing_is_not_the_inside_gas_answer() -> None:
+    assert _classify(S.depth_probe, "Çevredeki hava balonu iter.", ZIRVE).state is S.depth_probe
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Şişen balonun çevresine bakınca neler fark ediyorsun?",
+        "Balon şişerken her yanını izlersek sence ne görürüz?",
+    ],
+)
+def test_gas_open_observation_questions_are_not_leaks(text: str) -> None:
+    assert check_reply(text, I.easy_hint_depth, scenario=ZIRVE) == []
+
+
+# --- denetci-34 ------------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("spec", "text"),
+    [
+        (ZIRVE, "Balon her yöne şişer, sence neden?"),
+        (ZIRVE, "Sence balon neden her yöne şişer?"),
+        (ZIRVE, "Balon her taraftan büyür, neden olabilir?"),
+        (ZIRVE, "Balon her yöne şişiyor, bunu nasıl açıklarsın?"),
+        (ZIRVE, "Balonun her yeri şişer, sence neden?"),
+        (ZIRVE, "Balon her yöne şişer, değil mi?"),
+        (BATAKLIK, "Ayakkabının tabanı batmayı etkiler, sence neden?"),
+    ],
+)
+def test_answer_stated_before_a_question_is_still_a_leak(spec: ScenarioSpec, text: str) -> None:
+    assert Violation.direct_answer in check_reply(text, I.probe_depth, scenario=spec)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Çevredeki hava değil, içerideki hava her yöne iter.",
+        "İçerideki hava balonu her yöne iter, dışarıdaki hava da ona karşı iter.",
+    ],
+)
+def test_gas_inside_air_answers_advance_even_when_outside_air_is_named(text: str) -> None:
+    assert _classify(S.depth_probe, text, ZIRVE).state is S.density_transfer
+
+
+def test_gas_outside_air_alone_does_not_advance() -> None:
+    text = "Çevredeki hava balonu her yöne iter."
+    assert _classify(S.depth_probe, text, ZIRVE).state is S.depth_probe
+
+
+# --- denetci-35 ------------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Kar ayakkabısının geniş tabanı batmayı azaltır, neden olabilir?",
+        "Geniş taban batmayı azaltır. Sence neden?",
+        "Kar ayakkabısı Efe'nin batmasını azaltır, sence neden?",
+        "Geniş ayakkabı batmayı önler, sence neden?",
+        "Dar bot batmayı artırır, sence neden?",
+        "Geniş taban çamura batmayı azaltır mı sence?",
+    ],
+)
+def test_solid_sinking_verb_leaks_are_caught(text: str) -> None:
+    assert Violation.direct_answer in check_reply(text, I.probe_depth, scenario=BATAKLIK)
+
+
+@pytest.mark.parametrize(
+    ("text", "advances"),
+    [("Geniş taban batmayı azaltır.", True), ("Geniş taban batmayı artırır.", False)],
+)
+def test_solid_sinking_verb_answers(text: str, advances: bool) -> None:
+    state = _classify(S.depth_probe, text, BATAKLIK).state
+    assert (state is S.density_transfer) is advances
+
+
+def test_gas_her_yan_answer_advances_and_observation_question_is_free() -> None:
+    assert _classify(S.depth_probe, "Hava balonun her yanına bastırır.", ZIRVE).state is (
+        S.density_transfer
+    )
+    question = "Balon şişerken her yanını izlersek sence ne görürüz?"
+    assert check_reply(question, I.easy_hint_depth, scenario=ZIRVE) == []
+
+
+# --- denetci-36 ------------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Geniş taban batmayı azaltmaz.",
+        "Kar ayakkabısı batmayı önlemez.",
+        "Dar bot batmayı artırmaz.",
+        "Geniş taban batmayı azaltmıyor.",
+        "Geniş taban batmayı azaltamaz.",
+        "Geniş tabanın batmayı azalttığını sanmıyorum.",
+        "Geniş taban batmayı azaltır çünkü Efe daha hafif.",
+    ],
+)
+def test_solid_negated_or_weight_reasoned_sinking_answers_do_not_advance(text: str) -> None:
+    assert _classify(S.depth_probe, text, BATAKLIK).state is S.depth_probe
+
+
+@pytest.mark.parametrize(
+    ("spec", "text"),
+    [
+        (ZIRVE, "Balon şişer her yöne, sence neden?"),
+        (ZIRVE, "Balon büyür her taraftan, sence neden?"),
+        (ZIRVE, "Balon genişler her yöne, değil mi?"),
+        (BATAKLIK, "Geniş taban çamura gömülmeyi azaltır, sence neden?"),
+    ],
+)
+def test_inverted_and_synonym_leaks_are_caught(spec: ScenarioSpec, text: str) -> None:
+    assert Violation.direct_answer in check_reply(text, I.probe_depth, scenario=spec)
+
+
+# --- denetci-37: kara liste (kökün her çekimi sızıntı; olumsuz ve ulaç/ortaç muaf) -------------
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Balon şişti her yöne, sence neden?",
+        "Balon büyüdü her taraftan, neden olabilir?",
+        "Simülasyonda balon genişledi her yöne, sence neden?",
+        "Balon şişmiş her taraftan, sence neden?",
+        "Balon şişecek her yöne, sence neden?",
+        "Balon şişebilir her yöne, sence neden?",
+        "Hava bastırdı her yöne, sence neden?",
+        "Hava itecek her yöne, sence neden?",
+    ],
+)
+def test_gas_inverted_leak_in_any_tense_or_mood(text: str) -> None:
+    assert Violation.direct_answer in check_reply(text, I.probe_depth, scenario=ZIRVE)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Balon şişerken her yanını izlersek sence ne görürüz?",
+        "Balon şişer, her yanını izlersek ne görürüz sence?",
+        "Şişen balonun çevresine bakınca neler fark ediyorsun?",
+    ],
+)
+def test_gas_observation_questions_stay_free(text: str) -> None:
+    assert check_reply(text, I.easy_hint_depth, scenario=ZIRVE) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Geniş taban batmayı azaltabilir mi sence?",
+        "Kar ayakkabısı batmayı azaltabilir, sence neden?",
+        "Kar ayakkabısı batmayı önleyebilir, sence neden?",
+        "Geniş taban batmayı azaltacak, sence neden?",
+        "Geniş tabanlar batmayı azaltırlar, sence neden?",
+        "Geniş taban batmayı azalttı, sence neden?",
+        "Kar ayakkabısı batmayı azalttı mı sence?",
+        "Dar bot batmayı artırabilir, değil mi?",
+        "Geniş taban batmaya engel olur, sence neden?",
+        "Kar ayakkabısı Efe'yi batmaktan korur, sence neden?",
+    ],
+)
+def test_solid_sinking_leak_in_any_tense_or_mood(text: str) -> None:
+    assert Violation.direct_answer in check_reply(text, I.probe_depth, scenario=BATAKLIK)
+
+
+def test_solid_negative_defence_is_kikos_guess_not_a_leak() -> None:
+    text = "Bence geniş taban batmayı azaltmaz, ağırlık önemli. Sence neden?"
+    assert check_reply(text, I.defend_misconception, scenario=BATAKLIK) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "advances"),
+    [
+        ("Kar ayakkabısı geniş olduğu için Efe daha az batar, ağır olsa bile.", True),
+        ("Efe daha az batar çünkü ağır olsa da yükü geniş alana dağılır.", True),
+        ("Çünkü ağır yük geniş tabana yayılır, Efe daha az batar.", True),
+        ("Geniş taban batmayı azaltır, aksini düşünmüyorum.", True),
+        ("Geniş taban batmayı azaltır çünkü Efe zayıf.", False),
+        ("Geniş taban batmayı azaltır çünkü Efe'nin kilosu az.", False),
+        ("Geniş taban batmayı azaltır çünkü Efe daha hafifmiş.", False),
+    ],
+)
+def test_solid_weight_reason_predicate_vs_concession(text: str, advances: bool) -> None:
+    state = _classify(S.depth_probe, text, BATAKLIK).state
+    assert (state is S.density_transfer) is advances
+
+
+# --- denetci-38: model niyetlerinde katı kural (biçimden bağımsız) -----------------------------
+@pytest.mark.parametrize(
+    ("spec", "text"),
+    [
+        (ZIRVE, "Hava iter her yöne, gördün mü?"),
+        (ZIRVE, "Balon şişti her yöne, gördün mü?"),
+        (ZIRVE, "Balon şişer her yöne, görüyor musun?"),
+        (ZIRVE, "Balon şişti her yöne, izledin mi?"),
+        (ZIRVE, "Balon şişti her yöne, bakar mısın?"),
+        (ZIRVE, "Şişen balon büyür her yöne, sence neden?"),
+        (ZIRVE, "Balon şişince büyür her taraftan, sence neden?"),
+        (ZIRVE, "Hava iterek şişirir balonu her yönden, sence neden?"),
+        (ZIRVE, "Balon şişmez mi her yöne sence?"),
+        (ZIRVE, "Balon genişliyor her yönde, sence neden?"),
+        (ZIRVE, "Balon şişerken her yanını izlersek sence ne görürüz?"),
+        (BATAKLIK, "Kar ayakkabısının geniş tabanı batmayı epey azaltıyor, sence neden?"),
+        (BATAKLIK, "Kar ayakkabısı Efe'nin çamura gömülmesini engelliyor, sence neden?"),
+        (BATAKLIK, "Geniş taban, ağırlık aynı olsa bile batmayı etkiler, sence neden?"),
+        (BATAKLIK, "Batmayı azaltan şey geniş taban olabilir mi?"),
+        (BATAKLIK, "Taban alanı ağırlığın etkisini belirler, sence neden?"),
+        (BATAKLIK, "Sence ayakkabının tabanı mı önemli, ağırlık mı?"),
+    ],
+)
+def test_model_intents_use_the_strict_rule(spec: ScenarioSpec, text: str) -> None:
+    for intent in (I.probe_depth, I.defend_misconception):
+        assert Violation.direct_answer in check_reply(text, intent, scenario=spec)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Bence geniş taban batmayı azaltmaz, ağırlık önemli. Sence neden?",
+        "Bence ayakkabının genişliği önemli değil, ağırlık önemli. Sen neden farklı düşünüyorsun?",
+        "Hmm, bence ağırlıkları aynı olduğu için çamura aynı basıncı yaparlar. Sence neden farklı "
+        "olsun?",
+    ],
+)
+def test_strict_rule_keeps_kikos_hedged_defence(text: str) -> None:
+    assert check_reply(text, I.defend_misconception, scenario=BATAKLIK) == []
+
+
+def test_strict_rule_keeps_kikos_gas_defence() -> None:
+    text = (
+        "Bence hava hafif olduğu için hep yukarı gitmek ister. Sence neden başka yönlere de gitsin?"
+    )
+    assert check_reply(text, I.defend_misconception, scenario=ZIRVE) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "advances"),
+    [
+        ("Efe daha az batar çünkü ağırlık geniş alana dağılınca basınç hafifler.", True),
+        (
+            "Geniş taban batmayı azaltır çünkü ağırlık geniş alana yayılınca basınç hafifliyor.",
+            True,
+        ),
+        ("Efe daha az batar çünkü ikisi de ağır ama Efe'nin tabanı geniş.", True),
+        ("Efe daha az batar çünkü ağır gelen yük geniş alana yayılır.", True),
+        ("Geniş taban batmayı azaltır çünkü Ada şişman.", False),
+        ("Geniş taban batmayı azaltır çünkü Efe ufak tefek.", False),
+        ("Geniş taban batmayı azaltır çünkü Efe daha hafif bile.", False),
+    ],
+)
+def test_solid_weight_reason_is_a_predicate_about_a_person(text: str, advances: bool) -> None:
+    state = _classify(S.depth_probe, text, BATAKLIK).state
+    assert (state is S.density_transfer) is advances
+
+
+# --- 29.11 inceleme: "batmayı azaltır" gerekçesiz ve öznesiz ağırlık gerekçesiyle ilerliyordu --
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Kar ayakkabısı batmayı azaltır çünkü daha hafif.",
+        "Kar ayakkabısı batmayı azaltır çünkü hafiftir.",
+        "Kar ayakkabısı batmayı azaltır çünkü kar ayakkabısı hafif.",
+        "Geniş taban batmayı azaltır çünkü daha hafif.",
+        "Kar ayakkabısı batmayı azaltır.",
+    ],
+)
+def test_solid_sinking_answer_needs_area_and_no_weight_reason(text: str) -> None:
+    assert _classify(S.depth_probe, text, BATAKLIK).state is S.depth_probe
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Kar ayakkabısı batmayı azaltır çünkü ağırlığı geniş yüzeye yayar.",
+        "Kar ayakkabısının geniş tabanı batmayı azaltır.",
+        "Geniş taban batmayı azaltır çünkü basıncı hafifletir.",
+        "Efe daha az batar çünkü ikisi de ağır ama Efe'nin tabanı geniş.",
+    ],
+)
+def test_solid_sinking_answer_with_area_reason_still_advances(text: str) -> None:
+    assert _classify(S.depth_probe, text, BATAKLIK).state is S.density_transfer
+
+
+# --- 29.11 inceleme: gazda "her yöne" sözü yanlış gerekçeyi örtüyordu ------------------------
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Balon her yöne şişer çünkü hava hafif.",
+        "Balon her yöne şişer çünkü sıcak hava yükselir.",
+        "Hava hafif olduğu için balon her yöne şişer.",
+        "Balon her yöne şişer çünkü içindeki hava ısınır.",
+        "Sıcak hava yükseldiği için hava balonu her yöne iter.",
+        "Hava her yöne iter çünkü hava yukarı çıkmak ister.",
+    ],
+)
+def test_gas_all_directions_with_wrong_reason_does_not_advance(text: str) -> None:
+    assert _classify(S.depth_probe, text, ZIRVE).state is S.depth_probe
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Balon her yöne şişer çünkü içindeki hava her yöne iter.",
+        "Hava balonu her yöne iter, sadece yukarı değil.",
+        "Balon her yöne şişer çünkü hava molekülleri her yöne hareket eder.",
+        "Hava her yöne iter, o yüzden balon yuvarlak şişer.",
+        "Balon her yöne şişer.",
+        "Balon her yöne şişer çünkü içerideki hava her yere bastırır, sadece yukarı yükselmez.",
+        "Balon her yöne şişer çünkü hava sadece yukarı çıkmaz, her yere iter.",
+        "Balon her yöne şişer çünkü hava hafif değil, her yöne iter.",
+    ],
+)
+def test_gas_all_directions_with_sound_or_no_reason_still_advances(text: str) -> None:
+    assert _classify(S.depth_probe, text, ZIRVE).state is S.density_transfer
