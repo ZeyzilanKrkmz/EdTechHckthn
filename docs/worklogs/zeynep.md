@@ -597,3 +597,19 @@ Etki: gerekçeyi "çünkü …" ile uzatan doğru cevap ipucu basamağına düş
 
 ### Kalan (zamana bağlı)
 - E4.3 + V1: PR #15 (Semra incelemesi) ve PR #16 (gerileme düzeltmesi) dev'e girince: temiz dev'den `build --no-cache`, `test:e2e:live` 5/5, SHA buraya.
+
+## GIZEM-DB-06 bağlantısı — OYSS Postgres'te (2026-11-29)
+
+**Durum:** done (PR #15'e eklendi; PR #17 ile birlikte anlamlı).
+- `app/dependencies.py` `build_oyss(repos)`: depo paketinde `directory`, `exams`, `outcome_topics` varsa (Postgres, PR #17) onları kullanır;
+  yoksa bellek adaptörleri. Gizem'in önerdiği koddan farkı: `DATABASE_URL`'e değil depo paketine bakar, bu yüzden PR #17'den önce de
+  açılır (`DATABASE_URL` var ama OYSS depoları yoksa uyarı + bellek). Merge sırası serbest.
+- Test: `tests/integration/test_oyss_wiring.py` (3): Postgres depoları seçiliyor; yoksa bellek; `DATABASE_URL` + eksik depo → uyarı.
+- Doğrulama: backend 156 passed. `dev` + bu branch + PR #17 birleşimi: backend 156, `tests/database` (Postgres) 135 passed
+  (`test_oyss_postgres.py` dahil). Docker: container `PostgresClassDirectory` / `PostgresExamResultRepository` kullanıyor;
+  örnek sınıf 23 öğrenci; 20 rapor kaydedildi; **API yeniden başlatılınca OYSS özeti duruyor** (24 öğrenci · 20 yüklendi, sıvı 12/20);
+  tekrar yükleme `already_imported`; "Yeni öğrenci ekle" ile eklenen öğrenci artık Kiko görevini tamamlıyor (0 → 35); reset onu siliyor.
+- Not: API'nin INFO logları container'da görünmüyor (önceden de böyle; `storage=postgres` satırı da yok). Gerekirse ayrı iş.
+- PR #17 incelemesi (Zeynep): çakışma yok; backend 6 koşuda 6/6 yeşil (Gizem'in gördüğü tek seferlik düşüş tekrarlanmadı);
+  Postgres 135 passed. Notlar: örnek sınıf yüklüyken `student_id`'siz dashboard 24 kart; `0003` uygulandıktan sonra eski koda dönülürse
+  API "bilinmeyen revision" ile açılmaz; Gizem'in dosyalarında 106 ruff uyarısı (ortak kapsam dışında, bilgi).
