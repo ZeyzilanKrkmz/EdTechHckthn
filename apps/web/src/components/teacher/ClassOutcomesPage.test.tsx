@@ -66,7 +66,7 @@ describe("ClassOutcomesPage", () => {
 
     const text = document.body.textContent ?? "";
     expect(text).toContain("20 öğrencinin 12 tanesi eşiğin altında");
-    expect(text).toContain("Deneyle gösterin: farklı yüksekliklerinden delinmiş");
+    expect(text).toContain("Deney: farklı yüksekliklerinden delinmiş");
     expect(text).toContain("Eşik altındaki 2 öğrenciye ek çalışma verin.");
     expect(text).toContain("karar öğretmenindir");
     expect(screen.getAllByText("En çok zorlanılan")).toHaveLength(1);
@@ -75,13 +75,13 @@ describe("ClassOutcomesPage", () => {
     expect(screen.getAllByText("İklim kazanımı")).toHaveLength(1);
   });
 
-  it("puts the ideas in Kiko's box with safe links and says they are prepared texts", async () => {
+  it("puts short ideas in Kiko's box with safe links", async () => {
     vi.spyOn(oyssApi, "classOutcomes").mockResolvedValue(
       summary([stat("Sıvı kazanımı", { topic: "sivi_basinci" })]),
     );
     renderPage();
     const box = await screen.findByRole("complementary", { name: "Kiko'nun önerisi" });
-    expect(box.textContent).toContain("canlı yapay zekâ cevabı değil");
+    expect(box.textContent).not.toContain("Yeniden anlatın");
     expect(box.textContent).toContain("Cevap: Eşittir.");
     const links = Array.from(box.querySelectorAll("a"));
     expect(links.map((a) => a.textContent)).toEqual(
@@ -99,7 +99,7 @@ describe("ClassOutcomesPage", () => {
     );
     renderPage();
     await screen.findByText("Bu eşikte eşik altında kalan öğrenci yok.");
-    expect(document.body.textContent).not.toContain("Yeniden anlatın");
+    expect(screen.queryByRole("complementary", { name: "Kiko'nun önerisi" })).toBeNull();
   });
 
   it("asks the server again with the chosen threshold", async () => {

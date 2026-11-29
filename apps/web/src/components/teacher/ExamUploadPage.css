@@ -54,7 +54,7 @@
   padding: var(--space-3);
   border: 2px solid var(--color-border);
   border-radius: var(--radius-lg);
-  background: var(--color-surface-raised);
+  background: var(--color-shell);
 }
 
 .kiko-ideas p,
@@ -80,7 +80,10 @@
   min-height: 24px;
 }
 
-.kiko-ideas__note {
-  color: var(--color-text-muted);
-  font-size: var(--text-sm);
+.kiko-ideas__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  padding: 0;
+  list-style: none;
 }

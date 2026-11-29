@@ -1,7 +1,6 @@
 import kikoImage from "../../assets/mascot/kiko.jpeg";
 import type { ClassOutcomeStat } from "../../api/types";
 import {
-  LINKS_CHECKED_ON,
   QUIZ_TOOLS,
   TOPIC_LINKS,
   TOPIC_QUESTIONS,
@@ -17,22 +16,17 @@ export function KikoIdeas({ stat }: { stat: ClassOutcomeStat }) {
     <aside className="kiko-ideas" aria-label="Kiko'nun önerisi">
       <p className="kiko-ideas__head">
         <img src={kikoImage} alt="" width={48} height={48} />
-        <strong>Kiko'nun önerisi: Hocam, derste bunları deneyebilirsiniz.</strong>
+        <strong>Kiko'nun önerisi</strong>
       </p>
       <ul>
         {suggestionsFor(stat).map((text) => (
           <li key={text}>{text}</li>
         ))}
       </ul>
-      {links.length > 0 && (
-        <>
-          <p>Hazır etkinlik ve deneyler:</p>
-          <Links links={links} />
-        </>
-      )}
+      <Links links={[...links, ...QUIZ_TOOLS]} />
       {questions.length > 0 && (
         <details>
-          <summary>Yarışma için hazır sorular</summary>
+          <summary>Hazır sorular</summary>
           <ol>
             {questions.map((q) => (
               <li key={q.question}>
@@ -42,19 +36,13 @@ export function KikoIdeas({ stat }: { stat: ClassOutcomeStat }) {
           </ol>
         </details>
       )}
-      <p>Kendi yarışmanızı kurmak için:</p>
-      <Links links={QUIZ_TOOLS} />
-      <p className="kiko-ideas__note">
-        Önceden hazırlanmış önerilerdir (canlı yapay zekâ cevabı değil). Bağlantı kontrolü:{" "}
-        {LINKS_CHECKED_ON}.
-      </p>
     </aside>
   );
 }
 
 function Links({ links }: { links: readonly ActivityLink[] }) {
   return (
-    <ul>
+    <ul className="kiko-ideas__links">
       {links.map((link) => (
         <li key={link.href}>
           <a href={link.href} target="_blank" rel="noopener noreferrer">

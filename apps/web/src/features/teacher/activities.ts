@@ -1,9 +1,7 @@
 // Ready-made activity ideas for the class page. The links are the verified entries of
 // data/seeds/content_twins.json (plus the Kahoot and Wooclap home pages); all of them answered
-// on LINKS_CHECKED_ON. The quiz questions are fixed texts the teacher can paste into a tool.
+// when last checked on 2026-11-29. The quiz questions are fixed texts the teacher can paste.
 import type { Topic } from "../../api/types";
-
-export const LINKS_CHECKED_ON = "29.11.2026";
 
 export interface ActivityLink {
   label: string;

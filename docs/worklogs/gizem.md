@@ -313,3 +313,9 @@ Geri bildirim: sınıf sayfası dosya işleminin tekrarı gibi duruyordu; konu b
 - `styles/tokens.css`: `--text-page` 36–42 px → 28–32 px. **Öğrenci sayfa başlıklarını da küçültür** (aynı `PageHeader`); öğrenci etiketleri değiştirilmedi.
 - CROSS_TEAM_REQUEST → Zilan: ortak tasarım token'ı değişti, görünümü onaylar mısın?
 - Doğrulama: `npm test` 219 passed (Node 22.14 için geçici yamayla), build ve lint temiz; 8 öğretmen sayfasında 29 px ve yatay taşma yok. Öğrenci sayfaları tarayıcıda kontrol edilmedi.
+
+## Kiko kutusu kısaltıldı (2026-11-29, kullanıcı geri bildirimi)
+
+- "Yeniden anlatın" maddesi, "hazır öneri / bağlantı kontrolü" notu ve ara başlıklar kaldırıldı; bağlantılar tek satır düzeninde; zemin `--color-shell`.
+- Kutuda artık "canlı yapay zekâ değil" notu yok (kullanıcı kararı). Bölüm açıklamasındaki "Öneriler kural tabanlıdır" duruyor. Bağlantıların son kontrol tarihi `features/teacher/activities.ts` yorumunda (2026-11-29).
+- Doğrulama: `npm test` 219 passed (Node 22.14 için geçici yamayla), build ve lint temiz; tarayıcıda görüldü.
