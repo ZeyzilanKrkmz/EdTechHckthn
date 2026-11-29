@@ -1,6 +1,9 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useState, type ReactNode } from "react";
-import { Icon, Sheet, useMediaQuery, type IconName } from "../../ui";
+import { Icon, IconButton, Sheet, useMediaQuery, type IconName } from "../../ui";
+
+/** The Kiko wordmark (transparent PNG in public/brand). */
+const LOGO_SRC = "/brand/kiko-logo.png";
 
 export interface NavItem {
   path: string;
@@ -41,15 +44,12 @@ function SidebarBody({
   return (
     <>
       <div className="sidebar__brand">
-        <span className="sidebar__mark" aria-hidden="true">
-          <Icon name="planet" />
-        </span>
         <span className="sidebar__names">
+          <img className="sidebar__logo-img" src={LOGO_SRC} alt="Kiko" width={257} height={104} />
           <span className="sidebar__label">
-            <span className="sidebar__logo">Kiko</span>
             <span className="sidebar__notebook">{atlasName}</span>
+            <span className="sidebar__portal">{portalName}</span>
           </span>
-          <span className="sidebar__portal">{portalName}</span>
         </span>
       </div>
       {companion && <div className="sidebar__companion">{companion}</div>}
@@ -126,18 +126,9 @@ export function Sidebar(props: SidebarProps) {
 
   return (
     <header className="topbar">
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Menüyü aç"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-      >
-        <Icon name="menu" />
-      </button>
+      <IconButton icon="menu" label="Menüyü aç" aria-haspopup="dialog" expanded={open} onClick={() => setOpen(true)} />
       <span className="topbar__brand">
-        <span className="sidebar__logo">Kiko</span>
+        <img className="topbar__logo-img" src={LOGO_SRC} alt="Kiko" width={257} height={104} />
         <span className="sidebar__notebook">{props.atlasName}</span>
       </span>
       <span className="topbar__current">{props.items.find((i) => i.path === props.currentPath)?.label ?? "Profilim"}</span>
