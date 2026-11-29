@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+from typing import Any
 
 from fastapi import Request
 
@@ -49,6 +50,30 @@ def build_repositories():
     )
 
 
+def build_oyss(repos: Any) -> tuple[Any, OyssService]:
+    """OYSS ports (contract 2.1): Postgres repositories (GIZEM-DB-06) when the storage provides
+    them, otherwise the in-memory adapters. Same ports, same tests (tests/integration/test_oyss.py,
+    tests/database/test_oyss_postgres.py).
+
+    Duck-typed on purpose: before GIZEM-DB-06 is merged the Postgres bundle has no OYSS
+    repositories, and the API must still start (it falls back to memory and says so).
+    """
+    pg = [getattr(repos, name, None) for name in ("directory", "exams", "outcome_topics")]
+    if all(pg):
+        log.info("oyss storage=postgres")
+        directory, exams, topics = pg
+        return repos.twins, OyssService(repos.twins, directory, exams, topics)
+    if os.environ.get("DATABASE_URL"):
+        log.warning("oyss storage=memory: Postgres OYSS repositories not available (GIZEM-DB-06)")
+    else:
+        log.info("oyss storage=memory")
+    memory_directory = MemoryClassDirectory(repos.twins)
+    twins = TwinsWithAdded(repos.twins, memory_directory)
+    return twins, OyssService(
+        twins, memory_directory, MemoryExamRepository(), MemoryOutcomeTopicMap()
+    )
+
+
 def build_backend() -> KikoBackend:
     repos = build_repositories()
     ai = AISettings.from_env()
@@ -59,10 +84,7 @@ def build_backend() -> KikoBackend:
         ai.strict_ai,
         ai.evidence_hint_downgrade,
     )
-    # OYSS (contract 2.1): temporary in-memory adapters until GIZEM-DB-06 (Postgres) lands.
-    directory = MemoryClassDirectory(repos.twins)
-    twins = TwinsWithAdded(repos.twins, directory)
-    oyss = OyssService(twins, directory, MemoryExamRepository(), MemoryOutcomeTopicMap())
+    twins, oyss = build_oyss(repos)
     return KikoBackend(
         Ports(
             twins=twins,
