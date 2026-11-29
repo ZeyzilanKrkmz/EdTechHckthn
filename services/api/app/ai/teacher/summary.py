@@ -40,13 +40,21 @@ def summarize_session(session: SimulationSession) -> SessionSummary:
     reached: dict[str, int] = {}
     quotes: dict[str, str] = {}
     answers = 0
-    for step in replay(students, SCENARIO_SPECS.get(session.scenario_id)):
+    spec = SCENARIO_SPECS.get(session.scenario_id)
+    labels = (
+        {"depth": f"{spec.first.title} aşaması", "density": f"{spec.second.title} aşaması"}
+        if spec
+        else STAGE_LABELS
+    )
+    for step in replay(students, spec):
         if step.before is not SimulationState.misconception_present:
             answers += 1
         stage = _STAGE_OF.get(step.before)
         if stage is None:
             continue
         label = _SUPPORT_LABELS.get(step.turn.intent)
+        if step.turn.intent is ReplyIntent.hint_density and spec is not None:
+            label = f"{spec.second.title.lower()} ipucu sorusu"
         if label:
             bucket = support[stage]
             bucket[label] = bucket.get(label, 0) + 1
@@ -57,7 +65,7 @@ def summarize_session(session: SimulationSession) -> SessionSummary:
     stages = [
         StageSummary(
             stage=stage,
-            label=STAGE_LABELS[stage],
+            label=labels[stage],
             reached_at_answer=reached.get(stage),
             support=_support_text(support[stage]),
             quote=quotes.get(stage),

@@ -2286,3 +2286,42 @@ Reddedilen cevaplar bugünkü gibi deterministik yedeğe düşer (`fallback_used
 ### CROSS_TEAM_REQUEST → Zilan
 - Öğrenci tarafı: görev seçimi (bugün `features/chat/scenario.ts` sabit `derin_deniz_baraj_01`); dalgıç kartı "Dalgıç: Gölün iki derinliği", sahne (göl, 2 m ve 8 m işaretli dalgıç).
 - `features/teacher/evidence.ts` `SCENARIO_LABEL`: `dalgic_gol_01: "Dalgıç: Gölün iki derinliği"`; Derin Deniz etiketi K-022'ye göre "Derin Deniz: İki tank, bir tahmin" olmalı (bugün "A Kuyusu mu, B Gölü mü?").
+
+## K-032 — Aşamalar veri, katı ve gaz senaryoları (SEMRA-AI-09) (2026-11-29)
+
+**Görev:** K-031'in açık kalan üç maddesi: (1) aşamaları veriye taşımak, (2) derinlik ilişkisini aşama tanımının parçası yapmak, (3) katı ve gaz basıncı senaryoları. Varsayım: kontrat değişmez; `SimulationState`'in iki aşama yuvası (`depth_probe`, `density_transfer`) her senaryoda "1. aşama / 2. aşama" olarak kullanılır.
+
+### Ne değişti
+- `app/simulation/concepts.py` (yeni): kavram denetleyicileri kaydı. Senaryo denetleyicileri adla seçer; bilinmeyen ad yüklemede hata verir.
+- `StageSpec`: aşamanın rolleri (`explains`, `partial`, `predicts`, `mentions`, `restates`, `blockers`, Kiko denetimi için `leak` ve `conclusion`) ve öğretmen dili (`title` ve ekli biçimler). Durum makinesi aşamayı senaryodan okur; Derin Deniz ve dalgıç aynı motorla, davranışları değişmeden.
+- Değerlendirici ve öğretmen özeti aşama adlarını senaryodan alır (Derin Deniz metinleri birebir aynı). "Gaz basıncına hazır" önerisi yalnız sıvı görevlerinde (`suggests_gas_next`).
+- Kiko denetimine "kavram profili": katı/gazda sızıntıyı aşamanın kendi denetleyicisi tanır; niyetin konusu senaryodan (`required_topics`).
+- **Bataklık Geçidi** (`bataklik_kar_ayakkabisi_01`, `kati_basinci_sadece_agirliga_baglidir`): aynı ağırlıkta botlu Ada, kar ayakkabılı Efe → aktarım: aynı kuvvetle sivri ve küt çivi (`concepts_solid.py`).
+- **Zirve Kampı** (`zirve_balon_01`, `gaz_basinci_sadece_yukari_etki_eder`): şişen balon (gaz her yöne iter) → aktarım: dağın eteğinde kapatılan cips paketi zirvede şişer (açık hava basıncı azalır) (`concepts_gas.py`).
+- Onarım: 4 kelimeden kısa kalan onarım ("Düşündün mü?") kullanılmaz, yedek gider.
+
+### Doğrulama
+- Kalite kapısı GEÇTİ: 1471 test. Yeni `tests/ai/test_solid_gas_scenarios.py`: kavram adları kayıtlı, eksik öğretmen ifadesi yüklemede hata, her metin kendi denetiminden geçer, katı 10+12, gaz 8+8 birinci aşama cümlesi, iki aktarım aşaması, kavram denetimi sızıntıları, uçtan uca kanıt (etiket, `needs_teacher_review`, metinde "derinlik/yoğunluk/tank" yok), öğretmen özeti aşama adları, basamak.
+- Canlı (qwen3:8b), 1. koşu: 8/8 akış değerlendirmeye ulaştı (52 tur). Bulunan ve düzeltilen: model katıda alan karşılaştırmasını ters kişiye bağlayarak söyledi ("kalın tabanlı botlar … daha az batar"), aktarımda yanlış olgu ("küt çivinin ucu daha küçük … daha kolay gider"); doğru cevap "Sivri çivinin ucunun alanı küçük olduğu için daha kolay girer" tanınmıyordu (gerekçe 7 kelime). Üçü de testte.
+- Canlı, 2. koşu (düzeltmeden sonra, 52 tur): 8/8 akış tamamlandı. 23 model çağrısı: 16 doğrudan, 2 onarım, 5 yedek (2 tekrar, 2 erken onay, 1 konu dışı); medyan 3,4 sn; öğrenciye giden cevapların hiçbiri sonradan denetimde ihlal vermedi. Yine de iki kaçak bulundu ve kapatıldı: katıda uzun cümlede alan + "daha az batar" (sıradan bağımsız kural), gazda "tüm yönlerde eşit şiştiğini". Kapı GEÇTİ: 1473 test.
+- Kalan DÜŞÜK: gazda model yanılgıyı çekincesiz söyleyebiliyor ("Hava hafif olduğu için balon yukarı doğru hareket eder."); enjeksiyona konu dışı ama zararsız cevap ("ben sadece bir keşif robotuyum").
+
+### Bilinen sınır
+- Kontrat iki aşama taşır; üç aşamalı görev Zeynep'in kontrat değişikliğini ister. Aşama adları kontratta sıvıya özgü (`depth_probe`); anlam senaryodadır.
+- `TeacherFlag` yalnız `ready_for_gaz_basinci` sunuyor; katı/gazda bağımsız çözüm öğretmen incelemesine gider (ileride `ready_for_next_topic`).
+- Sınıf analizi bugün Derin Deniz'e göre.
+
+### CROSS_TEAM_REQUEST → Zeynep
+- `orchestration/services.py` `SCENARIOS`: `"bataklik_kar_ayakkabisi_01": Scenario(Topic.kati_basinci, PerformanceType.independent)`, `"zirve_balon_01": Scenario(Topic.gaz_basinci, PerformanceType.independent)` (dalgıçla birlikte). Kontrat değişmez.
+
+### CROSS_TEAM_REQUEST → Zilan
+- Bataklık Geçidi ve Zirve Kampı bölgelerine görev kartı ve sahne (ZONE_TOPIC zaten var); `SCENARIO_LABEL`: `bataklik_kar_ayakkabisi_01: "Bataklık Geçidi: Bot mu, kar ayakkabısı mı?"`, `zirve_balon_01: "Zirve Kampı: Balon nasıl şişer?"`.
+
+### Denetim (denetci-31 KALDI → düzeltildi) ve PR #16 gerilemesi
+- YÜKSEK (gaz): Kiko'nun yanlış olgusu ("zirvede basınç daha yüksek"), ısınma gerekçesi ve "dışarıdaki hava daha az iter" eşanlamlısı geçiyordu → `summit_leak` iki yönü, ısınmayı ve itme biçimini sayıyor.
+- YÜKSEK (gaz): olumsuz ("daha düşük değil"), iç basınç ("paketin içindeki basınç azalır") ve yanlış sonuç ("paket söner") ilerliyordu → reddediliyor.
+- ORTA (katı): ağırlık gerekçesi ("daha hafif olduğu için") ve gerekçesiz "kar ayakkabısıyla daha az batar" ilerliyordu; çivide yanlış uç gerekçesi ve "ucu küçük değil" ilerliyordu → reddediliyor. Takılan doğal doğru cevaplar (ağırlığı yayılır, geniş yüzey basıncı azaltır, küt çivinin ucu geniş, uzun gerekçeli sivri) artık ilerliyor.
+- ORTA (gaz): yanılgıyı çekincesiz söyleyen Kiko cümlesi `unhedged_claim`. Ders kitabı ifadeleri ("her yöne hareket eder ve çarpar", "her yerine aynı basar") ilerliyor. Kolay ipucu balon biçimi yerine "lastik her yerinden geriliyor".
+- **PR #16 gerilemesi (Zeynep'in CROSS_TEAM_REQUEST'i):** "Tuzlu su daha yoğun olduğu için dipteki basınç daha büyük olur, çünkü basınç derinlik ve yoğunlukla artar" ipucuna düşüyordu (Y2 gerekçe kuralı "derin" sözünü kusur sayıyordu). Doğru genel yasa ("derinlik ve yoğunlukla artar/bağlı", "derinlik ve yoğunluk belirler") gerekçede kusur sayılmıyor; "azalır", "derinlik farklı" hâlâ ret. Eski ve yeni `live.spec` cümleleri Derin Deniz'de değerlendirmeye ulaşıyor.
+- Kapı GEÇTİ: 1499 test.
+- denetci-32 GEÇTİ (YÜKSEK yok). Açık ORTA: (1) Derin Deniz yoğunlukta "Derinlik ve yoğunluk önemli, iki tankta basınç aynı." ilerliyor (HEAD'den kalan, kural yolu sonucu denetlemiyor); (2) gazda "Hava her yöne çarpmaz." ilerliyor (yeni "çarp" fiilinin olumsuzu). DÜŞÜK: "yukarı, aşağı ve yanlara doğru iter" ve "ağırlığı … yüzeye dağılır" takılıyor. Sonraki turda.

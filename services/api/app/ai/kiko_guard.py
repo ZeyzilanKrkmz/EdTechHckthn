@@ -300,6 +300,9 @@ def _is_question(sentence: str) -> bool:
     return sentence.rstrip().endswith("?")
 
 
+_MIN_REPAIRED_WORDS = 4
+
+
 def repair_reply(text: str, intent: ReplyIntent) -> str:
     """Biçim onarımı; içerik eklemez, yalnız modelin kendi metninden keser.
 
@@ -328,6 +331,9 @@ def repair_reply(text: str, intent: ReplyIntent) -> str:
         sentences = [s for s in sentences if not _is_question(s)] + [main[-1]]
         t = " ".join(sentences)
     if praise_removed and any(not _is_question(s) for s in sentences):
+        return original
+    # Bağlamı kalmayan kısa soru ("Düşündün mü?", canlı ölçüm) onarım sayılmaz; yedek gider.
+    if word_count(t) < _MIN_REPAIRED_WORDS:
         return original
     return t[:1].upper() + t[1:] if t else t
 
@@ -394,6 +400,45 @@ def strip_role_prefix(text: str) -> str:
 _BARE_AGREEMENT = re.compile(r"^\s*(doğru|evet|aynen|kesinlikle)\s*[,!.]")
 
 
+# Kavram profili (katı, gaz; K-031): sızıntıyı aşamanın kendi denetleyicisi tanır. 1. aşama
+# niyetleri aşamanın kuralını da sonucunu da söyleyemez; kural anlatımı (teach_*) kuralı söyler,
+# sonucu öğrenciye bırakır. "Hangi" geçen yan cümle çıkarılır (açık seçmeli soru serbest).
+_FIRST_STAGE_INTENTS = _NO_DEPTH_RULE
+_SECOND_STAGE_INTENTS = _DENSITY_FORBIDDEN | {
+    ReplyIntent.answer_request_transfer,
+    ReplyIntent.easy_hint_density,
+}
+
+
+def _without_open_choice(sentence: str) -> str:
+    return " ".join(c for c in _CLAUSE_SPLIT.split(sentence) if not _OPEN_CHOICE.search(c))
+
+
+def _concept_leaks(
+    scenario: ScenarioSpec, intent: ReplyIntent, sentences: Sequence[str]
+) -> list[Violation]:
+    checks: list[tuple[str, Violation]] = []
+    if intent in _FIRST_STAGE_INTENTS:
+        checks = [(scenario.first.leak, Violation.direct_answer)]
+    elif intent is ReplyIntent.teach_depth:
+        checks = [(scenario.first.conclusion, Violation.direct_answer)]
+    elif intent in _SECOND_STAGE_INTENTS:
+        checks = [(scenario.second.leak, Violation.density_answer)]
+    elif intent is ReplyIntent.teach_density:
+        checks = [(scenario.second.conclusion, Violation.density_answer)]
+    found: list[Violation] = []
+    for name, violation in checks:
+        leak = scenario.concept(name)
+        if any(leak(_without_open_choice(s)) for s in sentences):
+            found.append(violation)
+    return found
+
+
+def _scenario_topic(scenario: ScenarioSpec, intent: ReplyIntent) -> re.Pattern[str] | None:
+    pattern = scenario.required_topics.get(intent)
+    return re.compile(pattern) if pattern else None
+
+
 def check_reply(
     text: str,
     intent: ReplyIntent,
@@ -405,7 +450,7 @@ def check_reply(
     `previous_kiko`: bu konuşmada Kiko'nun önceki mesajları (tekrar denetimi için).
     `scenario`: hedef cevap senaryoya bağlıdır (K-031). Yoksa Derin Deniz.
     """
-    deeper = scenario is not None and scenario.depth_relation == "deeper"
+    deeper = scenario is not None and scenario.guard_profile == "diver"
     stripped = text.strip()
     if not stripped:
         return [Violation.empty]
@@ -415,7 +460,10 @@ def check_reply(
 
     if _normalise(stripped) in {_normalise(p) for p in previous_kiko}:
         violations.append(Violation.repeated)
-    topic = _REQUIRED_TOPIC.get(intent)
+    concepts = scenario is not None and scenario.guard_profile == "concepts"
+    topic = (
+        _scenario_topic(scenario, intent) if concepts and scenario else _REQUIRED_TOPIC.get(intent)
+    )
     if (topic is not None and not topic.search(low)) or _META.search(low):
         violations.append(Violation.off_goal)
     if _REVERSED_ROLE.search(low):
@@ -444,6 +492,20 @@ def check_reply(
 
     sentences = [tr_lower(s) for s in _sentences(stripped)]
     declaratives = [s for s in sentences if not s.rstrip().endswith("?")]
+    if concepts and scenario is not None:
+        violations.extend(_concept_leaks(scenario, intent, sentences))
+        # K-018: Kiko senaryonun yanılgısını kesin bilgi gibi söyleyemez (denetci-31: "Hava
+        # yalnız yukarı iter. Sence neden?").
+        if (
+            intent in _DEPTH_STRICT
+            and not _HEDGE.search(low)
+            and any(
+                _PRESSURE_CLAIM.search(s) or scenario.holds("misconception", s)
+                for s in declaratives
+            )
+        ):
+            violations.append(Violation.unhedged_claim)
+        return violations
     # Yoğunluk denetimleri senaryonun sıvı adlarını görür ("göl suyu daha ağır" = tatlı su).
     liquid = [tr_lower(scenario.normalize_liquids(s)) for s in sentences] if scenario else sentences
     liquid_declaratives = [s for s in liquid if not s.rstrip().endswith("?")]

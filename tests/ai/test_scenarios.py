@@ -420,3 +420,31 @@ def test_diver_guard_catches_the_answer_across_a_comma(text: str, intent: ReplyI
 def test_open_choice_question_stays_allowed_after_clause_join() -> None:
     text = "Hangisinin dibinde basınç daha fazla olur?"
     assert Violation.direct_answer not in check_reply(text, I.probe_depth, scenario=DALGIC)
+
+
+@pytest.mark.parametrize(
+    ("text", "finished"),
+    [
+        # Zeynep, PR #16 gerileme raporu: doğru genel yasa gerekçede kusur değildir.
+        (
+            "Tuzlu su daha yoğun olduğu için dipteki basınç daha büyük olur, çünkü basınç "
+            "derinlik ve yoğunlukla artar",
+            True,
+        ),
+        (
+            "Tuzlu su daha yoğun olduğu için basınç daha fazla çünkü derinlik ve yoğunluk "
+            "basıncı belirler",
+            True,
+        ),
+        ("Tuzlu su daha yoğun olduğu için basınç daha fazla çünkü basınç derinlikle azalır", False),
+        (
+            "Tuzlu su daha yoğun olduğu için basınç daha fazla çünkü basınç derinlik ve "
+            "yoğunlukla azalır",
+            False,
+        ),
+        ("Tuzlu su daha yoğun olduğu için basınç daha fazla çünkü derinlik farklı", False),
+    ],
+)
+def test_sound_law_in_reason_clause_finishes_density(text: str, finished: bool) -> None:
+    state = _classify(S.density_transfer, text).state
+    assert (state is S.ready_to_evaluate) is finished
