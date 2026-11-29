@@ -126,6 +126,14 @@ function EvidenceClosing({ chat }: { chat: KikoChatApi }) {
               Kiko'nun fikrini değiştiren cümlen: <q>{quote}</q>{/[.!?…]$/.test(quote.trim()) ? "" : "."} Bu cümle öğretmenine gönderildi.
             </p>
           )}
+          {chat.messages.length === 0 && (
+            <p data-testid="already-done">
+              <Tag tone="success" icon="check">
+                Tamamlandı
+              </Tag>{" "}
+              Bu görevi daha önce tamamladın. Kanıtın öğretmenine gitti.
+            </p>
+          )}
           {assisted && (
             <p data-testid="closing-assisted">
               İpucu almak öğrenmenin bir parçası. Bu kez destekle keşif puanına sayıldı. Bir dahaki sefere ipucusuz dene.
@@ -200,9 +208,11 @@ export function MissionPage({ chat, mission, kikoMood }: Props) {
   const presence = useKikoPresence(chat);
   // the mission starts when the student opens it: Kiko's opening comes from the backend
   const { start } = chat;
+  // a finished task never opens a new session: the closing card is shown instead
+  const { completed } = mission;
   useEffect(() => {
-    void start();
-  }, [start]);
+    if (!completed) void start();
+  }, [start, completed]);
   return (
     <LearningCanvas>
       <PageHeading

@@ -33,7 +33,8 @@ function ActiveMission({ done, resume }: { done: boolean; resume: boolean }) {
               : "Derin Deniz Üssü'nde iki su tankı var: biri geniş, biri dar; ikisinde de su 5 metre yüksekliğinde. Kiko'nun bir tahmini var ama emin değil. Ne düşündüğünü ve nedenini ona anlat."}
           </p>
           <p className="mission-frame__meta">
-            <Tag icon="bolt">Bağımsız görev</Tag> <Tag icon="clock">≈ 5 dk</Tag>
+            {done ? <Tag tone="success" icon="check">Tamamlandı</Tag> : <Tag icon="bolt">Bağımsız görev</Tag>}{" "}
+            <Tag icon="clock">≈ 5 dk</Tag>
           </p>
           <TactileButton
             href={`#${done ? planetPath("baros") : ROUTES.mission}`}
