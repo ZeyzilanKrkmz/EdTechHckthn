@@ -1,5 +1,6 @@
 import { http, HttpResponse } from "msw";
 import type {
+  AssistantAnswer,
   ChatRequest,
   ChatResponse,
   ClassOutcomesResponse,
@@ -18,6 +19,10 @@ import type {
 import { KIKO_OPENING, OPENING_MESSAGE } from "../features/chat/scenario";
 import { masteryOf } from "../features/twin/mastery";
 import { eceTwin, mockRecommendations } from "./data";
+import scenarios from "./scenarios.json";
+import assistantAnswers from "./teacherAi/assistant_answers.json";
+import classOverview from "./teacherAi/class_overview.json";
+import sessionSummaryEce from "./teacherAi/session_summary_ece.json";
 
 type Step = Pick<ChatResponse, "state" | "kiko_mood" | "performance_type"> & { text: string };
 
@@ -248,6 +253,15 @@ export const handlers = [
     return HttpResponse.json(res);
   }),
   http.get("/api/teacher/dashboard", () => HttpResponse.json(dashboard())),
+  http.get("/api/scenarios", () => HttpResponse.json(scenarios)),
+  // Öğretmen AI uçları backend'de henüz yok (K-030): yalnız mock modunda.
+  http.get("/api/teacher/classes/:classId/overview", () => HttpResponse.json(classOverview)),
+  http.post("/api/teacher/assistant/ask", async ({ request }) => {
+    const { question } = (await request.json()) as { question: string };
+    const answers = assistantAnswers as Record<string, AssistantAnswer>;
+    return HttpResponse.json(answers[question] ?? answers["Sınıf genel olarak nasıl?"]);
+  }),
+  http.get("/api/teacher/sessions/:sessionId/summary", () => HttpResponse.json(sessionSummaryEce)),
   http.post("/api/demo/reset", () => {
     resetMockState();
     const res: DemoResetResponse = {

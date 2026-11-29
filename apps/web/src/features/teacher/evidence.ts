@@ -34,6 +34,10 @@ export const MISCONCEPTION_LABEL: Record<string, string> = {
 
 export const SCENARIO_LABEL: Record<string, string> = {
   derin_deniz_baraj_01: "Derin Deniz: İki tank, bir tahmin",
+  derin_deniz_destekli_01: "Derin Deniz: İki tank, bir tahmin (destekli)",
+  dalgic_gol_01: "Dalgıç: Gölün iki derinliği",
+  bataklik_kar_ayakkabisi_01: "Bataklık Geçidi: Bot mu, kar ayakkabısı mı?",
+  zirve_balon_01: "Zirve Kampı: Balon nasıl şişer?",
 };
 
 export const TOPIC_LABEL: Record<string, string> = {

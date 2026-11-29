@@ -6,6 +6,8 @@ import { profileItems } from "../layout/profileItems";
 import { AppShell } from "../layout/AppShell";
 import { Sidebar, type NavItem } from "../layout/Sidebar";
 import { ClassOutcomesPage } from "./ClassOutcomesPage";
+import classStudents from "../../mocks/teacherAi/class_students.json";
+import { ClassAiPage } from "./ClassAiPage";
 import { ContentReviewPage } from "./ContentReviewPage";
 import { DemoPage } from "./DemoPage";
 import { EvidencePage } from "./EvidencePage";
@@ -22,6 +24,10 @@ const EXAMS = "/ogretmen/sinavlar";
 const CLASS_SUMMARY = "/ogretmen/sinif";
 const DEMO = "/ogretmen/demo";
 const PROFILE = "/ogretmen/profil";
+const CLASS_AI = "/ogretmen/sinif-analizi";
+/** Öğretmen AI uçları (K-030) backend'e gelene kadar yalnız mock modunda ya da bayrakla açılır. */
+const TEACHER_AI =
+  import.meta.env.VITE_TEACHER_AI === "true" || import.meta.env.VITE_USE_MOCK === "true";
 
 /** Demo persona: the build has no sign-in, so the teacher identity is a fixed sample. */
 const TEACHER = { name: "Demo Öğretmen", initials: "DÖ", role: "Fen Bilimleri Öğretmeni", school: "8-A · Demo Okulu" };
@@ -38,6 +44,7 @@ export function TeacherPortal({ path }: { path: string }) {
 
   const items: readonly NavItem[] = [
     { path: HOME, label: "Genel Bakış", icon: "chart" },
+    ...(TEACHER_AI ? [{ path: CLASS_AI, label: "Sınıf Analizi", icon: "chart" } as const] : []),
     { path: PROFILES, label: "Öğrenci Profilleri", icon: "user" },
     { path: EVIDENCE, label: "Öğrenme Kanıtları", icon: "doc", badge: waiting },
     { path: CONTENT, label: "İçerik Önerileri", icon: "book" },
@@ -56,6 +63,8 @@ export function TeacherPortal({ path }: { path: string }) {
     page = <ClassOutcomesPage />;
   } else if (current.path === EXAMS) {
     page = <ExamUploadPage />;
+  } else if (current.path === CLASS_AI) {
+    page = <ClassAiPage names={classStudents} />;
   } else if (current.path === DEMO) {
     page = <DemoPage />;
   } else if (current.path === PROFILES) {
