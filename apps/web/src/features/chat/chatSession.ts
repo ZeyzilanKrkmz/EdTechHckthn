@@ -16,6 +16,8 @@ export interface StoredChatSession {
   /** The evidence was created: the closing screen is shown again instead of the question. */
   completed: boolean;
   scoreChange: { before: number | null; after: number } | null;
+  /** From the created evidence (`misconception_resolved`); absent in sessions saved before this field existed. */
+  resolved?: boolean | null;
 }
 
 const key = (studentId: string): string => `kiko:chat:v1:${studentId}`;

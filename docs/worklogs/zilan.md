@@ -351,3 +351,12 @@ Dal: `fix/zilan-demo-findings` (`origin/dev` üzerinden).
 - Aynı konuda birden çok görev olunca (Derin Deniz ve Dalgıç ikisi de sıvı basıncı) konu durumu görev durumunu temsil etmez: konu `mastered` olunca ikinci görev de "Tamamlandı" görünür. Ayrım gerekir.
 - Gereken: görev bazında tamamlanma bilgisi. Frontend kanıt listesinden çıkaramaz (öğrenci twin'inde kanıt listesi yok); öğrenciye açık, senaryo bazlı bir alan ya da uç lazım (CROSS_TEAM_REQUEST → Zeynep: `scenario_id` bazında tamamlanma, K-027 b'nin kontrol ettiği "bu senaryoda daha önce kanıt var" bilgisinin öğrenci tarafına açılması).
 - Zilan: bu alan gelince `taskDone` senaryo bazlı okunur; o zamana kadar `mastered` yaklaşımı kalır.
+
+### Kapanış kartı sonucu kanıttan okur (Semra AI-08 entegrasyon notu, 2026-11-29)
+Dal: `fix/zilan-closing-resolved` (PR #18 dalının üstünde).
+
+- `ready_to_evaluate` her zaman "çözüldü" demek değil. `evaluate` yanıtındaki `evidence.misconception_resolved` hook'ta `resolved` olarak tutulur (sessionStorage'a da yazılır; eski oturumlarda `null` = bilinmiyor, eski metin).
+- `resolved === false` ise kapanış kartı: "Kanıtın öğretmenine gitti", "Kiko henüz tam ikna olmadı. Öğretmenin kanıtını inceleyecek; ..." ; kapı, altın mühür, rozet, keşif kartı ve Kiko kutlaması yok; skor "yükseldi" okuması yalnız gerçekten arttıysa.
+- Bu durum için metin Semra tarafından onaylanmadı (yeni cümle): inceleyip gerekirse değiştirsin.
+- Test: `MissionClosing.test.tsx` (çözüldü, çözülmedi, bilinmiyor). `vision.spec.ts` adım çubuğu testi açılış durumuna göre düzeltildi (yarış koşuluydu; mock açılışı artık `depth_probe`).
+- Yerel: tsc, oxlint temiz, vitest 197/197, Playwright (MSW) 101/101 son tam koşuda 1 yarış hatası verdi, düzeltilip `vision.spec.ts` 10/10 geçti; tam takım düzeltmeden sonra yeniden koşulmadı. Gerçek backend ile denenmedi.
