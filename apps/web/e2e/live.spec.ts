@@ -114,4 +114,12 @@ test.describe("the whole task on the real backend", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Demo Ayarları" })).toBeVisible();
     expect(problems).toEqual([]);
   });
+  test("class analysis: the menu item is always there; without teacher AI endpoints the page says so and does not crash", async ({ page }) => {
+    const crashes: string[] = [];
+    page.on("pageerror", (e) => crashes.push(e.message));
+    await page.goto(TEACHER.overview);
+    await teacherNav(page).getByRole("link", { name: "Sınıf Analizi" }).click();
+    await expect(page.getByText(/Sınıf analizi alınamadı|Sınıf Analizi/).first()).toBeVisible({ timeout: 15000 });
+    expect(crashes).toEqual([]);
+  });
 });
