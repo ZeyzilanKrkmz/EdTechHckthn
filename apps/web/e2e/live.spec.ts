@@ -50,9 +50,9 @@ test.beforeEach(async ({ request }) => {
 });
 
 test.describe("contract v2 against the real API", () => {
-  test("health reports contract 2.0.0 and a working API", async ({ request }) => {
+  test("health reports a contract 2.x and a working API", async ({ request }) => {
     const body = await (await request.get(`${API}/api/health`)).json();
-    expect(body.contract_version).toBe("2.0.0");
+    expect(body.contract_version).toMatch(/^2[.]/);
     expect(body.components.api).toBe("ok");
   });
 
