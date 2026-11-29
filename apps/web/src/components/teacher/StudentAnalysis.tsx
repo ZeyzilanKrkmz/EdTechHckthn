@@ -3,35 +3,29 @@ import { useQuery } from "@tanstack/react-query";
 import { oyssApi } from "../../api/oyss";
 import type { OutcomeScore, StudentExamOutcomes } from "../../api/types";
 import { TOPIC_LABEL } from "../../features/teacher/evidence";
-import { LoadingSkeleton, SectionCard, SelectField, StatusMessage, Tag } from "../../ui";
-import { CLASS_ID } from "./ExamUploadPage";
+import { LoadingSkeleton, SectionCard, SelectField, StatusMessage } from "../../ui";
+import { percent } from "../../features/teacher/resultLevel";
+import { LevelTag, ResultBar } from "./ResultBar";
 import "./StudentAnalysis.css";
 
+/** The demo has one class (K-021). */
+const CLASS_ID = "cls_8a";
 /** Same default as the class summary, so both screens read the same way. */
 const THRESHOLD = 50;
-const GOOD = 70;
 
 export interface StudentOption {
   student_id: string;
   name: string;
 }
 
-const percent = (ratio: number) => Math.round(ratio * 100);
-
-function level(ratio: number) {
-  if (percent(ratio) < THRESHOLD) return { key: "low", label: "Desteklenmeli", tone: "danger" } as const;
-  if (percent(ratio) < GOOD) return { key: "mid", label: "Geliştirilebilir", tone: "warning" } as const;
-  return { key: "good", label: "İyi", tone: "success" } as const;
-}
-
 const title = (o: OutcomeScore) => (o.topic ? (TOPIC_LABEL[o.topic] ?? o.topic) : o.outcome);
 
-/** One student's exam results as a picture, so the teacher need not open the Excel report. */
+/** Saved results of the given students, one at a time, with the class average where known. */
 export function StudentAnalysis({ students }: { students: readonly StudentOption[] }) {
   const [picked, setPicked] = useState<string>();
   const studentId = picked ?? students[0]?.student_id;
 
-  // Only shown once the class has saved results; also gives the class averages.
+  // Only for the class average marks; the chart works without them.
   const classSummary = useQuery({
     queryKey: ["class-outcomes", CLASS_ID, THRESHOLD],
     queryFn: () => oyssApi.classOutcomes(CLASS_ID, THRESHOLD),
@@ -40,12 +34,12 @@ export function StudentAnalysis({ students }: { students: readonly StudentOption
   const result = useQuery({
     queryKey: ["student-outcomes", studentId],
     queryFn: () => oyssApi.studentOutcomes(studentId!),
-    enabled: Boolean(studentId) && classSummary.isSuccess,
+    enabled: Boolean(studentId),
     retry: false,
   });
 
-  if (!classSummary.data || !studentId) return null;
-  const classAverage = new Map(classSummary.data.outcomes.map((o) => [o.outcome, o.average_ratio]));
+  if (!studentId) return null;
+  const classAverage = new Map(classSummary.data?.outcomes.map((o) => [o.outcome, o.average_ratio]));
 
   return (
     <SectionCard
@@ -76,12 +70,13 @@ export function StudentAnalysis({ students }: { students: readonly StudentOption
   );
 }
 
-function ExamChart({
+/** One exam as a picture, so the teacher need not open the Excel report. */
+export function ExamChart({
   exam,
-  classAverage,
+  classAverage = new Map(),
 }: {
-  exam: StudentExamOutcomes;
-  classAverage: ReadonlyMap<string, number>;
+  exam: Pick<StudentExamOutcomes, "exam" | "total_points" | "max_total" | "outcomes">;
+  classAverage?: ReadonlyMap<string, number>;
 }) {
   const sorted = [...exam.outcomes].sort((a, b) => a.ratio - b.ratio);
   const total = exam.max_total > 0 ? exam.total_points / exam.max_total : 0;
@@ -108,18 +103,14 @@ function ExamChart({
       )}
       <ul className="student-chart__list">
         {sorted.map((o) => {
-          const mark = level(o.ratio);
           const average = classAverage.get(o.outcome);
           return (
             <li key={o.outcome}>
               <div className="student-chart__head">
                 <strong title={o.outcome}>{title(o)}</strong>
-                <Tag tone={mark.tone}>{mark.label}</Tag>
+                <LevelTag ratio={o.ratio} />
               </div>
-              <div className="student-chart__bar" aria-hidden="true">
-                <div className={`student-chart__fill student-chart__fill--${mark.key}`} style={{ width: `${percent(o.ratio)}%` }} />
-                {average !== undefined && <div className="student-chart__average" style={{ left: `${percent(average)}%` }} />}
-              </div>
+              <ResultBar ratio={o.ratio} average={average} />
               <p>
                 {o.points} / {o.max_points} puan · %{percent(o.ratio)} · {o.question_count} soru
                 {average !== undefined ? ` · sınıf ortalaması %${percent(average)}` : ""}
@@ -128,7 +119,9 @@ function ExamChart({
           );
         })}
       </ul>
-      <p className="student-chart__legend">Çubuk öğrencinin başarısı, dikey çizgi sınıf ortalamasıdır.</p>
+      <p className="student-chart__legend">
+        Çubuk öğrencinin başarısıdır{classAverage.size > 0 ? "; dikey çizgi sınıf ortalaması." : "."}
+      </p>
     </div>
   );
 }

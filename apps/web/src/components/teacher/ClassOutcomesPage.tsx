@@ -5,12 +5,12 @@ import { oyssApi } from "../../api/oyss";
 import type { ClassOutcomeStat } from "../../api/types";
 import { TOPIC_LABEL } from "../../features/teacher/evidence";
 import { hasNewAnalysis, setNewAnalysis } from "../../features/teacher/newAnalysis";
+import { percent } from "../../features/teacher/resultLevel";
 import {
   Button,
   Disclosure,
   EmptyState,
   LoadingSkeleton,
-  MetricStrip,
   PageHeader,
   RowItem,
   RowList,
@@ -22,12 +22,15 @@ import {
 } from "../../ui";
 import { CLASS_ID } from "./ExamUploadPage";
 import { KikoIdeas } from "./KikoIdeas";
+import { LevelTag, ResultBar } from "./ResultBar";
 import "./TeacherPages.css";
 
 const THRESHOLDS = [40, 50, 60, 70, 80];
 /** The server's default; sent explicitly so the picker and the summary always agree. */
 const DEFAULT_THRESHOLD = 50;
 const SHORT_TEXT = 90;
+/** Below this many results, the page says the class picture is not there yet. */
+const FEW_RESULTS = 5;
 
 const ACTION = {
   class_review: "Sınıfla tekrar öner",
@@ -98,20 +101,21 @@ export function ClassOutcomesPage() {
     <div className="stack">
       {header}
       {isNew && <Tag tone="brand" icon="info">Yeni analiz</Tag>}
-      <MetricStrip
-        label="Sınav özeti"
-        items={[
-          { label: "Sınav", value: `${data.exam.course} · ${data.exam.exam_name}` },
-          { label: "Kapsam", value: data.coverage_text },
-        ]}
-      />
       <SelectField
-        label="Başarı eşiği"
+        label="Başarı sınırı"
+        hint="Bir kazanımda bu yüzdenin altında kalan öğrenci sayılır. Sınırı yükseltince sayı artar; sınıf ortalaması değişmez."
         value={String(threshold)}
         onChange={(value) => setThreshold(Number(value))}
         options={THRESHOLDS.map((t) => ({ value: String(t), label: `%${t}` }))}
       />
       {isFetching && <StatusMessage kind="loading">Güncelleniyor…</StatusMessage>}
+
+      {data.students_with_results < FEW_RESULTS && (
+        <StatusMessage kind="info">
+          Yalnız {data.students_with_results} öğrencinin sonucu kayıtlı. Sınıfın genel durumunu görmek için diğer
+          raporları da yükleyin.
+        </StatusMessage>
+      )}
 
       <SectionCard
         id="attention"
@@ -124,7 +128,7 @@ export function ClassOutcomesPage() {
         ) : (
           <RowList label="Üzerinde durulması gereken konular">
             {attention.map((stat) => (
-              <Outcome key={stat.outcome} stat={stat} isTop={stat.outcome === top} />
+              <Outcome key={stat.outcome} stat={stat} isTop={stat.outcome === top} threshold={data.threshold} />
             ))}
           </RowList>
         )}
@@ -137,8 +141,13 @@ export function ClassOutcomesPage() {
               <RowItem
                 key={stat.outcome}
                 title={stat.outcome}
-                meta={`${stat.students_with_data} öğrenci · ortalama ${percent(stat.average_ratio)}`}
-              />
+                tag={<LevelTag ratio={stat.average_ratio} threshold={data.threshold} />}
+              >
+                <ResultBar ratio={stat.average_ratio} threshold={data.threshold} />
+                <p>
+                  Sınıf ortalaması <strong>%{percent(stat.average_ratio)}</strong> · {stat.students_with_data} öğrenci
+                </p>
+              </RowItem>
             ))}
           </RowList>
         </SectionCard>
@@ -149,9 +158,8 @@ export function ClassOutcomesPage() {
   );
 }
 
-const percent = (ratio: number) => `%${Math.round(ratio * 100)}`;
-
-function Outcome({ stat, isTop }: { stat: ClassOutcomeStat; isTop: boolean }) {
+function Outcome({ stat, isTop, threshold }: { stat: ClassOutcomeStat; isTop: boolean; threshold: number }) {
+  const share = stat.below_threshold / stat.students_with_data;
   const topic = stat.topic ? (TOPIC_LABEL[stat.topic] ?? stat.topic) : null;
   return (
     <RowItem
@@ -170,9 +178,14 @@ function Outcome({ stat, isTop }: { stat: ClassOutcomeStat; isTop: boolean }) {
     >
       <p>
         <strong>
-          {stat.students_with_data} öğrencinin {stat.below_threshold} tanesi eşiğin altında
+          {stat.students_with_data} öğrencinin {stat.below_threshold} tanesi %{threshold} sınırının altında
         </strong>{" "}
-        · ortalama {percent(stat.average_ratio)} · {stat.question_count} soruya dayanıyor
+        (%{percent(share)}) · {stat.question_count} soruya dayanıyor
+      </p>
+      <ResultBar ratio={stat.average_ratio} threshold={threshold} />
+      <p>
+        Sınıf ortalaması <strong>%{percent(stat.average_ratio)}</strong>{" "}
+        <LevelTag ratio={stat.average_ratio} threshold={threshold} />
       </p>
       {stat.outcome.length > SHORT_TEXT ? (
         <Disclosure summary={`${stat.outcome.slice(0, SHORT_TEXT).trimEnd()}…`}>{stat.outcome}</Disclosure>
