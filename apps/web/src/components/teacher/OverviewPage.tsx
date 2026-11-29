@@ -53,8 +53,6 @@ function StudentRow({ student }: { student: TeacherStudentCard }) {
 
 export function OverviewPage({ data }: { data: TeacherDashboardResponse }) {
   const evidences = data.students.flatMap((s) => s.evidences);
-  // there is no decision endpoint yet: every evidence waits for the teacher
-  const waiting = evidences.length;
   return (
     <div className="stack">
       <PageHeader
@@ -69,7 +67,6 @@ export function OverviewPage({ data }: { data: TeacherDashboardResponse }) {
         items={[
           { label: "Öğrenci", value: data.students.length },
           { label: "Öğrenme kanıtı", value: evidences.length },
-          { label: "İnceleme bekleyen", value: waiting },
         ]}
       />
       {data.students.map((s) => (
