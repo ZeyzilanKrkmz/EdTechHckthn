@@ -167,6 +167,30 @@ Adımlar: (1) migration `0003`, (2) örnek sınıf 8-A (G-6 / DB-07'nin sınıf 
 - Test: DB testleri 107 passed, 2 skipped. `openpyxl` yerel `.venv`'de kurulu olmadığından koşuda yalnız importu geçici olarak taklit edildi; Excel okuma testleri çalıştırılmadı. `--sample-class` komut satırından denenmedi (fonksiyonu testli).
 - Örnek sınıf yüklenirse `student_id` verilmeyen `/api/teacher/dashboard` 24 kart döner. `is_sample` yalnız veritabanında; arayüzde "örnek veri" etiketi için kontrat alanı yok.
 
+### Adım 3–4 sonucu (Postgres repository'leri ve doğrulama)
+
+- `app/repositories/postgres.py`: `PostgresClassDirectory`, `PostgresExamResultRepository`, `PostgresOutcomeTopicMap`; `postgres_repositories()` artık `directory`, `exams`, `outcome_topics` de döndürür.
+- `tests/database/test_oyss_postgres.py`: Zeynep'in `test_oyss.py` testleri aynen Postgres ile geçiyor; ayrıca yarım kalan kayıt, yeniden başlatma ve reset testleri.
+- Test: DB 135 passed, 2 skipped. API + kontrat + entegrasyon 153 passed (art arda 6 koşu); bir ara koşuda 1 test bir kez düştü, adı yakalanamadı. AI testlerinde `test_strict_ai_surfaces_model_outage_as_domain_error` 503 yerine 504 alıyor; temiz `origin/dev` kopyasında da düşüyor (bu bilgisayarda).
+- `python -m app.db.seed --sample-class` geçici veritabanında denendi: 23, ikinci koşuda 0 öğrenci. Lint ve type-check çalıştırılmadı (ruff/mypy kurulu değil).
+- Sınırlar: demo reset OYSS verisini ve öğrenciyi iki ayrı transaction'da siler (servis iki çağrı yapıyor; yarıda kalırsa reset tekrar çalıştırılabilir). Birden çok sınav içeren bir onayda her sınav ayrı transaction'dır. Container'da uçtan uca denenmedi.
+
+### CROSS_TEAM_REQUEST → Zeynep (bağlantı)
+
+`app/dependencies.py` Postgres'te bellek adaptörleri yerine repository'leri kullansın; `DATABASE_URL` yokken bellek sürümü kalsın:
+
+```python
+if os.environ.get("DATABASE_URL"):
+    twins = repos.twins
+    oyss = OyssService(twins, repos.directory, repos.exams, repos.outcome_topics)
+else:
+    directory = MemoryClassDirectory(repos.twins)
+    twins = TwinsWithAdded(repos.twins, directory)
+    oyss = OyssService(twins, directory, MemoryExamRepository(), MemoryOutcomeTopicMap())
+```
+
+Demo verisi için bir kez: `docker compose exec api python -m app.db.seed --sample-class`.
+
 ## Plan ve PR noktaları
 
 Her task bitince (kabul kriterleri + testler) `dev` hedefli PR açılır.
