@@ -410,6 +410,9 @@ _SECOND_STAGE_INTENTS = _DENSITY_FORBIDDEN | {
 }
 
 
+_MODEL_FIRST_STAGE = frozenset({ReplyIntent.defend_misconception, ReplyIntent.probe_depth})
+
+
 def _without_open_choice(sentence: str) -> str:
     return " ".join(c for c in _CLAUSE_SPLIT.split(sentence) if not _OPEN_CHOICE.search(c))
 
@@ -419,7 +422,15 @@ def _concept_leaks(
 ) -> list[Violation]:
     checks: list[tuple[str, Violation]] = []
     if intent in _FIRST_STAGE_INTENTS:
-        checks = [(scenario.first.leak, Violation.direct_answer)]
+        # 2. aşamanın cevabı da erken söylenemez (denetci-33: "Sivri çivi daha kolay girer").
+        # Modelin yazdığı niyetlerde katı denetleyici (denetci-38): biçimden bağımsız.
+        first = scenario.first.leak
+        if intent in _MODEL_FIRST_STAGE and scenario.first.strict_leak != "never":
+            first = scenario.first.strict_leak
+        checks = [
+            (first, Violation.direct_answer),
+            (scenario.second.leak, Violation.density_answer),
+        ]
     elif intent is ReplyIntent.teach_depth:
         checks = [(scenario.first.conclusion, Violation.direct_answer)]
     elif intent in _SECOND_STAGE_INTENTS:

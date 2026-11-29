@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from "motion/react";
 import { useId } from "react";
 import type { MissionStage, MissionView } from "../../features/mission/fsm";
+import { FOG_DESC, STAGE_DESC } from "./sceneText";
 import {
   DENSITY,
   DEPTH_M,
@@ -21,15 +22,6 @@ const NARROW = { x: 500, w: 110 };
 const NARROW_BOTTOM = TOP + DEPTH_M.narrow * PX_PER_M;
 const WIDE_BOTTOM = TOP + DEPTH_M.wide * PX_PER_M;
 
-const FOG_DESC = "Sahne sisle kaplı. Önce tahminini Kiko'ya anlat; sonra tanklar görünecek.";
-
-const STAGE_DESC: Record<MissionStage, string> = {
-  misconception_present: "Geniş ve dar iki tank yan yana; ikisinde de su 5 metre. Henüz ölçüm gösterilmiyor.",
-  depth_probe: "İki tankta da su 5 metre yüksekliğinde. Derinlik cetveli gösteriliyor.",
-  density_transfer: "Aynı derinlikte biri tatlı, biri tuzlu su dolu iki tank. Dipteki basınç okları gösteriliyor.",
-  ready_to_evaluate: "Göreli basınç çubukları iki tankı karşılaştırıyor.",
-  completed: "Kanıt gönderildi. Sahne sakin duruma geçti.",
-};
 
 /** Deterministic pseudo-random dots: the same scene always draws the same particles. */
 function particles(count: number, x: number, w: number, top: number, bottom: number, seed: number) {
