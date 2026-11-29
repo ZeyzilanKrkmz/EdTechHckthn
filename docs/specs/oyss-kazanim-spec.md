@@ -3,6 +3,10 @@
 Durum: planlandı, uygulama başlamadı (2026-11-29). Sahip: Zeynep (entegrasyon). Karar verenler: ekip.
 Görevler kişilere göre `docs/specs/oyss-kazanim-gorevler.md` dosyasında; AGENTS.md'ye oradan eklenir.
 
+**Öğretmen paneli AI planına (K-021, Semra) bağlıdır.** Sınıf modeli, örnek sınıf, sınıf sayfası ve öğretmen onay
+bileşeni o plandan gelir (G-1, G-6, L-4, L-7); bu özellik ayrı bir sınıf tablosu, sentetik sınıf ya da sınıf
+ekranı açmaz. OYS sonuçları sınıf sayfasında Kiko kanıtlarının yanında ayrı bir bölümdür.
+
 ## 1. Fikir
 Öğretmen, MEB ortak yazılı sınavının (OYS) öğrenci raporlarını Excel olarak yükler. Sistem her öğrencinin
 **kazanım** (öğrenme çıktısı) sonuçlarını profiline ekler, sınıfın hangi kazanımlarda zorlandığını gösterir ve
@@ -23,8 +27,10 @@ Görevler kişilere göre `docs/specs/oyss-kazanim-gorevler.md` dosyasında; AGE
 | Sınav | Eğitim yılı + ders + sınav adı + sınıf | Dosyanın başlığı ve "Sınav" alanı; "(Asıl)" ve "(Mazeret)" aynı sınav |
 | Soru sonucu | Soru no, kazanım, maksimum puan, öğrencinin puanı | "SORU BAZLI PERFORMANS" tablosu |
 | Kazanım sonucu | Öğrencinin bir kazanımdaki oranı ve dayandığı soru sayısı | Soru sonuçlarından hesaplanır |
+| Sınıf | Öğrencinin sınıfı (8-A) | K-021 planı: `classes` + `student_twins.class_id` (G-1); ayrı tablo yok |
+| Kazanım–konu eşlemesi | Bilinen kazanım metni → `Topic` (yalnız basınç kazanımları) | Sabit seed tablosu (Gizem); eşleşmeyen kazanımın konusu yok |
 | Sınıf özeti | Kazanım başına ortalama, veri olan öğrenci, eşik altı öğrenci | Kazanım sonuçlarından hesaplanır |
-| Atama | Öğretmenin onayladığı çalışma: Kiko görevi, içerik ya da sınıf tekrarı notu | Öğretmen onayı |
+| Atama | Öğretmenin onayladığı çalışma: Kiko görevi, içerik ya da sınıf tekrarı notu | Öğretmen onayı (L-7 bileşeni) |
 
 ## 4. Dosya düzeni (gerçek örnekten çıkarıldı)
 MEB "OYS Öğrenci Raporu", tek sayfa (`Öğrenci Raporu`). Okuyucu hücre adresine değil **etiketlere** bakar.
@@ -41,7 +47,8 @@ MEB "OYS Öğrenci Raporu", tek sayfa (`Öğrenci Raporu`). Okuyucu hücre adres
 Gerçek örnek dosya repoya eklenmez; testler sentetik dosyalarla yapılır.
 
 ## 5. Kurallar
-- **Yalnız Excel:** `.xlsx` kabul edilir; CSV, PDF, `.xlsm` reddedilir. Tür içerikten kontrol edilir, boyut ve satır sınırı vardır.
+- **Yalnız Excel:** `.xlsx` kabul edilir; CSV, PDF, `.xlsm` reddedilir. Tür içerikten kontrol edilir; dosya boyutu, satır sayısı
+  ve **zip içindeki toplam açılmış boyut** sınırlıdır (zip bombası). XML `defusedxml` ile ayrıştırılır.
 - **Kazanım oranı:** aynı kazanıma ait sorularda puanlar ve maksimumlar ayrı toplanır, bölünür. 15/15 + 10/20 = 25/35 ≈ %71. Soru sayısı saklanır.
 - **Boş ya da sayı olmayan puan:** o soru atlanır (ne paya ne paydaya girer), önizlemede not düşülür. Geçerli sorusu olmayan dosya atlanır.
 - **TOPLAM satırı** soru sayılmaz. Satır toplamı "Toplam Puan" ile uyuşmazsa uyarı verilir.
@@ -50,7 +57,11 @@ Gerçek örnek dosya repoya eklenmez; testler sentetik dosyalarla yapılır.
 - **Sınıf özeti:** her kazanımda öğrenci oranlarının ortalaması, veri olan öğrenci sayısı, eşik altındaki öğrenci sayısı. Eşik varsayılan %50, öğretmen değiştirebilir.
 - **En çok zorlanılan kazanım:** önce eşik altı öğrenci oranı, eşitlikte düşük ortalama, sonra kaybedilen toplam puan. En az 5 öğrencinin verisi gerekir; soru sayısı yalnız bilgi olarak gösterilir.
 - **Öneri:** veri olan öğrencilerin en az %40'ı eşik altındaysa "Sınıfla tekrar", daha azıysa "Bu öğrencilere çalışma".
-- **Atama:** Kiko görevi yalnız sıvı basıncı kazanımında (Derin Deniz senaryosu), içerik yalnız basınç kazanımlarında; diğer kazanımlarda yalnız "Sınıfla tekrar" notu.
+- **Kazanım → konu:** kazanım metinleri kodsuz olduğu için konu, sabit eşleme tablosundan (normalize edilmiş metin → `Topic`)
+  bulunur. Tabloda olmayan kazanımın konusu yoktur; analizde görünür, yalnız "Sınıfla tekrar" önerilir.
+- **Atama:** Kiko görevi yalnız `sivi_basinci` konusuna eşlenen kazanımda (Derin Deniz senaryosu, **independent**: öğretmen
+  yalnız görevi seçer, ipucu vermez), içerik yalnız basınç konularına eşlenen kazanımlarda; diğerlerinde yalnız "Sınıfla tekrar" notu.
+  Atama Kiko'ya sınav verisi geçirmez.
 
 ## 6. Akışlar
 1. **Toplu yükleme:** Sınav Sonuçları → dosyaları seç → önizleme (eşleşme, atlanan sorular, uyarılar) → "Onayla ve kaydet" → profil ve sınıf özeti güncellenir, "Yeni analiz" rozeti açılır.
@@ -61,7 +72,7 @@ Gerçek örnek dosya repoya eklenmez; testler sentetik dosyalarla yapılır.
 ## 7. Ekranlar
 - **Excel yükleme ve onay:** dosya listesi; her satırda öğrenci, sınav, soru sayısı, uyarılar. Örnek: "Ece Yıldırım ✓ eşleşti · 6 soru", "6. soru puanı boş, atlandı", "eşleşmedi, atlanacak". İşlem: satırı çıkar, onayla.
 - **Öğrenci kazanım profili:** Kiko skorlarından ayrı "Sınav Kazanımları" bölümü. Örnek: "Mevsimlerin oluşumunu … · 25/35 · %71 · 2 soru". Altında: "Sınav sonuçları Kiko ustalık skorunu değiştirmez; tek sınav kesin teşhis değildir." İşlem: soru dökümü, basınç kazanımında "Çalışma ata".
-- **Sınıf kazanım özeti:** kapsama ("24 öğrencinin 20'sinin sonucu yüklendi"), "En çok zorlanılan kazanım" kartı, en zayıftan güçlüye liste, eşik ayarı. Örnek kart: "Sıvı basıncını etkileyen değişkenleri deneyerek açıklar · 20 öğrencinin 12'si %50'nin altında (%60) · ortalama %35" → **Sınıfla tekrar öner**. İşlem: öneriyi onayla ya da atla, eşik altındaki öğrencileri gör.
+- **Sınıf kazanım özeti** (K-021 sınıf sayfasında, L-4, Kiko kanıtlarının yanında ayrı bölüm): kapsama ("24 öğrencinin 20'sinin sonucu yüklendi"), "En çok zorlanılan kazanım" kartı, en zayıftan güçlüye liste, eşik ayarı. Örnek kart: "Sıvı basıncını etkileyen değişkenleri deneyerek açıklar · 20 öğrencinin 12'si %50'nin altında (%60) · ortalama %35" → **Sınıfla tekrar öner**. İşlem: öneriyi onayla ya da atla (K-021'deki öğretmen onay bileşeni, L-7), eşik altındaki öğrencileri gör.
 
 ## 8. Dil
 Öğretmen: "kazanım", "eşik altı", "Sınıfla tekrar öner", "Bu öğrencilere çalışma öner", "tek sınava dayanır".
@@ -69,28 +80,38 @@ Gerçek örnek dosya repoya eklenmez; testler sentetik dosyalarla yapılır.
 "Yanılgı", "teşhis", "başarısız" kelimeleri öneri metinlerinde kullanılmaz.
 
 ## 9. Kapsam dışı (ilk sürüm)
-`.xls` desteği, şube seçimi, sütun eşleme, birden çok sınavda kazanım eğilimi, kazanım → ünite eşlemesi,
+`.xls` desteği, şube seçimi, sütun eşleme, birden çok sınavda kazanım eğilimi, kazanım → ünite gruplaması,
 giriş yetkisi ve gerçek öğrenci verisi, e-posta veya mesajla bildirim.
 
+**Gerçek veri notu:** MEB dosyaları gerçek öğrenci adı içerir. Gerçek kullanımdan önce giriş yetkisi, KVKK
+aydınlatma metni ve saklama süresi belirlenmelidir; demo yalnız sentetik dosyalarla yapılır.
+
 ## 10. Açık kararlar
+Karar numaraları K-021 planının K-1..K-4'üyle karışmasın diye `OYSS-` önekini taşır.
+
 | # | Konu | Öneri |
 |---|---|---|
-| K2 | Kilitli API ve kontrat | Kontrat v2.1: yalnız ekleme, mevcut alanlar değişmez (Zeynep yazar) |
-| K3 | Basınç dışı kazanımlar | Analizde görünür, atama yalnız basınç kazanımlarında |
-| K4 | Kiko skorlarına etki | Değiştirmez, ayrı bölüm |
-| K5 | Eşikler | %50 eşik, %40 yaygınlık, en az 5 öğrenci |
-| K6 | AGENTS.md | Görev kuyruğu bu klasördeki görev dosyasından elle eklenir |
+| OYSS-K2 | Kilitli API ve kontrat | Yalnız ekleme, mevcut alanlar değişmez; K-021'in ARCHITECTURE_CHANGE_REQUEST'i (Z-1) ile tek istekte |
+| OYSS-K3 | Basınç dışı kazanımlar | Analizde görünür, atama yalnız basınç konusuna eşlenen kazanımlarda |
+| OYSS-K4 | Kiko skorlarına etki | Değiştirmez, ayrı bölüm |
+| OYSS-K5 | Eşikler | %50 eşik, %40 yaygınlık, en az 5 öğrenci |
+| OYSS-K6 | AGENTS.md | Görev kuyruğu bu klasördeki görev dosyasından elle eklenir |
 
-Verilen kararlar: K1 demo sentetik veriyle; K7 bildirim kazanım düzeyinde; K9 sadelik (madde 2).
+Verilen kararlar: OYSS-K1 demo sentetik veriyle; OYSS-K7 bildirim kazanım düzeyinde; OYSS-K9 sadelik (madde 2).
+Sınıf modeli için K-021'in K-1 (öğrenci–sınıf ilişkisi) ve K-3 (örnek sınıf 8-A) kararları geçerlidir.
 
 ## 11. CROSS_TEAM_REQUEST'ler
 - **Zeynep (kontrat):** önizleme, kazanım sonucu, sınıf özeti (`top_struggles`), öneri ve atama modelleri; yeni endpoint'ler.
-- **Gizem (veri):** sınıf listesi, sınavlar, yüklemeler, soru sonuçları, atamalar tabloları; sentetik sınıf ve Excel fixture'ları.
-- **Zilan (frontend):** üç ekran, ortak Excel yükleme bileşeni, öğrencinin "Görevlerim"inde atama.
-- **Semra (AI):** atamayla başlayan Kiko görevi; öneri metinlerinde teşhis dili olmadığını kontrol eden test.
+  Öneri metinlerinde yasak ifade testi backend'de (metinleri backend üretir).
+- **Gizem (veri):** sınavlar, yüklemeler, soru sonuçları, atamalar ve kazanım–konu eşleme tabloları; sınıf tablosu
+  K-021'in G-1'i. Sentetik OYS Excel'leri G-6 örnek sınıfının isimleriyle üretilir.
+- **Zilan (frontend):** yükleme/onay ekranı, öğrenci kazanım profili, sınıf sayfasında (L-4) OYS bölümü, ortak Excel
+  yükleme bileşeni, öğrencinin "Görevlerim"inde atama. Onay için L-7 bileşeni.
+- **Semra (AI):** atamayla başlayan Kiko görevi (independent); Kiko metinlerinde aynı yasak ifade kontrolü.
 
 ## 12. Sonraki dilimler
 1. `.xls` desteği (MEB dosyayı eski biçimde verirse)
 2. Birden çok sınavda kazanım eğilimi ("1. sınavda %35, 2. sınavda %60")
 3. Kazanım metninden konuya bağlamayı yapay zekânın önermesi (öğretmen onaylar)
 4. Giriş yetkisi ve gerçek veriyle kullanım
+5. Kiko kanıtı ile sınav sonucu uyuşmazsa uyarı (ör. Kiko "çözüldü" derken sınav aynı kazanımda %35)
