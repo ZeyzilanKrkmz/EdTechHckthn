@@ -52,6 +52,8 @@ class StageSpec:
     # (`leak`) ve kural anlatımında bile söylenmeyecek sonuç (`conclusion`).
     leak: str = "never"
     conclusion: str = "never"
+    # Model metni (savunma, yönlendirici soru) için daha katı sızıntı denetleyicisi; boşsa `leak`.
+    strict_leak: str = "never"
 
     def __post_init__(self) -> None:
         for name in (
@@ -62,6 +64,7 @@ class StageSpec:
             self.restates,
             self.leak,
             self.conclusion,
+            self.strict_leak,
         ):
             concept(name)  # bilinmeyen ad yüklemede hata verir
         for name in self.blockers:
@@ -163,8 +166,13 @@ def _liquid_aliases(place: str, adjective: str) -> tuple[tuple[str, str], ...]:
         (rf"\b{re.escape(place)}\s+{form}\b", f"{adjective} {target}")
         for form, target in _COMPOUND_SUFFIXES
     )
+    # "denizdeki su" = "tuzlu su", "göldeki" = "tatlı sudaki" (denetci-34)
+    located = (
+        (rf"\b{re.escape(place)}(?:de|da|te|ta)ki\s+su\b", f"{adjective} su"),
+        (rf"\b{re.escape(place)}(?:de|da|te|ta)ki\b", f"{adjective} sudaki"),
+    )
     bare = tuple(
         (rf"\b{re.escape(place)}{suffix}\b", f"{adjective} {target}")
         for suffix, target in _PLACE_SUFFIXES
     )
-    return compound + bare
+    return compound + located + bare

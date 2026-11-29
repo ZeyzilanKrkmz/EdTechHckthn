@@ -460,3 +460,39 @@ def test_sound_law_in_reason_clause_finishes_density(text: str, finished: bool) 
 def test_density_law_with_equal_pressure_conclusion_does_not_finish(text: str) -> None:
     """denetci-32: aynı derinlikte tatlı/tuzlu suda "basınç aynı" yanlış sonuçtur."""
     assert _classify(S.density_transfer, text).state is S.density_transfer
+
+
+@pytest.mark.parametrize(
+    ("text", "finished"),
+    [
+        (
+            "Tuzlu suda basınç daha fazla çünkü derinlik ve yoğunluk basıncı belirler, tuzlu su "
+            "tankı daha derin.",
+            False,
+        ),
+        (
+            "Tuzlu suda basınç daha fazla çünkü derinlik ve yoğunluk basıncı belirler, kap şekli "
+            "de belirler.",
+            False,
+        ),
+        ("Tank geniş olsa da tuzlu suda basınç daha fazla çünkü daha yoğun.", True),
+    ],
+)
+def test_density_reason_with_depth_inequality_or_shape_claim(text: str, finished: bool) -> None:
+    """denetci-33 #2: gerekçede derinlik eşitsizliği ya da kap yanılgısı ilerlemez."""
+    state = _classify(S.density_transfer, text).state
+    assert (state is S.ready_to_evaluate) is finished
+
+
+@pytest.mark.parametrize(
+    ("text", "scenario"),
+    [
+        ("Tuz miktarı önemli, tuzlu su daha yoğun olduğu için basınç daha fazla.", None),
+        ("Tuzlu suda basınç daha fazla çünkü su miktarı değil yoğunluk belirler.", None),
+        ("Tuzlu suda basınç daha fazla çünkü daha yoğun, su daha derin değil.", None),
+        ("Denizdeki su daha yoğun olduğu için 8 metrede basınç daha fazla.", "dalgic_gol_01"),
+    ],
+)
+def test_denetci_34_correct_density_answers_finish(text: str, scenario: str | None) -> None:
+    spec = get_scenario(scenario) if scenario else None
+    assert _classify(S.density_transfer, text, spec).state is S.ready_to_evaluate

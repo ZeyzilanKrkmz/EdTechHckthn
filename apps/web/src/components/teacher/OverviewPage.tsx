@@ -1,6 +1,7 @@
 import type { TeacherDashboardResponse, TeacherStudentCard } from "../../api/types";
 import { label } from "../../features/content/labels";
 import { STATUS_LABEL, TOPIC_LABEL } from "../../features/teacher/evidence";
+import { DEMO_STUDENT_ID } from "../../features/twin/useTwin";
 import { FOCUS_TOPIC, masteryOf } from "../../features/twin/mastery";
 import { Button, MetricStrip, PageHeader, ProgressBar, Tag } from "../../ui";
 import { AiNotice } from "./AiNotice";
@@ -51,8 +52,35 @@ function StudentRow({ student }: { student: TeacherStudentCard }) {
   );
 }
 
+/** Everyone except the demo student: one compact row each, so a class of 24 stays readable. */
+function ClassRoster({ students }: { students: readonly TeacherStudentCard[] }) {
+  if (students.length === 0) return null;
+  return (
+    <section className="teacher-section" aria-labelledby="roster-title" data-testid="class-roster">
+      <h2 id="roster-title">Sınıfın diğer öğrencileri</h2>
+      <ul className="roster">
+        {students.map((s) => {
+          const m = masteryOf(s);
+          return (
+            <li key={s.student_id} className="roster__row" data-testid={`roster-${s.student_id}`}>
+              <strong>{s.name}</strong>
+              <Tag tone={m.status === "mastered" ? "success" : "neutral"}>{label(STATUS_LABEL, m.status)}</Tag>
+              <span>
+                Bağımsız {m.independent_score}/100 · destekli {m.assisted_score}/100
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 export function OverviewPage({ data }: { data: TeacherDashboardResponse }) {
   const evidences = data.students.flatMap((s) => s.evidences);
+  // the demo student keeps the full card; if she is not in the class, the first student takes her place
+  const featured = data.students.find((s) => s.student_id === DEMO_STUDENT_ID) ?? data.students[0];
+  const others = data.students.filter((s) => s !== featured);
   return (
     <div className="stack">
       <PageHeader
@@ -68,9 +96,8 @@ export function OverviewPage({ data }: { data: TeacherDashboardResponse }) {
           { label: "Öğrenme kanıtı", value: evidences.length },
         ]}
       />
-      {data.students.map((s) => (
-        <StudentRow key={s.student_id} student={s} />
-      ))}
+      {featured && <StudentRow student={featured} />}
+      <ClassRoster students={others} />
     </div>
   );
 }
