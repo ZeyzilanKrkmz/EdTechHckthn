@@ -288,3 +288,14 @@ Frontend Zilan'ın alanı; K-028 bu ekranı Zilan'ın onayı ve incelemesi şart
 
 - Zilan: metin değişikliğini onayla; `quality.spec.ts` 320/390px renk kontrastı hatası `dev`'de duruyor.
 - Semra: "Kiko henüz tam ikna olmadı. Öğretmenin kanıtını inceleyecek." ve "Kanıt gönderildi" metin onayı.
+
+## ZILAN-GAM-09 düzeltmesi — sınıfın genel durumu (2026-11-29)
+
+Geri bildirim: sınıf sayfası dosya işleminin tekrarı gibi duruyordu; konu bazında sınıf durumu ve öneri isteniyor.
+
+- `ClassOutcomesPage.tsx`: "Sınıfın Genel Durumu"; eşik altı öğrenci sayısı olan konular önce, her kazanım sayfada bir kez; diğerleri kısa liste.
+- `features/teacher/suggestions.ts`: konuya göre sabit öneriler (yeniden anlatım, deney, uygulama). Sayfada "kural tabanlı" yazar; model çıktısı değildir.
+- Veri kaynağı değişmedi (onaylanan OYS sonuçları, mevcut özet ucu).
+- Doğrulama: `npm test` 218 passed (Node 22.14 için geçici yamayla), build ve lint temiz; gerçek API (bellek modu) ve 20 sentetik sonuçla tarayıcıda görüldü.
+- CROSS_TEAM_REQUEST → Zeynep: `POST /api/teacher/assistant/ask` (Semra'nın isteği) açılırsa asistan cevabı bu sayfaya eklenebilir.
+- Öneri metinlerini Semra'nın veya bir fen öğretmeninin gözden geçirmesi iyi olur.

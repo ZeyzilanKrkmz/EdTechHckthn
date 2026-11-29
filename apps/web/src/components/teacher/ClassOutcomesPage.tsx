@@ -5,6 +5,7 @@ import { oyssApi } from "../../api/oyss";
 import type { ClassOutcomeStat } from "../../api/types";
 import { TOPIC_LABEL } from "../../features/teacher/evidence";
 import { hasNewAnalysis, setNewAnalysis } from "../../features/teacher/newAnalysis";
+import { suggestionsFor } from "../../features/teacher/suggestions";
 import {
   Button,
   EmptyState,
@@ -48,9 +49,9 @@ export function ClassOutcomesPage() {
   const header = (
     <PageHeader
       id="class-outcomes-title"
-      eyebrow="8-A · OYS sonuçları"
-      title="Sınav Kazanımları"
-      subtitle="Yüklenen sınav raporlarından hesaplanır; Kiko ustalık skorlarından ayrıdır."
+      eyebrow="8-A · Sınav kazanımları"
+      title="Sınıfın Genel Durumu"
+      subtitle="Onaylanan sınav sonuçlarından hesaplanır; Kiko ustalık skorlarından ayrıdır."
     />
   );
 
@@ -61,7 +62,7 @@ export function ClassOutcomesPage() {
         <EmptyState
           icon="doc"
           title="Henüz sınav sonucu yok"
-          description="Sınıf özeti, OYS raporları yüklenip onaylandıktan sonra görünür."
+          description="Sınav sonuçları onaylandıktan sonra sınıfın konu bazında durumu ve öneriler burada görünür."
           action={<Button href="#/ogretmen/sinavlar">Sınav raporu yükle</Button>}
         />
       </div>
@@ -86,7 +87,9 @@ export function ClassOutcomesPage() {
     );
   }
 
-  const top = data.top_struggles[0];
+  const top = data.top_struggles[0]?.outcome;
+  const attention = data.outcomes.filter((stat) => stat.below_threshold > 0);
+  const fine = data.outcomes.filter((stat) => stat.below_threshold === 0);
   return (
     <div className="stack">
       {header}
@@ -106,48 +109,76 @@ export function ClassOutcomesPage() {
       />
       <div aria-live="polite">{isFetching && <p>Güncelleniyor…</p>}</div>
 
-      <SectionCard id="top-struggle" title="En çok zorlanılan kazanım" tone="accent">
-        {top ? (
-          <Outcome stat={top} />
+      <SectionCard
+        id="attention"
+        title="Üzerinde durulması gereken konular"
+        description="En zayıftan güçlüye. Öneriler kural tabanlıdır; karar öğretmenindir."
+        tone="accent"
+      >
+        {attention.length === 0 ? (
+          <p>Bu eşikte eşik altında kalan öğrenci yok.</p>
         ) : (
-          <p>Bu eşikte öne çıkan kazanım yok: ya eşik altında öğrenci yok ya da veri 5 öğrenciden az.</p>
+          <ol className="exam-rows">
+            {attention.map((stat) => (
+              <li key={stat.outcome} className="exam-row">
+                <Outcome stat={stat} isTop={stat.outcome === top} />
+              </li>
+            ))}
+          </ol>
         )}
       </SectionCard>
 
-      <SectionCard id="all-outcomes" title="Tüm kazanımlar" description="En zayıftan güçlüye sıralıdır.">
-        <ol className="exam-rows">
-          {data.outcomes.map((stat) => (
-            <li key={stat.outcome} className="exam-row">
-              <Outcome stat={stat} />
-            </li>
-          ))}
-        </ol>
-      </SectionCard>
+      {fine.length > 0 && (
+        <SectionCard id="fine" title="Eşik altında öğrenci olmayan kazanımlar">
+          <ul className="exam-rows">
+            {fine.map((stat) => (
+              <li key={stat.outcome} className="exam-row">
+                <p>{stat.outcome}</p>
+                <p>
+                  {stat.students_with_data} öğrenci · ortalama {percent(stat.average_ratio)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </SectionCard>
+      )}
 
       <p>{data.disclaimer}</p>
     </div>
   );
 }
 
-function Outcome({ stat }: { stat: ClassOutcomeStat }) {
+const percent = (ratio: number) => `%${Math.round(ratio * 100)}`;
+
+function Outcome({ stat, isTop }: { stat: ClassOutcomeStat; isTop: boolean }) {
+  const topic = stat.topic ? (TOPIC_LABEL[stat.topic] ?? stat.topic) : null;
   return (
     <div className="outcome">
+      <div className="outcome__tags">
+        {isTop && <Tag tone="warning" icon="warning">En çok zorlanılan</Tag>}
+        {stat.low_data && <Tag tone="warning">Veri az</Tag>}
+        <Tag tone="info">{ACTION[stat.action]}</Tag>
+      </div>
+      <h3>{topic ?? "Diğer kazanım"}</h3>
+      <p>
+        <strong>
+          {stat.students_with_data} öğrencinin {stat.below_threshold} tanesi eşiğin altında
+        </strong>{" "}
+        · ortalama {percent(stat.average_ratio)} · {stat.question_count} soruya dayanıyor
+      </p>
       {stat.outcome.length > SHORT_TEXT ? (
         <details>
           <summary>{stat.outcome.slice(0, SHORT_TEXT).trimEnd()}…</summary>
           <p>{stat.outcome}</p>
         </details>
       ) : (
-        <p>
-          <strong>{stat.outcome}</strong>
-        </p>
+        <p>{stat.outcome}</p>
       )}
-      <div className="outcome__tags">
-        {stat.topic && <Tag>{TOPIC_LABEL[stat.topic] ?? stat.topic}</Tag>}
-        {stat.low_data && <Tag tone="warning">Veri az</Tag>}
-        <Tag tone={stat.action === "none" ? "neutral" : "info"}>{ACTION[stat.action]}</Tag>
-      </div>
-      <p>{stat.reason}</p>
+      <ul>
+        {suggestionsFor(stat).map((text) => (
+          <li key={text}>{text}</li>
+        ))}
+      </ul>
     </div>
   );
 }
