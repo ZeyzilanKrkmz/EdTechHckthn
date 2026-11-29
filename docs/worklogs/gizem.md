@@ -306,3 +306,10 @@ Geri bildirim: sınıf sayfası dosya işleminin tekrarı gibi duruyordu; konu b
 - Bağlantılar `data/seeds/content_twins.json`'daki doğrulanmış kayıtlardan; 2026-11-29'da 200 döndü (YouTube videosu oEmbed ile). İçerik seed'den kopyalandı: seed değişirse bu liste de güncellenmeli.
 - Kutu "önceden hazırlanmış öneri, canlı yapay zekâ cevabı değil" notunu taşır.
 - Doğrulama: `npm test` 219 passed (Node 22.14 için geçici yamayla), build ve lint temiz; tarayıcıda görüldü.
+
+## Sayfa başlıkları (2026-11-29, kullanıcı geri bildirimi)
+
+- Öğretmen sayfalarında başlık üstündeki küçük etiket (eyebrow) kaldırıldı: başlığı tekrar ediyordu. 8-A bilgisi sınıf sayfasının açıklamasına taşındı.
+- `styles/tokens.css`: `--text-page` 36–42 px → 28–32 px. **Öğrenci sayfa başlıklarını da küçültür** (aynı `PageHeader`); öğrenci etiketleri değiştirilmedi.
+- CROSS_TEAM_REQUEST → Zilan: ortak tasarım token'ı değişti, görünümü onaylar mısın?
+- Doğrulama: `npm test` 219 passed (Node 22.14 için geçici yamayla), build ve lint temiz; 8 öğretmen sayfasında 29 px ve yatay taşma yok. Öğrenci sayfaları tarayıcıda kontrol edilmedi.

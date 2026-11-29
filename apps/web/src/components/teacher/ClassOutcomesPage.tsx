@@ -49,9 +49,8 @@ export function ClassOutcomesPage() {
   const header = (
     <PageHeader
       id="class-outcomes-title"
-      eyebrow="8-A · Sınav kazanımları"
       title="Sınıfın Genel Durumu"
-      subtitle="Onaylanan sınav sonuçlarından hesaplanır; Kiko ustalık skorlarından ayrıdır."
+      subtitle="8-A sınıfı. Onaylanan sınav sonuçlarından hesaplanır; Kiko ustalık skorlarından ayrıdır."
     />
   );
 

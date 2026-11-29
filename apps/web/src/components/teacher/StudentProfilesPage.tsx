@@ -14,7 +14,6 @@ export function StudentProfilesPage({ twin }: { twin: StudentTwin | undefined })
     <div className="stack">
       <PageHeader
         id="profiles-title"
-        eyebrow="Öğrenci verileri"
         title="Öğrenci Profilleri"
         subtitle="Skorlar ve yanılgılar öğrencinin kendi görevlerinden gelir, elle girilmez."
       />
