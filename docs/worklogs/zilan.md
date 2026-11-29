@@ -345,3 +345,9 @@ Dal: `fix/zilan-demo-findings` (`origin/dev` üzerinden).
 - Hata: sis `stage === "misconception_present"` şartına bağlıydı; gerçek backend açılış turunda `depth_probe`'a geçtiği için Docker'da sis, Kiko'nun ilk mesajı gelince kalkıyordu. Mock açılışı `misconception_present` döndürdüğü için MSW testleri bunu göstermedi.
 - Düzeltme: `fogged` yalnız "öğrenci mesajı yok" (ve görev tamamlanmamış) şartına bağlı; mock açılış yanıtı gerçek backend gibi `depth_probe`. e2e testleri açılıştan sonra `depth_probe` + sis durumunu doğruluyor.
 - Ders: mock durumları backend `state_machine` ile karşılaştırılmadan "tamam" denmemeli; `test:e2e:live` hâlâ Docker'a karşı koşulmadı.
+
+### Teslim sonrası notu: "konu tamamlandı" ile "bu görev tamamlandı" (Semra, PR #18 ikinci inceleme)
+- Bugün K-027 a, twin `mastered` ise görevi tamamlandı sayıyor (`StudentExperience.tsx` `taskDone`). Tek görevli demoda doğru.
+- Aynı konuda birden çok görev olunca (Derin Deniz ve Dalgıç ikisi de sıvı basıncı) konu durumu görev durumunu temsil etmez: konu `mastered` olunca ikinci görev de "Tamamlandı" görünür. Ayrım gerekir.
+- Gereken: görev bazında tamamlanma bilgisi. Frontend kanıt listesinden çıkaramaz (öğrenci twin'inde kanıt listesi yok); öğrenciye açık, senaryo bazlı bir alan ya da uç lazım (CROSS_TEAM_REQUEST → Zeynep: `scenario_id` bazında tamamlanma, K-027 b'nin kontrol ettiği "bu senaryoda daha önce kanıt var" bilgisinin öğrenci tarafına açılması).
+- Zilan: bu alan gelince `taskDone` senaryo bazlı okunur; o zamana kadar `mastered` yaklaşımı kalır.
