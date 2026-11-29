@@ -20,7 +20,7 @@ export function PageHeader({
       <div>
         {eyebrow && <p className="ui-page-header__eyebrow">{eyebrow}</p>}
         <h1 id={id} className="ui-page-header__title">
-          {title}
+          <span className="ui-page-header__mark">{title}</span>
         </h1>
         {subtitle && <p className="ui-page-header__subtitle">{subtitle}</p>}
       </div>

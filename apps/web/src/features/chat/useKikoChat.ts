@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../../api/client";
 import type {
   ChatResponse,
@@ -9,7 +9,9 @@ import type {
   SimState,
   StudentTwin,
 } from "../../api/types";
-import { SCENARIO_ID } from "./scenario";
+import { masteryOf } from "../twin/mastery";
+import { loadChatSession, saveChatSession } from "./chatSession";
+import { KIKO_OPENING, OPENING_MESSAGE, SCENARIO_ID } from "./scenario";
 
 export interface ChatMessage {
   id: number;
@@ -17,40 +19,44 @@ export interface ChatMessage {
   text: string;
 }
 
-export const INTRO =
-  "Derin Deniz Üssü'nde baraj duvarı en altta neden daha kalın yapılır? Sence kapların şekli mi, yoksa başka bir şey mi önemli?";
+export const INTRO = KIKO_OPENING;
 
 export type SendFailure = "timeout" | "error" | null;
 
 export function useKikoChat(studentId: string) {
   const queryClient = useQueryClient();
-  const sessionId = useRef(crypto.randomUUID());
-  const nextId = useRef(1);
+  // Server-assigned: the first chat request omits it, later ones reuse the returned id.
+  // A conversation in progress survives reloads and portal switches (sessionStorage, per student).
+  const [restored] = useState(() => loadChatSession(studentId));
+  const sessionId = useRef<string | null>(restored?.sessionId ?? null);
+  const nextId = useRef((restored?.messages.reduce((max, m) => Math.max(max, m.id), -1) ?? -1) + 1);
   const sendingRef = useRef(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    { id: 0, role: "kiko", text: INTRO },
-  ]);
+  const startedRef = useRef(Boolean(restored && restored.messages.length > 0));
+  const [opening, setOpening] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>(restored?.messages ?? []);
   const [mood, setMood] = useState<KikoMood | null>(null);
-  const [state, setState] = useState<SimState>("misconception_present");
-  const [performance, setPerformance] = useState<PerformanceType>("independent");
-  const [fallbackUsed, setFallbackUsed] = useState(false);
+  const [state, setState] = useState<SimState>(restored?.state ?? "misconception_present");
+  const [performance, setPerformance] = useState<PerformanceType>(restored?.performance ?? "independent");
+  const [fallbackUsed, setFallbackUsed] = useState(restored?.fallbackUsed ?? false);
   const [failedText, setFailedText] = useState<string | null>(null);
   const [failure, setFailure] = useState<SendFailure>(null);
-  const [scoreChange, setScoreChange] = useState<{ before: number; after: number } | null>(null);
+  const [scoreChange, setScoreChange] = useState<{ before: number | null; after: number } | null>(
+    restored?.scoreChange ?? null,
+  );
+  const [restoredCompleted] = useState(restored?.completed ?? false);
 
   const evaluation = useMutation<EvaluateResponse, ApiError, void>({
-    mutationFn: () =>
-      api.evaluate({
-        session_id: sessionId.current,
-        student_id: studentId,
-        scenario_id: SCENARIO_ID,
-      }),
+    mutationFn: () => {
+      if (!sessionId.current) throw new ApiError(409, "no_session");
+      return api.evaluate({ session_id: sessionId.current, student_id: studentId });
+    },
     onSuccess: (res) => {
       // Server state changed: refresh scores/map and the teacher's evidence list.
       const previous = queryClient.getQueryData<StudentTwin>(["twin", studentId]);
       setScoreChange({
-        before: previous?.topic_mastery.sivi_basinci.independent_score ?? 0,
-        after: res.twin.topic_mastery.sivi_basinci.independent_score,
+        // unknown when the twin is not cached: the UI then shows only the new score
+        before: previous ? masteryOf(previous).independent_score : null,
+        after: masteryOf(res.twin).independent_score,
       });
       queryClient.setQueryData(["twin", studentId], res.twin);
       void queryClient.invalidateQueries({ queryKey: ["teacher-dashboard"] });
@@ -65,16 +71,17 @@ export function useKikoChat(studentId: string) {
         student_id: studentId,
         scenario_id: SCENARIO_ID,
         message,
+        performance_type: "independent",
       }),
     onSuccess: (res) => {
-      setMessages((m) => [...m, { id: nextId.current++, role: "kiko", text: res.kiko_message }]);
-      setMood(res.mood);
+      sessionId.current = res.session_id;
+      setMessages((m) => [...m, { id: nextId.current++, role: "kiko", text: res.reply.text }]);
+      setMood(res.kiko_mood);
       setState(res.state);
       setPerformance(res.performance_type);
       setFallbackUsed((prev) => prev || res.fallback_used);
       setFailedText(null);
       setFailure(null);
-      if (res.state === "ready_to_evaluate") evaluation.mutate();
     },
     onError: (err, message) => {
       // The student never loses the task: keep their text, offer a retry.
@@ -86,6 +93,36 @@ export function useKikoChat(studentId: string) {
       sendingRef.current = false;
     },
   });
+
+  /**
+   * Starts the mission: asks the backend for Kiko's opening ("Başlayalım!"). It is not a student message
+   * and shows no student bubble. If it fails, the built-in opening is used so the task is never blocked.
+   */
+  const start = useCallback(async () => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    sendingRef.current = true;
+    setOpening(true);
+    try {
+      const res = await api.chat({
+        session_id: null,
+        student_id: studentId,
+        scenario_id: SCENARIO_ID,
+        message: OPENING_MESSAGE,
+        performance_type: "independent",
+      });
+      sessionId.current = res.session_id;
+      setMessages([{ id: nextId.current++, role: "kiko", text: res.reply.text }]);
+      setMood(res.kiko_mood);
+      setState(res.state);
+      setFallbackUsed(res.fallback_used);
+    } catch {
+      setMessages([{ id: nextId.current++, role: "kiko", text: KIKO_OPENING }]);
+    } finally {
+      sendingRef.current = false;
+      setOpening(false);
+    }
+  }, [studentId]);
 
   const send = useCallback(
     (raw: string, isRetry = false) => {
@@ -103,15 +140,32 @@ export function useKikoChat(studentId: string) {
     [mutation],
   );
 
+  const completed = evaluation.isSuccess || restoredCompleted;
+
+  useEffect(() => {
+    if (messages.length === 0) return;
+    saveChatSession(studentId, {
+      sessionId: sessionId.current,
+      messages,
+      state,
+      performance,
+      fallbackUsed,
+      completed,
+      scoreChange,
+    });
+  }, [studentId, messages, state, performance, fallbackUsed, completed, scoreChange]);
+
   const retry = useCallback(() => {
     if (failedText) send(failedText, true);
   }, [failedText, send]);
 
   return {
     messages,
+    start,
     send,
     retry,
-    isSending: mutation.isPending,
+    isOpening: opening,
+    isSending: mutation.isPending || opening,
     failure,
     mood,
     state,
@@ -122,7 +176,9 @@ export function useKikoChat(studentId: string) {
     evaluation: {
       isPending: evaluation.isPending,
       isError: evaluation.isError,
-      isSuccess: evaluation.isSuccess,
+      isSuccess: completed,
+      /** Explicit student action: the evidence is only created when the student asks for it. */
+      run: () => evaluation.mutate(),
       retry: () => evaluation.mutate(),
     },
   };

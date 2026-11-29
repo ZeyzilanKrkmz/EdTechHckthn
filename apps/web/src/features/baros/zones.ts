@@ -1,11 +1,11 @@
-import type { StudentTwin, TopicStatus } from "../../api/types";
+import type { StudentTwin, Topic, TopicStatus } from "../../api/types";
 
 export type ZoneStatus = "mastered" | "needs_simulation" | "locked_foggy" | "available";
 
 export interface ZoneView {
   id: string;
   name: string;
-  topic: string;
+  topic: Topic;
   status: ZoneStatus;
   /** Mist overlay: warning haze on the active zone, thick fog on a locked one. */
   fog: "none" | "light" | "heavy";
@@ -15,7 +15,7 @@ export interface ZoneView {
 interface ZoneDef {
   id: string;
   name: string;
-  topic: string;
+  topic: Topic;
 }
 
 /** Ordered learning path: each zone is the prerequisite of the next one. */
@@ -28,6 +28,7 @@ export const ZONE_DEFS: readonly ZoneDef[] = [
 const FROM_TOPIC: Record<TopicStatus, ZoneStatus> = {
   mastered: "mastered",
   needs_simulation: "needs_simulation",
+  in_progress: "needs_simulation",
   foggy: "locked_foggy",
 };
 
@@ -55,7 +56,9 @@ export function deriveZones(twin: StudentTwin): ZoneView[] {
   ZONE_DEFS.forEach((def, i) => {
     const known = mastery[def.topic];
     if (known) {
-      statuses.push(FROM_TOPIC[known.status]);
+      // A not-yet-started topic opens once its prerequisite zone is mastered.
+      const opened = known.status === "foggy" && statuses[i - 1] === "mastered";
+      statuses.push(opened ? "available" : FROM_TOPIC[known.status]);
     } else if (i < furthestKnown) {
       statuses.push("mastered");
     } else {

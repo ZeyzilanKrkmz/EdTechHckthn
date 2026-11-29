@@ -1,0 +1,70 @@
+/* treasure chests as a ruled list: each row is one chest, nothing is boxed */
+.chests {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.chest {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  align-items: start;
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.chest:last-child {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.chest > :not(.chest__icon) {
+  grid-column: 2;
+}
+
+.chest__icon {
+  grid-row: 1 / span 6;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  color: var(--color-text);
+}
+
+.chest--opened .chest__icon {
+  background: var(--color-seal-gold);
+}
+
+.chest--soon .chest__icon {
+  border-color: var(--color-border);
+  color: var(--color-text-subtle);
+}
+
+.chest__title {
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.chest__zone,
+.chest__how {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.chest__card {
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--color-info);
+}
+
+.chest__card h4 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+}
+
+.chest__card p {
+  margin: 0;
+}

@@ -1,0 +1,56 @@
+/* each collection section is its own surface; sections are separated by space, not by rules */
+.coll-section {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-6);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.coll-section h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.coll-section__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.atlas-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+.atlas-list > li {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-info-soft);
+}
+
+.atlas-list h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+}
+
+.atlas-list p {
+  margin: 0;
+}
+
+.atlas-list__from {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+@media (max-width: 480px) {
+  .coll-section,
+  .shelf {
+    padding: var(--space-4);
+  }
+}

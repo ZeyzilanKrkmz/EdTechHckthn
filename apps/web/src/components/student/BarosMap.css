@@ -1,41 +1,22 @@
+/* the three zones of a planet as stops on a route */
 .journey {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: var(--space-6);
+  gap: var(--space-4);
   grid-template-columns: 1fr;
 }
 
 @media (min-width: 900px) {
   .journey {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-8);
   }
 }
 
 .station {
   position: relative;
-}
-
-/* dashed trail between stations: vertical on phones, horizontal on wide screens */
-.station:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  left: 40px;
-  top: 100%;
-  height: var(--space-6);
-  border-left: 4px dotted var(--color-line);
-}
-
-@media (min-width: 900px) {
-  .station:not(:last-child)::after {
-    left: 100%;
-    top: 50%;
-    width: var(--space-6);
-    height: 0;
-    border-left: 0;
-    border-top: 4px dotted var(--color-line);
-  }
 }
 
 .station__card {
@@ -44,39 +25,38 @@
   justify-items: start;
   gap: var(--space-2);
   height: 100%;
-  padding: 52px var(--space-4) var(--space-4);
-  overflow: hidden;
-  background: var(--color-surface);
-  border: var(--border-w) solid var(--color-line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  padding: var(--space-4) 0 0;
+  border-top: 3px solid var(--color-border);
 }
 
 .station__card--mastered {
-  background: var(--color-success-tint);
+  border-top-color: var(--color-success);
 }
 
 .station__card--needs_simulation {
-  background: var(--color-warning-tint);
-  border-style: dashed;
+  border-top-color: var(--color-accent);
 }
 
 .station__card--available {
-  background: var(--color-info-tint);
+  border-top-color: var(--color-secondary);
+}
+
+.station__card--locked_foggy {
+  border-top-color: var(--color-border);
 }
 
 .station__number {
   position: absolute;
-  top: var(--space-2);
-  left: var(--space-4);
+  top: -15px;
+  left: 0;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: var(--border-w) solid var(--color-line);
+  width: 27px;
+  height: 27px;
+  border: 1px solid var(--color-border);
   border-radius: 50%;
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
+  background: var(--color-bg);
+  font-size: var(--text-sm);
   font-weight: var(--weight-bold);
 }
 
@@ -88,6 +68,7 @@
 .station__hint {
   margin: 0;
   font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
 .station__here {
@@ -98,19 +79,18 @@
   font-weight: var(--weight-bold);
 }
 
-/* fog sits on top of the card but never blocks clicks or hides the text */
+/* fog: a flat veil over the stop, never a gradient */
 .zone-fog {
   position: absolute;
   inset: 0;
   pointer-events: none;
+  background: var(--color-bg);
 }
 
 .zone-fog--light {
-  background: radial-gradient(circle at 85% 15%, rgb(106 73 192 / 0.14), transparent 55%);
+  opacity: 0.25;
 }
 
 .zone-fog--heavy {
-  background:
-    radial-gradient(ellipse at 20% 30%, rgb(120 110 170 / 0.22), transparent 50%),
-    radial-gradient(ellipse at 80% 70%, rgb(120 110 170 / 0.22), transparent 50%);
+  opacity: 0.55;
 }

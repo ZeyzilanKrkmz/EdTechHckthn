@@ -1,0 +1,114 @@
+/* Kiko on the map: the idle life lives on inner spans, Motion moves the button (no transform conflicts) */
+.kiko-twin {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  translate: -50% -50%;
+}
+
+.kiko-twin:focus-visible {
+  outline: 3px solid var(--color-warning);
+  outline-offset: 3px;
+}
+
+.kiko-twin__float {
+  display: block;
+  width: 52px;
+  height: 52px;
+  animation: kt-float 5s ease-in-out infinite;
+}
+
+.kiko-twin__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid var(--space-star);
+  background: var(--color-surface-raised);
+  box-shadow: 0 0 14px color-mix(in oklch, var(--space-star) 45%, transparent);
+  transform-origin: 50% 60%;
+  /* a quick lid-like dip every few seconds */
+  animation: kt-blink 6s ease-in-out infinite;
+}
+
+.kiko-twin__shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  width: 30px;
+  height: 7px;
+  margin-left: -15px;
+  border-radius: 50%;
+  background: color-mix(in oklch, black 45%, transparent);
+  animation: kt-shadow 5s ease-in-out infinite;
+}
+
+/* the speech bubble: a polite live region, readable, never covers the planet name */
+.kiko-twin__live {
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  width: max-content;
+  max-width: 200px;
+  translate: 0 -50%;
+}
+
+.kiko-twin__bubble {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  text-align: left;
+  box-shadow: var(--shadow-raised);
+  animation: kt-pop var(--motion-normal) var(--ease-out);
+}
+
+.kiko-twin__bubble::after {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  margin-top: -6px;
+  border: 6px solid transparent;
+  border-right-color: var(--color-surface-raised);
+}
+
+@keyframes kt-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes kt-shadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.35; }
+  50% { transform: scaleX(0.8); opacity: 0.2; }
+}
+
+@keyframes kt-blink {
+  0%, 92%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.9); }
+}
+
+@keyframes kt-pop {
+  from { transform: translateY(4px) scale(0.98); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kiko-twin__float,
+  .kiko-twin__img,
+  .kiko-twin__shadow,
+  .kiko-twin__bubble {
+    animation: none;
+  }
+}

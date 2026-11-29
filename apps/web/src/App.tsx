@@ -1,4 +1,4 @@
-import { StudentPortal } from "./components/student/StudentPortal";
+import { StudentExperience } from "./components/student/StudentExperience";
 import { TeacherPortal } from "./components/teacher/TeacherPortal";
 import { portalOf, useHashRoute } from "./features/navigation/useHashRoute";
 
@@ -7,6 +7,6 @@ export default function App() {
   return portalOf(path) === "teacher" ? (
     <TeacherPortal path={path} />
   ) : (
-    <StudentPortal path={path} />
+    <StudentExperience path={path} />
   );
 }

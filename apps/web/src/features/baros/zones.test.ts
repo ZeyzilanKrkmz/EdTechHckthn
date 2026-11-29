@@ -1,12 +1,14 @@
+import { masteryOf } from "../twin/mastery";
 import { describe, expect, it } from "vitest";
 import { eceTwin } from "../../mocks/data";
-import type { StudentTwin } from "../../api/types";
+import type { StudentTwin, TopicStatus } from "../../api/types";
 import { deriveZones } from "./zones";
 
-const withSivi = (status: "mastered" | "needs_simulation" | "foggy"): StudentTwin => ({
+const withSivi = (status: TopicStatus): StudentTwin => ({
   ...eceTwin,
   topic_mastery: {
-    sivi_basinci: { ...eceTwin.topic_mastery.sivi_basinci, status },
+    ...eceTwin.topic_mastery,
+    sivi_basinci: { ...masteryOf(eceTwin), status },
   },
 });
 

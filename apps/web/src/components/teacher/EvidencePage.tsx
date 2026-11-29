@@ -1,7 +1,8 @@
 import type { TeacherDashboardResponse } from "../../api/types";
 import { label } from "../../features/content/labels";
 import { TOPIC_LABEL } from "../../features/teacher/evidence";
-import { Card, PageHeader, StatusMessage } from "../../ui";
+import { FOCUS_TOPIC } from "../../features/twin/mastery";
+import { Button, EmptyState, PageHeader } from "../../ui";
 import { AiNotice } from "./AiNotice";
 import { EvidenceCard } from "./EvidenceCard";
 import "./TeacherPages.css";
@@ -17,14 +18,22 @@ export function EvidencePage({ data }: { data: TeacherDashboardResponse }) {
       />
       <AiNotice />
       {data.students.map((s) => (
-        <Card key={s.student_id} labelledBy={`ev-${s.student_id}`}>
+        <section className="teacher-section" key={s.student_id} aria-labelledby={`ev-${s.student_id}`}>
           <h2 id={`ev-${s.student_id}`}>
-            {s.name} · {label(TOPIC_LABEL, s.topic)}
+            {s.name} · {label(TOPIC_LABEL, FOCUS_TOPIC)}
           </h2>
           {s.evidences.length === 0 ? (
-            <StatusMessage kind="empty" testId="evidence-empty">
-              Henüz kanıt yok. Öğrenci simülasyonu tamamlayınca kanıt burada görünür.
-            </StatusMessage>
+            <EmptyState
+              icon="doc"
+              title="Henüz öğrenme kanıtı oluşmadı"
+              description="Ece bağımsız Derin Deniz simülasyonunu tamamlamadığı için karşılaştırılacak bir öğrenci sözü veya sistem çıkarımı yok. Görev tamamlandığında kanıt otomatik olarak burada görünür."
+              testId="evidence-empty"
+              action={
+                <Button href="#/ogrenci/gorevlerim" variant="ghost" icon="play">
+                  Demo görevini görüntüle
+                </Button>
+              }
+            />
           ) : (
             <ul className="list-reset stack">
               {s.evidences.map((e) => (
@@ -32,7 +41,7 @@ export function EvidencePage({ data }: { data: TeacherDashboardResponse }) {
               ))}
             </ul>
           )}
-        </Card>
+        </section>
       ))}
     </div>
   );

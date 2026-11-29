@@ -12,13 +12,16 @@
   position: relative;
   min-width: 0;
   padding: var(--space-3) var(--space-4);
-  border: var(--border-w) solid var(--color-line);
+  border: var(--border-w) solid var(--color-border);
   border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) 4px;
-  background: var(--color-surface);
+  background: var(--color-surface-raised);
+  border-color: var(--color-border-subtle);
 }
 
 .kiko-speech__bubble p {
   margin: 0;
+  font-family: var(--font-sans);
+  line-height: 1.6;
 }
 
 .kiko-speech__who {

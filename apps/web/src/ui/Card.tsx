@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import "./Card.css";
 
-export type CardTone = "plain" | "brand" | "sunk" | "success" | "warning";
+export type CardTone = "plain" | "brand" | "sunk" | "success" | "warning" | "note";
 
 interface Props {
   tone?: CardTone;
@@ -15,7 +15,7 @@ interface Props {
 export function Card({ tone = "plain", labelledBy, className = "", testId, children }: Props) {
   return (
     <section
-      className={`ui-card ui-card--${tone} ${className}`.trim()}
+      className={`ui-card ui-card--${tone} fx-soft ${className}`.trim()}
       aria-labelledby={labelledBy}
       data-testid={testId}
     >

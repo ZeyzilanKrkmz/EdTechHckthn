@@ -1,0 +1,73 @@
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  margin: 0;
+  border-block: 1px solid var(--color-border);
+}
+
+.metric-strip__item {
+  min-width: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.metric-strip__item + .metric-strip__item {
+  border-left: 1px solid var(--color-border);
+}
+
+.metric-strip dt {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.metric-strip dd {
+  margin: 2px 0 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: 1.1;
+}
+
+.metric-strip__item > span {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+@media (max-width: 520px) {
+  .metric-strip {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .metric-strip__item:nth-child(odd) {
+    border-left: 0;
+  }
+
+  .metric-strip__item:nth-child(n + 3) {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+/* MetricStrip as KPI cards: each metric is its own surface with large, tabular figures */
+.metric-strip {
+  gap: var(--space-3);
+  border-block: 0;
+}
+
+.metric-strip__item,
+.metric-strip__item + .metric-strip__item,
+.metric-strip__item:nth-child(odd),
+.metric-strip__item:nth-child(n + 3) {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.metric-strip__item:nth-child(1) { border-top: 3px solid var(--color-primary); }
+.metric-strip__item:nth-child(2) { border-top: 3px solid var(--color-info); }
+.metric-strip__item:nth-child(3) { border-top: 3px solid var(--color-warning); }
+
+.metric-strip dd {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}

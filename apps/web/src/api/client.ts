@@ -1,5 +1,6 @@
 import type {
   ChatRequest,
+  DemoResetResponse,
   EvaluateRequest,
   EvaluateResponse,
   TeacherDashboardResponse,
@@ -17,8 +18,8 @@ export interface KikoApi {
   recommend(body: RecommendRequest, signal?: AbortSignal): Promise<RecommendResponse>;
   chat(body: ChatRequest, signal?: AbortSignal): Promise<ChatResponse>;
   evaluate(body: EvaluateRequest, signal?: AbortSignal): Promise<EvaluateResponse>;
-  getTeacherDashboard(signal?: AbortSignal): Promise<TeacherDashboardResponse>;
-  resetDemo(signal?: AbortSignal): Promise<{ status: string }>;
+  getTeacherDashboard(studentId: string, signal?: AbortSignal): Promise<TeacherDashboardResponse>;
+  resetDemo(studentId: string, signal?: AbortSignal): Promise<DemoResetResponse>;
 }
 
 export type ApiErrorKind = "http" | "timeout" | "network";
@@ -36,7 +37,11 @@ export class ApiError extends Error {
 }
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "";
-export const CHAT_TIMEOUT_MS = Number(import.meta.env.VITE_CHAT_TIMEOUT_MS ?? 8000);
+/**
+ * The backend waits up to 20 s for the model before it falls back (LLM_TIMEOUT_S), so the client
+ * must wait longer than that. Retrying after a timeout could process the same message twice.
+ */
+export const CHAT_TIMEOUT_MS = Number(import.meta.env.VITE_CHAT_TIMEOUT_MS ?? 25000);
 
 interface RequestOptions {
   method?: "GET" | "POST";
@@ -88,8 +93,14 @@ export const api: KikoApi = {
       signal,
       timeoutMs: CHAT_TIMEOUT_MS,
     }),
-  getTeacherDashboard: (signal) =>
-    request<TeacherDashboardResponse>("/api/teacher/dashboard", { signal }),
-  resetDemo: (signal) =>
-    request<{ status: string }>("/api/demo/reset", { method: "POST", signal }),
+  getTeacherDashboard: (studentId, signal) =>
+    request<TeacherDashboardResponse>(
+      `/api/teacher/dashboard?student_id=${encodeURIComponent(studentId)}`,
+      { signal },
+    ),
+  resetDemo: (studentId, signal) =>
+    request<DemoResetResponse>(`/api/demo/reset?student_id=${encodeURIComponent(studentId)}`, {
+      method: "POST",
+      signal,
+    }),
 };

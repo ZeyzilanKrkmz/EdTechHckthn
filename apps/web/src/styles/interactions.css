@@ -1,0 +1,211 @@
+/*
+ * Shared interaction variants (one place, reused by every card and button).
+ *
+ *   .fx-card      interactive card: lifts 3px, border moves toward the accent, shadow deepens one step
+ *   .fx-soft      static card: surface/border response only, never moves
+ *   .fx-border    a single soft light sweep along the border on hover (runs once, never loops)
+ *   .fx-selected  stronger accent border for the active / selected card
+ *   .fx-edge      thin gradient edge on the top of an important card
+ *   .fx-icon      decorative icon that drifts 2px independently of the card
+ *
+ * Rules: transform/opacity/border/shadow only (no layout shift), 160-240ms, hover only where a real
+ * pointer exists, :active and :focus-visible equivalents for touch and keyboard, reduced motion = still.
+ */
+
+/* ---- base: calm, readable, never fully invisible borders ---- */
+.fx-card,
+.fx-soft {
+  position: relative;
+  transition-property: transform, border-color, box-shadow, background-color;
+  transition:
+    transform var(--fx-ms) var(--ease-out),
+    border-color var(--fx-ms) var(--ease-out),
+    box-shadow var(--fx-ms) var(--ease-out),
+    background-color var(--fx-ms) var(--ease-out);
+}
+
+.fx-icon {
+  transition: transform var(--fx-ms) var(--ease-out);
+}
+
+/* rest border: doubled selector so component border shorthands never override it */
+.fx-card.fx-card,
+.fx-soft.fx-soft {
+  border-color: var(--border-rest);
+}
+
+/* ---- hover: only with a real pointer ---- */
+@media (hover: hover) and (pointer: fine) {
+  .fx-card.fx-card:hover {
+    transform: translateY(var(--lift));
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .fx-card:hover .fx-icon {
+    transform: translateY(-2px);
+  }
+
+  .fx-soft.fx-soft:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-soft);
+  }
+}
+
+/* ---- touch: the press is the feedback; keyboard: focus inside lights the border ---- */
+.fx-card:active {
+  transform: translateY(0) scale(0.995);
+  box-shadow: none;
+}
+
+.fx-card.fx-card:focus-within,
+.fx-soft.fx-soft:focus-within {
+  border-color: var(--border-hover);
+}
+
+/* ---- selected / active: clearer accent border ---- */
+.fx-selected {
+  border-color: var(--border-selected) !important;
+}
+
+/* ---- semantic border tones (set on any card) ---- */
+.fx-tone-success { --border-rest: color-mix(in oklch, var(--color-success) 55%, var(--color-border-subtle)); }
+.fx-tone-gold { --border-rest: color-mix(in oklch, var(--color-warning) 60%, var(--color-border-subtle)); }
+.fx-tone-locked { --border-rest: var(--color-border-subtle); opacity: 0.92; }
+.fx-tone-danger { --border-rest: color-mix(in oklch, var(--color-danger) 60%, var(--color-border-subtle)); --border-hover: var(--color-danger); }
+
+/*
+ * ---- gradient ring: the visible gradient frame around cards and frames ----
+ * A masked pseudo element paints a 1.5px gradient ring over the card edge (always visible, calm).
+ * .fx-border adds one soft light sweep on hover on top of the ring (runs once, never loops).
+ * The ring follows the card radius; the content surface is untouched.
+ */
+.fx-ring,
+.fx-border,
+:is(
+  .sc, .ui-card, .shelf, .coll-section, .teacher-section, .metric-strip__item, .evidence, .content-review,
+  .seal-card, .slot, .ef, .galaxy__info, .composer-area, .teacher-insight, .danger-panel,
+  .sidebar__companion, .pmenu__trigger, .pmenu__list, .confirm-dialog, .kiko-welcome__bubble, .atlas-empty,
+  .stage-cap .xs, .toast
+) {
+  position: relative;
+  isolation: isolate;
+}
+
+.fx-ring::before,
+.fx-border::before,
+:is(
+  .sc, .ui-card, .shelf, .coll-section, .teacher-section, .metric-strip__item, .evidence, .content-review,
+  .seal-card, .slot, .ef, .galaxy__info, .composer-area, .teacher-insight, .danger-panel,
+  .sidebar__companion, .pmenu__trigger, .pmenu__list, .confirm-dialog, .kiko-welcome__bubble, .atlas-empty,
+  .stage-cap .xs, .toast
+)::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: var(--gradient-ring);
+  -webkit-mask: linear-gradient(black 0 0) content-box, linear-gradient(black 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(black 0 0) content-box exclude, linear-gradient(black 0 0);
+  opacity: var(--ring-opacity, 0.85);
+  pointer-events: none;
+  transition: opacity var(--fx-ms) var(--ease-out);
+}
+
+/* the one important card per page also gets the hover light sweep, layered over the ring */
+.fx-border::before {
+  background:
+    var(--gradient-sweep) 130% 0 / 260% 100% no-repeat,
+    var(--gradient-ring);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.fx-card, .fx-soft, .fx-ring, .fx-border):hover::before {
+    opacity: 1;
+  }
+
+  .fx-border:hover::before {
+    background-position: -30% 0, 0 0;
+    transition:
+      background-position 1.4s var(--ease-out),
+      opacity var(--fx-ms) var(--ease-out);
+  }
+}
+
+/* keyboard focus inside a card keeps the ring fully visible (static, no motion) */
+:is(.fx-card, .fx-soft, .fx-border):focus-within::before {
+  opacity: 1;
+}
+
+/* semantic rings: success and gold are warmer, locked is quiet, danger is a flat destructive ring */
+.fx-tone-success { --gradient-ring: var(--gradient-ring-success); }
+.fx-tone-gold { --gradient-ring: var(--gradient-ring-gold); }
+.fx-tone-locked { --ring-opacity: 0.3; }
+.fx-tone-danger { --gradient-ring: var(--gradient-ring-danger); }
+
+/* ---- gradient top edge for important dashboard cards ---- */
+.fx-edge::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--gradient-edge);
+  pointer-events: none;
+}
+
+/* ---- gradient CTA: the shared look of every primary button ---- */
+.fx-cta {
+  background: var(--gradient-primary);
+  background-size: 140% 100%;
+  background-position: 0 0;
+  color: var(--color-on-primary);
+  box-shadow: var(--shadow-cta);
+  transition:
+    background-position var(--fx-ms) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out),
+    box-shadow var(--fx-ms) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fx-cta:hover:not(:disabled) {
+    background-position: 100% 0;
+  }
+}
+
+.fx-cta:active:not(:disabled) {
+  box-shadow: none;
+  transform: translateY(1px) scale(0.98);
+}
+
+/* disabled: no gradient, no glow */
+.fx-cta:disabled,
+.fx-cta[aria-disabled="true"] {
+  background: var(--color-surface-sunk);
+  box-shadow: none;
+}
+
+/* the focus ring never depends on the gradient: it is an outline plus a light halo */
+.fx-cta:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* ---- reduced motion: everything stays, nothing moves ---- */
+@media (prefers-reduced-motion: reduce) {
+  .fx-card.fx-card:hover,
+  .fx-card.fx-card:active,
+  .fx-card.fx-card:hover .fx-icon,
+  .fx-cta:active:not(:disabled) {
+    transform: none;
+  }
+
+  .fx-border::before,
+  .fx-border:hover::before {
+    transition: none;
+    background: var(--gradient-ring);
+  }
+}
