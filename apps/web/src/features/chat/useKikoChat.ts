@@ -43,6 +43,9 @@ export function useKikoChat(studentId: string) {
   const [scoreChange, setScoreChange] = useState<{ before: number | null; after: number } | null>(
     restored?.scoreChange ?? null,
   );
+  // Reading the outcome from the evidence, never from the state: `ready_to_evaluate` does not mean "solved".
+  // null = unknown (older stored session): the screen then keeps the neutral-positive wording it had before.
+  const [resolved, setResolved] = useState<boolean | null>(restored?.resolved ?? null);
   const [restoredCompleted] = useState(restored?.completed ?? false);
 
   const evaluation = useMutation<EvaluateResponse, ApiError, void>({
@@ -58,6 +61,7 @@ export function useKikoChat(studentId: string) {
         before: previous ? masteryOf(previous).independent_score : null,
         after: masteryOf(res.twin).independent_score,
       });
+      setResolved(res.evidence.misconception_resolved);
       queryClient.setQueryData(["twin", studentId], res.twin);
       void queryClient.invalidateQueries({ queryKey: ["teacher-dashboard"] });
       // the recommendations depend on the new score: refetch so "Sana Önerilenler" is not stale
@@ -154,8 +158,9 @@ export function useKikoChat(studentId: string) {
       fallbackUsed,
       completed,
       scoreChange,
+      resolved,
     });
-  }, [studentId, messages, state, performance, fallbackUsed, completed, scoreChange]);
+  }, [studentId, messages, state, performance, fallbackUsed, completed, scoreChange, resolved]);
 
   const retry = useCallback(() => {
     if (failedText) send(failedText, true);
@@ -174,6 +179,7 @@ export function useKikoChat(studentId: string) {
     performance,
     fallbackUsed,
     scoreChange,
+    resolved,
     done: state === "ready_to_evaluate" || state === "completed",
     evaluation: {
       isPending: evaluation.isPending,

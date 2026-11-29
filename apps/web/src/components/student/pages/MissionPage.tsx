@@ -118,16 +118,31 @@ const FOUND_CARD = BAROS_TREASURES[0].card;
 function EvidenceClosing({ chat }: { chat: KikoChatApi }) {
   const change = chat.scoreChange;
   const assisted = chat.performance === "assisted";
+  // the evidence says Kiko is not convinced yet: no success wording, no door, no badge, no discovery card
+  const unresolved = chat.resolved === false;
   // the sentence that changed Kiko's mind: the student's last message, quoted as written
   const quote = [...chat.messages].reverse().find((m) => m.role === "student")?.text;
   return (
     <EditorialFrame label="Kanıt tamamlandı" labelledBy="complete-title" testId="mission-complete">
-      <div className="closing">
+      <div className={unresolved ? "closing closing--single" : "closing"}>
         <div className="closing__main">
-          <h2 id="complete-title">{assisted ? "Kiko'yu ikna ettin - ipucuyla birlikte!" : "Kiko'yu ikna ettin!"}</h2>
+          <h2 id="complete-title">
+            {unresolved
+              ? "Kanıtın öğretmenine gitti"
+              : assisted
+                ? "Kiko'yu ikna ettin - ipucuyla birlikte!"
+                : "Kiko'yu ikna ettin!"}
+          </h2>
           {quote && (
             <p data-testid="closing-quote">
-              Kiko'nun fikrini değiştiren cümlen: <q>{quote}</q>{/[.!?…]$/.test(quote.trim()) ? "" : "."} Bu cümle öğretmenine gönderildi.
+              {unresolved ? "Kanıt olarak gönderilen cümlen" : "Kiko'nun fikrini değiştiren cümlen"}: <q>{quote}</q>
+              {/[.!?…]$/.test(quote.trim()) ? "" : "."} Bu cümle öğretmenine gönderildi.
+            </p>
+          )}
+          {unresolved && (
+            <p data-testid="not-resolved">
+              Kiko henüz tam ikna olmadı. Öğretmenin kanıtını inceleyecek; istersen düşüncenle ilgili başka bir örnek
+              düşünüp onu da anlatabilirsin.
             </p>
           )}
           {chat.messages.length === 0 && (
@@ -138,12 +153,12 @@ function EvidenceClosing({ chat }: { chat: KikoChatApi }) {
               Bu görevi daha önce tamamladın. Kanıtın öğretmenine gitti.
             </p>
           )}
-          {assisted && (
+          {assisted && !unresolved && (
             <p data-testid="closing-assisted">
               İpucu almak öğrenmenin bir parçası. Bu kez destekle keşif puanına sayıldı. Bir dahaki sefere ipucusuz dene.
             </p>
           )}
-          {!assisted && (
+          {!assisted && !unresolved && (
             <p data-testid="door-opened">
               Baros'un kapısı açıldı ve altın mührü kazandın: bunu kendi başına çözdün.
             </p>
@@ -152,7 +167,7 @@ function EvidenceClosing({ chat }: { chat: KikoChatApi }) {
             <p className="closing__score" data-testid="score-change">
               {assisted ? "Destekle keşif puanın" : "Tek başına keşif puanın şimdilik"}:{" "}
               <CountUp from={change.before ?? change.after} to={change.after} />/100
-              {change.before !== null && (
+              {change.before !== null && change.after > change.before && (
                 <span className="sr-only">
                   {" "}
                   ({change.before} puandan {change.after} puana yükseldi)
@@ -172,6 +187,7 @@ function EvidenceClosing({ chat }: { chat: KikoChatApi }) {
             <a href="#/ogretmen/kanitlar">Öğretmen görünümünü aç</a>
           </p>
         </div>
+        {!unresolved && (
         <div className="closing__side">
           <div className="closing__badge" data-testid="new-badge">
             <span className="closing__medal" aria-hidden="true">
@@ -190,6 +206,7 @@ function EvidenceClosing({ chat }: { chat: KikoChatApi }) {
             <p>{FOUND_CARD.text}</p>
           </div>
         </div>
+        )}
       </div>
     </EditorialFrame>
   );
