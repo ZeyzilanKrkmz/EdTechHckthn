@@ -242,6 +242,26 @@ Task başında ve PR öncesinde `origin/dev` branch'e merge edilir; force push y
 - `infra/postgres/.env.example` → `.env` kopyalanıp şifre doldurulur, sonra `docker compose up -d --wait`.
 - Zeynep: kök compose'a alınırken servis, healthcheck ve volume `infra/postgres/docker-compose.yml`'den taşınabilir.
 
+## ARCHITECTURE_CHANGE_REQUEST — ses servisi (TTS/STT) (2026-11-29)
+
+- Gerekçe: erişilebilirlik (Kiko'yu dinlemek, sesle cevap vermek). Sahibi: Gizem. Durum: **ekip onayı bekliyor**.
+- Yeni teknoloji: EMA Lightning (TTS, Apache-2.0), faster-whisper `large-v3-turbo` (STT, MIT), ayrı FastAPI süreci `services/speech/` (port 8020).
+- Etki: API, kontrat, veritabanı ve compose değişmedi. Onaylanırsa Zeynep: compose servisi; Zilan: sohbet ekranında "Dinle" ve mikrofon butonları.
+- Test: `python -m pytest tests/speech` → 25 passed (modeller sahte). Gerçek modellerle bu makinede: TTS 0,3 sn; STT işlemcide kayıt başına 6–8 sn.
+- STT doğruluğu zayıf: 4 gerçek kayıttan 2'si yaklaşık doğru metin verdi, 2'si reddedildi. Güven eşiği (0.6) bu az veriyle seçildi.
+- Mikrofon akışı tarayıcıda uçtan uca denenmedi. Lint/type-check çalıştırılmadı.
+
+### CROSS_TEAM_REQUEST
+
+- Zilan: butonlar `POST /tts` ve `POST /stt` kullanır (`services/speech/README.md`). Duyulan metin otomatik gönderilmesin; `accepted=false` ise `message` gösterilsin.
+- Zeynep: mimari onayı; demo makinesinde (Mac ise) ayrıca denenmesi gerekiyor.
+
+## Ses özelliğinin arayüze bağlanması (2026-11-29)
+
+- Kullanıcı mikrofonla deneme sayfasını onayladı. Servise son 64 cümle için bellek içi TTS önbelleği eklendi.
+- `apps/web` değişikliği commit edilmedi (sahibi Zilan): `services/speech/web-integration.patch` ve `INTEGRATION.md`.
+- Test: `tests/speech` 26 passed; yama uygulanmışken vitest 192 passed, build/tsc/oxlint temiz; Chrome'da Dinle ve sesle yazma uçtan uca çalıştı (sahte mikrofon). Playwright e2e çalıştırılmadı.
+
 ## ZILAN-GAM-07 — Excel yükleme ve onay ekranı (K-028, 2026-11-29)
 
 Frontend Zilan'ın alanı; K-028 bu ekranı Zilan'ın onayı ve incelemesi şartıyla Gizem'e öneriyor. **Onay henüz kayıtlı değil.** Dal: `feat/gizem-oyss-ui` (`origin/dev` da0ae8c üzerinden).
@@ -288,3 +308,11 @@ Frontend Zilan'ın alanı; K-028 bu ekranı Zilan'ın onayı ve incelemesi şart
 
 - Zilan: metin değişikliğini onayla; `quality.spec.ts` 320/390px renk kontrastı hatası `dev`'de duruyor.
 - Semra: "Kiko henüz tam ikna olmadı. Öğretmenin kanıtını inceleyecek." ve "Kanıt gönderildi" metin onayı.
+
+## Ses arayüzü dala alındı (2026-11-29)
+
+- Kullanıcı Zilan'ın onay verdiğini belirtti; `apps/web` değişikliği commit edildi, yama dosyası kaldırıldı.
+- Chrome'da (sahte mikrofon) hoparlör, mikrofon ve yazıya çevirme çalıştı; kullanıcı kendi mikrofonuyla da denedi.
+- Compose/8080 kapsam dışı; ses servisi için `ARCHITECTURE_CHANGE_REQUEST` hâlâ Zeynep onayı bekliyor.
+
+- 2026-11-29: Kullanıcı, ekibin (mimari dahil) onay verdiğini belirtti; #37 taslaktan çıkarıldı.

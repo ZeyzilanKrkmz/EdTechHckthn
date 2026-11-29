@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiko ses denemesi</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+  label { display: block; margin-top: .75rem; }
+  textarea { width: 100%; box-sizing: border-box; font: inherit; padding: .5rem; }
+  button { font: inherit; min-height: 44px; padding: 0 1rem; margin: .5rem .5rem 0 0; }
+  [role=status] { min-height: 1.5em; }
+</style>
+</head>
+<body>
+<h1>Kiko ses denemesi</h1>
+<p>Ses yapay zekâ ile üretilir. Kayıtlar saklanmaz.</p>
+
+<h2>Kiko konuşsun</h2>
+<label for="say">Seslendirilecek metin</label>
+<textarea id="say" rows="3" maxlength="500">Dipteki basıncı belirleyen şey suyun miktarı mı, yoksa derinlik mi?</textarea>
+<button id="speak" type="button">Dinle</button>
+<button id="stop" type="button" disabled>Durdur</button>
+
+<h2>Sen konuş</h2>
+<button id="record" type="button" aria-pressed="false">Kayda başla</button>
+<label for="heard">Duyulan metin (göndermeden önce düzelt)</label>
+<textarea id="heard" rows="3" maxlength="500"></textarea>
+<p id="status" role="status"></p>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const status = (text) => { $("status").textContent = text; };
+const player = new Audio();
+let recorder = null;
+
+const finishPlayback = () => { $("stop").disabled = true; $("speak").disabled = false; };
+player.onended = finishPlayback;
+$("stop").onclick = () => { player.pause(); finishPlayback(); };
+
+$("speak").onclick = async () => {
+  const text = $("say").value.trim();
+  if (!text) { status("Önce bir metin yaz."); return; }
+  $("speak").disabled = true;
+  status("Ses hazırlanıyor...");
+  try {
+    const res = await fetch("/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+    if (!res.ok) throw new Error();
+    URL.revokeObjectURL(player.src);
+    player.src = URL.createObjectURL(await res.blob());
+    await player.play();
+    $("stop").disabled = false;
+    status("");
+  } catch {
+    finishPlayback();
+    status("Ses üretilemedi. Tekrar deneyebilirsin.");
+  }
+};
+
+async function send(blob) {
+  $("record").disabled = true;
+  status("Yazıya çevriliyor, birkaç saniye sürebilir...");
+  const form = new FormData();
+  form.append("audio", blob, "kayit");
+  try {
+    const res = await fetch("/stt", { method: "POST", body: form, signal: AbortSignal.timeout(60000) });
+    const body = await res.json();
+    if (!res.ok) { status(typeof body.detail === "string" ? body.detail : "Kayıt işlenemedi."); return; }
+    if (!body.accepted) { status(body.message); return; }
+    $("heard").value = [$("heard").value.trim(), body.text].filter(Boolean).join(" ").slice(0, 500);
+    status("Metni kontrol edip düzeltebilirsin.");
+  } catch {
+    status("Ses servisine ulaşılamadı. Yazarak devam edebilirsin.");
+  } finally {
+    $("record").disabled = false;
+  }
+}
+
+$("record").onclick = async () => {
+  if (recorder) { recorder.stop(); return; }
+  player.pause(); finishPlayback();
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { autoGainControl: true, noiseSuppression: true } });
+  } catch (error) {
+    const reasons = {
+      NotAllowedError: "Mikrofon izni verilmedi. Adres çubuğundaki simgeden izin verip sayfayı yenile.",
+      NotFoundError: "Mikrofon bulunamadı. Bir mikrofon bağlayıp tekrar dene.",
+      NotReadableError: "Mikrofon başka bir uygulama tarafından kullanılıyor olabilir.",
+    };
+    const reason = reasons[error?.name] ?? "Mikrofona erişilemedi.";
+    status(`${reason} Yazarak devam edebilirsin. (${error?.name ?? "bilinmeyen hata"})`);
+    return;
+  }
+  const chunks = [];
+  recorder = new MediaRecorder(stream);
+  const limit = setTimeout(() => recorder && recorder.stop(), 29000);
+  recorder.ondataavailable = (e) => chunks.push(e.data);
+  recorder.onstop = () => {
+    clearTimeout(limit);
+    stream.getTracks().forEach((t) => t.stop());
+    recorder = null;
+    $("record").textContent = "Kayda başla";
+    $("record").setAttribute("aria-pressed", "false");
+    send(new Blob(chunks));
+  };
+  recorder.start();
+  $("record").textContent = "Kaydı bitir";
+  $("record").setAttribute("aria-pressed", "true");
+  status("Dinliyorum... (en fazla 29 saniye)");
+};
+</script>
+</body>
+</html>
