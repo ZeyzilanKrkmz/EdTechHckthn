@@ -8,6 +8,7 @@ Windows'ta farklı olan satırlar ayrıca yazılı.
 ```bash
 cp .env.example .env                       # POSTGRES_PASSWORD'e harf/rakamdan bir şifre yaz
 ollama serve & ollama pull qwen3:8b        # canlı model; modelsiz yedek için 3. bölüme bak
+ollama pull bge-m3                         # isteğe bağlı: öğretmen asistanının kanıt araması (yoksa kelime eşleşmesi)
 lsof -i :8000 -i :8080 -i :5433            # boş olmalı (Windows: netstat -ano | findstr ":8000 :8080 :5433")
 docker compose up --build -d --wait        # web + api + postgres; migrate + seed + model ısınması kendiliğinden
 ```
