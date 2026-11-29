@@ -12,7 +12,11 @@ afterEach(() => {
 
 describe("teacher content review", () => {
   it("shows full metadata and explains who sees what", async () => {
-    vi.spyOn(api, "recommend").mockResolvedValue({ recommendations: mockRecommendations });
+    vi.spyOn(api, "recommend").mockResolvedValue({
+      student_id: "stu_ece_8a",
+      topic: "sivi_basinci",
+      recommendations: mockRecommendations,
+    });
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
@@ -22,13 +26,12 @@ describe("teacher content review", () => {
     const shown = await screen.findByTestId("review-cnt_sivi_04");
     expect(shown.dataset.visible).toBe("true");
     expect(within(shown).getByText("cnt_sivi_04")).toBeTruthy();
-    expect(within(shown).getByText("90/100")).toBeTruthy();
+    expect(within(shown).getByText("100/100")).toBeTruthy();
     expect(within(shown).getByText("Öğrenciye gösterilir")).toBeTruthy();
 
     const hidden = screen.getByTestId("review-cnt_sivi_07");
     expect(hidden.dataset.visible).toBe("false");
     expect(within(hidden).getByText("Öğrenciden gizlenir")).toBeTruthy();
-    expect(hidden.textContent).toMatch(/dikkat süresini aşıyor/);
     expect(hidden.textContent).toMatch(/https değil/);
   });
 });

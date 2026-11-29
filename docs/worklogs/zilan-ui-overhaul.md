@@ -59,3 +59,31 @@ Fields (map to `StudentTwin.learning_profile`): name (2-40), grade (5-8), attent
 - Mascot has a single pose; moods use motion + badge + label
 - Mascot image license must be confirmed before a public demo
 - Axe only, no manual screen-reader pass
+
+## Theme change: "Kiko's world" as an Excalidraw board (product owner request)
+
+The notebook/cover look was replaced by a hand-drawn whiteboard look in the style of Excalidraw. Decision recap: UI in Excalidraw style + a `.excalidraw` design file (hybrid), controlled layout (no free-form canvas), new color palette.
+
+- Palette (Excalidraw pen colors): ink `#1e1e1e`, Kiko violet `#6741d9`, highlighter yellow `#ffd43b`, blue `#1971c2` for the teacher board, pastel fills for status. White canvas with a dot grid. Notebook cover/margin/tape removed
+- Hand-drawn lines: `src/styles/sketch.css` redraws each element's border on a `::before` layer through an SVG displacement filter (`SketchDefs`), so only the line wobbles, never the text. Student board uses a lively filter, teacher board a calmer one
+- Font: Virgil (Excalidraw's hand font) bundled locally in `src/assets/fonts` for headings, Kiko's speech and notes. Excalifont was rejected because it has no g-breve, s-cedilla or dotted capital I. LICENSE NOTE: no font-specific license file ships next to Virgil (it lives in the MIT-licensed Excalidraw repo); confirm before a public release. See `src/assets/fonts/NOTICE.md`
+- Names: student "Keşif Tahtası", teacher "Gözlem Tahtası"
+- Design source: `apps/web/design/kiko-world.excalidraw` (Baros map, Kiko reaction table, student flow, teacher flow, palette, landing wireframe). Generated and structure-checked; not yet opened in the Excalidraw app itself
+- Tests: theme e2e now checks different pen colors and the Virgil/dotted-canvas look
+
+Known: overflow:hidden/auto containers cannot host the wobbly ::before border (it gets clipped); the chat log keeps a plain border and the Baros station cards no longer clip their fog.
+
+## Theme and product change: Kiko's universe (product owner request)
+
+Decisions (confirmed): either key opens a planet door and the seal records how (silver = guided, gold = independent); treasure = one simulation question, reward = discovery card; content completion = Kiko-guided 3 steps + mini check; other units shown as locked "yakında" planets.
+
+- Theme: the Excalidraw look was dropped. Warm "Masal" palette taken from the mascot (purple, peach, wing blue), Baloo 2 + Nunito (SIL OFL, bundled, full Turkish glyphs). The deep-space look exists only on the universe map. Removed: sketch layer, Virgil, temporary look switcher
+- New student IA: Ana Sayfa, Evren, Görevlerim, Koleksiyonum, Sana Önerilenler. Routes: `#/ogrenci/evren`, `#/ogrenci/gezegen/baros`, `#/ogrenci/gezegen/baros/rehber` (pure resolver in `features/navigation/studentRoutes.ts`)
+- Domain (pure, tested): `features/universe/{planets,state,treasures,guide,guideProgress}.ts`
+- UI: UniversePage, PlanetPage (door, keys, chests, zones), GuidedPath, SealBadge, Collection page, "Sandık açıldı!" completion
+- Spec: `apps/web/design/universe-spec.md`
+- AGENTS.md rule kept and tested: the guide key never raises the independent score
+
+CROSS_TEAM_REQUESTs: unit catalog and completion rule, guided-progress endpoint (teacher cannot see silver seals yet), chest scenarios per misconception, guide scripts and mini questions as content data.
+
+Verification: `npm test` 99 passed, `npx tsc -b` and `npm run lint` clean, `npm run test:e2e` 62 passed (all pages of both portals at 360/768/1024/1440 px: axe, overflow, console; new universe flows).

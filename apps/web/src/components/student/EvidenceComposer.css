@@ -1,0 +1,151 @@
+/* "Kanıt oluştur" is one independent card: title, lead, starters, answer, help, action */
+.composer-area {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+}
+
+.composer-area__head > * {
+  margin: 0;
+}
+
+.composer-area__title {
+  font-size: var(--text-lg);
+}
+
+.composer-area__lead {
+  margin-top: var(--space-1) !important;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.composer {
+  display: grid;
+  gap: var(--space-3);
+  max-width: 760px;
+}
+
+.composer__label {
+  margin: 0;
+  font-weight: var(--weight-bold);
+}
+
+.composer__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.starters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* suggestion chips: a soft tinted surface + a matching edge + dark ink (AA), three theme tones */
+.starter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--chip-edge, var(--color-border));
+  border-radius: var(--radius-md);
+  background: var(--chip-bg, var(--color-shell));
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}
+
+.starter .icon {
+  flex: none;
+  color: var(--chip-ink, var(--color-text-muted));
+}
+
+.starter--0 {
+  --chip-bg: var(--color-primary-soft);
+  --chip-edge: var(--color-primary);
+  --chip-ink: var(--color-primary-hover);
+}
+
+.starter--1 {
+  --chip-bg: var(--color-info-soft);
+  --chip-edge: var(--color-info);
+  --chip-ink: var(--color-info-ink);
+}
+
+.starter--2 {
+  --chip-bg: var(--color-accent-soft);
+  --chip-edge: var(--color-accent);
+  --chip-ink: var(--color-accent-ink);
+}
+
+.starter:hover:not(:disabled) {
+  border-width: 1px;
+  border-color: var(--chip-ink);
+  transform: translateY(-1px);
+}
+
+.starter:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.starter:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.composer__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.composer__count {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.composer__actions .tactile {
+  min-width: 180px;
+}
+
+.composer-area__evaluate {
+  display: grid;
+  gap: var(--space-3);
+  justify-items: start;
+}
+
+.composer-area__evaluate p {
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .composer-area {
+    padding: var(--space-4);
+  }
+
+  .composer__actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .composer__count {
+    text-align: right;
+  }
+}

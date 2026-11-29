@@ -1,18 +1,9 @@
 import type { SimState } from "../../api/types";
-import type { Step } from "../../ui";
+import { deriveMission, MISSION_STEPS } from "../mission/fsm";
 
-/** The story of one mission, mapped to the simulation state machine. */
-export const MISSION_STEPS: readonly Step[] = [
-  { id: "misconception_present", label: "Sorunu fark et" },
-  { id: "depth_probe", label: "Derinliği keşfet" },
-  { id: "density_transfer", label: "Yoğunluğu dene" },
-  { id: "ready_to_evaluate", label: "Kanıtı topla" },
-];
+export { MISSION_STEPS };
 
+/** Kept for older callers: the step index of a backend state, derived from the single FSM. */
 export function stepIndexOf(state: SimState): number {
-  if (state === "completed") return MISSION_STEPS.length - 1;
-  return Math.max(
-    0,
-    MISSION_STEPS.findIndex((s) => s.id === state),
-  );
+  return deriveMission(state, "idle").stepIndex;
 }

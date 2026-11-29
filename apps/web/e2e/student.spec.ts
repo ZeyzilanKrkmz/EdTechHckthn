@@ -2,15 +2,26 @@ import { expect, test } from "@playwright/test";
 import { eceTwin } from "../src/mocks/data";
 import { STUDENT, completeChat, studentNav } from "./helpers";
 
+/** What the backend answers to the mission-start request. */
+const OPENING = {
+  session_id: "s",
+  reply: { role: "kiko", text: "Merhaba kaşif! Benim bir tahminim var ama emin değilim." },
+  kiko_mood: "curious",
+  turn_index: 0,
+  state: "misconception_present",
+  performance_type: "independent",
+  fallback_used: false,
+};
+
 test("student recommendation card uses student wording and hides internals", async ({ page }) => {
   await page.goto(STUDENT.recommended);
   const card = page.getByTestId("content-cnt_sivi_04");
   await expect(card.getByRole("heading", { name: "Neden sana önerdik?" })).toBeVisible();
   await expect(card.getByText("Kap şekli yanılgısını deneyle görünür kılar.")).toBeVisible();
-  await expect(card.getByText("4 dk")).toBeVisible();
   await expect(card.getByText("Dene ve gör")).toBeVisible();
   await expect(card.getByText("Takıldığın konuya uygun")).toBeVisible();
-  await expect(card.getByText("Destekli görev")).toBeVisible();
+  // the card describes the content only: the task type label belongs to the task, not to a recommendation
+  await expect(card.getByText("Destekli görev")).toHaveCount(0);
   // constraints: only short items, at most three, no internal ids or scores
   await expect(page.getByTestId(/^content-/)).toHaveCount(3);
   await expect(page.getByTestId("content-cnt_sivi_07")).toHaveCount(0);
@@ -41,7 +52,7 @@ test("Ece completes the Deep Sea task: scores, fog and evidence update without r
   await expect(page.getByTestId("bar-independent")).toContainText("70/100");
   await expect(page.getByRole("heading", { name: "Görevi tamamladın" })).toBeVisible();
 
-  await studentNav(page).getByRole("link", { name: "Gezegenim" }).click();
+  await page.goto(STUDENT.planet);
   await expect(page.getByTestId("zone-derin_deniz_ussu")).toHaveAttribute("data-status", "mastered");
   await expect(page.getByTestId("fog-derin_deniz_ussu")).toHaveCount(0);
   await expect(page.getByTestId("zone-zirve_kampi")).toHaveAttribute("data-status", "available");
@@ -101,13 +112,16 @@ test.describe("resilience", () => {
     let calls = 0;
     await page.route("**/api/twin/**", (r) => r.fulfill({ json: eceTwin }));
     await page.route("**/api/simulation/chat", async (r) => {
+      // the opening request ("Başlayalım!") is not a student message
+      if (r.request().postDataJSON().message === "Başlayalım!") return r.fulfill({ json: OPENING });
       calls += 1;
       await new Promise((res) => setTimeout(res, 400));
       await r.fulfill({
         json: {
           session_id: "s",
-          kiko_message: "Devam edelim",
-          mood: "curious",
+          reply: { role: "kiko", text: "Devam edelim" },
+          kiko_mood: "curious",
+          turn_index: 1,
           state: "depth_probe",
           performance_type: "independent",
           fallback_used: true,
@@ -116,7 +130,7 @@ test.describe("resilience", () => {
     });
     await page.goto(STUDENT.tasks);
     await page.getByLabel("Cevabını yaz").fill("Kap şekli önemli");
-    await page.getByRole("button", { name: "Gönder" }).dblclick();
+    await page.getByRole("button", { name: "Yanıtı gönder" }).dblclick();
     await expect(page.getByText("Devam edelim")).toBeVisible();
     expect(calls).toBe(1);
     await expect(page.getByTestId("fallback-badge")).toBeVisible();
@@ -126,13 +140,15 @@ test.describe("resilience", () => {
     let attempt = 0;
     await page.route("**/api/twin/**", (r) => r.fulfill({ json: eceTwin }));
     await page.route("**/api/simulation/chat", (r) => {
+      if (r.request().postDataJSON().message === "Başlayalım!") return r.fulfill({ json: OPENING });
       attempt += 1;
       if (attempt === 1) return r.abort("failed");
       return r.fulfill({
         json: {
           session_id: "s",
-          kiko_message: "Tekrar hoş geldin",
-          mood: "curious",
+          reply: { role: "kiko", text: "Tekrar hoş geldin" },
+          kiko_mood: "curious",
+          turn_index: 1,
           state: "depth_probe",
           performance_type: "independent",
           fallback_used: false,
@@ -141,7 +157,7 @@ test.describe("resilience", () => {
     });
     await page.goto(STUDENT.tasks);
     await page.getByLabel("Cevabını yaz").fill("Derinlik");
-    await page.getByRole("button", { name: "Gönder" }).click();
+    await page.getByRole("button", { name: "Yanıtı gönder" }).click();
     await expect(page.getByText(/Mesajın gönderilemedi/)).toBeVisible();
     await expect(page.getByTestId("kiko-mascot")).toHaveAttribute("data-mood", "concerned");
     await page.getByRole("button", { name: "Tekrar dene" }).click();

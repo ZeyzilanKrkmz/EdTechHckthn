@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { ANSWERS, STUDENT, TEACHER, completeChat, overflowOf } from "./helpers";
 
-const WIDTHS = [360, 768, 1024, 1440];
+const WIDTHS = [320, 390, 768, 1024, 1280, 1440];
 
 for (const width of WIDTHS) {
   test(`every page at ${width}px: no overflow, axe clean, no console errors`, async ({ page }) => {
@@ -27,7 +27,13 @@ for (const width of WIDTHS) {
     // same pages again with real data in them (finished task, evidence card)
     await completeChat(page);
     await check(STUDENT.tasks);
+    // on phones the side panel is a drawer: open it before using the links
+    const openMenu = async () => {
+      if (width < 768) await page.getByRole("button", { name: "Menüyü aç" }).click();
+    };
+    await openMenu();
     await page.getByRole("link", { name: /Öğretmen portalına geç/ }).click();
+    await openMenu();
     await page.getByRole("link", { name: "Öğrenme Kanıtları" }).click();
     await expect(page.locator("[data-testid^=evidence-ev_]")).toHaveCount(1);
     expect(await overflowOf(page)).toBeLessThanOrEqual(0);
@@ -44,19 +50,22 @@ test("the whole task is usable with the keyboard only", async ({ page }) => {
   // sidebar navigation by keyboard
   await page.getByRole("link", { name: "Görevlerim" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { level: 1, name: "Derin Deniz Görevi" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "A Kuyusu mu, B Gölü mü?" })).toBeVisible();
 
   for (const [i, a] of ANSWERS.entries()) {
     await page.getByLabel("Cevabını yaz").focus();
     await page.keyboard.type(a);
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("button", { name: "Gönder" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "Yanıtı gönder" })).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page.getByText(a, { exact: true })).toBeVisible();
     // input is read-only while a reply is pending
     await expect(page.locator("[data-role=kiko]")).toHaveCount(i + 2);
   }
-  await expect(page.getByText(/Kanıtın öğretmenine gönderildi/)).toBeVisible();
+  // the student sends the evidence on purpose, also by keyboard
+  await page.getByTestId("evaluate-button").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(/Bu cümle öğretmenine gönderildi/)).toBeVisible();
 });
 
 test("focused links show a visible focus ring", async ({ page }) => {
@@ -103,7 +112,7 @@ test("touch targets are at least 44px tall on a phone", async ({ page }) => {
 
 test("the page does not auto-scroll on load", async ({ page }) => {
   await page.goto(STUDENT.tasks);
-  await expect(page.getByRole("heading", { level: 1, name: "Derin Deniz Görevi" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "A Kuyusu mu, B Gölü mü?" })).toBeVisible();
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });

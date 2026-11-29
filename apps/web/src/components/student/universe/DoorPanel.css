@@ -1,0 +1,53 @@
+.door__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.door__title {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+/* the two keys sit side by side on rules, not in boxes */
+.door__keys {
+  list-style: none;
+  margin: var(--space-4) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+.key {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--color-border);
+}
+
+.key[data-earned="true"] {
+  border-left-color: var(--color-success);
+}
+
+.key__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-md);
+}
+
+.key p {
+  margin: 0;
+}
+
+.door__note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}

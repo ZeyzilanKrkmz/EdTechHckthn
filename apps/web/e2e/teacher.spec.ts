@@ -21,7 +21,7 @@ test("a finished student task shows up in the teacher portal without a reload", 
   const card = page.locator("[data-testid^=evidence-ev_]");
   await expect(card).toHaveCount(1);
   await expect(card.getByText(/Yoğunluk büyükse basınç artar/)).toBeVisible();
-  await expect(card.getByText("Yapay zekâ çıkarımı (öneri)")).toBeVisible();
+  await expect(card.getByText("AI'ın önerisi")).toBeVisible();
   await expect(card).toHaveAttribute("data-state", "suggests_resolved");
 });
 
@@ -29,7 +29,9 @@ test("demo reset restores Ece's initial state", async ({ page }) => {
   await completeChat(page);
   await page.getByRole("link", { name: /Öğretmen portalına geç/ }).click();
   await teacherNav(page).getByRole("link", { name: "Demo Ayarları" }).click();
-  await page.getByRole("button", { name: "Demoyu sıfırla" }).click();
+  await page.getByRole("button", { name: "Demoyu sıfırlamayı başlat" }).click();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await page.getByRole("button", { name: "Demoyu şimdi sıfırla" }).click();
   await expect(page.getByText("Demo başlangıç durumuna döndü.")).toBeVisible();
 
   await teacherNav(page).getByRole("link", { name: "Öğrenme Kanıtları" }).click();

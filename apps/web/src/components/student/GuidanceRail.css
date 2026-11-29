@@ -1,0 +1,16 @@
+.guidance__list {
+  max-height: 440px;
+  overflow-y: auto;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.gr__mood {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.gr__who .kiko-token {
+  border-color: var(--color-info-ink);
+}
